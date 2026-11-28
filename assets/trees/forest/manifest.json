@@ -1,0 +1,156 @@
+{
+  "schema": "long-haul.forest-assets/1",
+  "source": "native Blender 5.3.0; layered alpha cutout cards; original hero renders used in impostors",
+  "models": [
+    {
+      "species": "conifer",
+      "lod": 0,
+      "path": "assets/trees/forest/conifer_LOD0.glb",
+      "triangles": 1314,
+      "bytes": 218516,
+      "sha256": "01931693babacb43ecd0aa068951a7a121bfecc2186386d7daa506cbd1ad5f64",
+      "alphaCutoff": 0.43,
+      "transparentTexels": true
+    },
+    {
+      "species": "conifer",
+      "lod": 1,
+      "path": "assets/trees/forest/conifer_LOD1.glb",
+      "triangles": 914,
+      "bytes": 190508,
+      "sha256": "54b6cdb00422d7ae7e1113c440ac5fa24e71d591bea965f06bb9b1e91cfc8ece",
+      "alphaCutoff": 0.43,
+      "transparentTexels": true
+    },
+    {
+      "species": "conifer",
+      "lod": 2,
+      "path": "assets/trees/forest/conifer_LOD2.glb",
+      "triangles": 218,
+      "bytes": 141776,
+      "sha256": "f292259d95c0e9c4b0661665c13510f7b72c8098c7ca2e0fec545940621ccfa4",
+      "alphaCutoff": 0.43,
+      "transparentTexels": true
+    },
+    {
+      "species": "conifer",
+      "lod": 3,
+      "path": "assets/trees/forest/conifer_LOD3.glb",
+      "triangles": 14,
+      "bytes": 189592,
+      "sha256": "dc5c38fe2689841f68a3fa46a0c7ab5ff64c1f748bc3e54af150dacee7d01582",
+      "alphaCutoff": 0.43,
+      "transparentTexels": true
+    },
+    {
+      "species": "conifer",
+      "lod": 4,
+      "path": "assets/trees/forest/conifer_LOD4.glb",
+      "triangles": 8,
+      "bytes": 189128,
+      "sha256": "b20e6475fd6ac244093947dda8f450b64149ac18aa243aaa25c385ceac5216e8",
+      "alphaCutoff": 0.43,
+      "transparentTexels": true
+    },
+    {
+      "species": "oak",
+      "lod": 0,
+      "path": "assets/trees/forest/oak_LOD0.glb",
+      "triangles": 1252,
+      "bytes": 154472,
+      "sha256": "f151e9d3d6f10639be5ab1c4c26120384b757690dbc0474af1a7d69d926d5abf",
+      "alphaCutoff": 0.43,
+      "transparentTexels": true
+    },
+    {
+      "species": "oak",
+      "lod": 1,
+      "path": "assets/trees/forest/oak_LOD1.glb",
+      "triangles": 356,
+      "bytes": 91736,
+      "sha256": "8dd8fd0afa012394ff7dc7eac97c4300e562c7e98a6522fca520e3dac073233e",
+      "alphaCutoff": 0.43,
+      "transparentTexels": true
+    },
+    {
+      "species": "oak",
+      "lod": 2,
+      "path": "assets/trees/forest/oak_LOD2.glb",
+      "triangles": 224,
+      "bytes": 82496,
+      "sha256": "b650b7025f828786c59accd8511b5cc07bd9650eb0fca354b4c0ecb6936d8ea6",
+      "alphaCutoff": 0.43,
+      "transparentTexels": true
+    },
+    {
+      "species": "oak",
+      "lod": 3,
+      "path": "assets/trees/forest/oak_LOD3.glb",
+      "triangles": 14,
+      "bytes": 215420,
+      "sha256": "263f20855fa80168bb8425b9514b8ee334b7f2f9a93d632ebb963281b7e15f01",
+      "alphaCutoff": 0.43,
+      "transparentTexels": true
+    },
+    {
+      "species": "oak",
+      "lod": 4,
+      "path": "assets/trees/forest/oak_LOD4.glb",
+      "triangles": 8,
+      "bytes": 214960,
+      "sha256": "74410638e469ba577e38dc6076be5ec13d7aee26e626c30f59f2a60dbb437eca",
+      "alphaCutoff": 0.43,
+      "transparentTexels": true
+    },
+    {
+      "species": "palm",
+      "lod": 0,
+      "path": "assets/trees/forest/palm_LOD0.glb",
+      "triangles": 702,
+      "bytes": 80856,
+      "sha256": "48a10ee6a87da98351364b4101cb01da35f1ef75957c8050c787da32c065ed3e",
+      "alphaCutoff": 0.43,
+      "transparentTexels": true
+    },
+    {
+      "species": "palm",
+      "lod": 1,
+      "path": "assets/trees/forest/palm_LOD1.glb",
+      "triangles": 186,
+      "bytes": 44732,
+      "sha256": "4e8aafc5857d5de26e507d2eabd3afff87038649415f540f7ebad4d9eb2c4470",
+      "alphaCutoff": 0.43,
+      "transparentTexels": true
+    },
+    {
+      "species": "palm",
+      "lod": 2,
+      "path": "assets/trees/forest/palm_LOD2.glb",
+      "triangles": 108,
+      "bytes": 39264,
+      "sha256": "7e759ba344c991abd65f0374e57967c3618070fd5bc3068aec65890bc90a4b1c",
+      "alphaCutoff": 0.43,
+      "transparentTexels": true
+    },
+    {
+      "species": "palm",
+      "lod": 3,
+      "path": "assets/trees/forest/palm_LOD3.glb",
+      "triangles": 14,
+      "bytes": 164676,
+      "sha256": "1d67cd11962c49666b0bde784a89ab65158ac2a93b24e4c51af830cae00c70d2",
+      "alphaCutoff": 0.43,
+      "transparentTexels": true
+    },
+    {
+      "species": "palm",
+      "lod": 4,
+      "path": "assets/trees/forest/palm_LOD4.glb",
+      "triangles": 8,
+      "bytes": 164212,
+      "sha256": "a6811b99832fbd547a0e2a251ddbbcad8b86030fb911da634fc0c0ad984fad10",
+      "alphaCutoff": 0.43,
+      "transparentTexels": true
+    }
+  ]
+}

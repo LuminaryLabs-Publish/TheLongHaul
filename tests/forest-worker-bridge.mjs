@@ -1,0 +1,2 @@
+import {Worker as NodeWorker} from 'node:worker_threads';
+export class WebWorkerBridge{constructor(entry){this.w=new NodeWorker(new URL('./forest-worker-node.mjs',import.meta.url),{workerData:{entry:String(entry)},execArgv:[]});this.w.on('message',data=>this.onmessage?.({data}));this.w.on('error',e=>this.onerror?.(e));this.w.on('messageerror',e=>this.onmessageerror?.(e));}postMessage(...a){this.w.postMessage(...a)}terminate(){this.w.terminate()}}

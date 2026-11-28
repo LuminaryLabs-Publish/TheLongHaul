@@ -36,7 +36,22 @@
       "assets/trees/paper_birch_LOD2.glb",
       "assets/trees/weeping_willow_LOD0.glb",
       "assets/trees/weeping_willow_LOD1.glb",
-      "assets/trees/weeping_willow_LOD2.glb"
+      "assets/trees/weeping_willow_LOD2.glb",
+      "assets/trees/forest/conifer_LOD0.glb",
+      "assets/trees/forest/conifer_LOD1.glb",
+      "assets/trees/forest/conifer_LOD2.glb",
+      "assets/trees/forest/conifer_LOD3.glb",
+      "assets/trees/forest/conifer_LOD4.glb",
+      "assets/trees/forest/oak_LOD0.glb",
+      "assets/trees/forest/oak_LOD1.glb",
+      "assets/trees/forest/oak_LOD2.glb",
+      "assets/trees/forest/oak_LOD3.glb",
+      "assets/trees/forest/oak_LOD4.glb",
+      "assets/trees/forest/palm_LOD0.glb",
+      "assets/trees/forest/palm_LOD1.glb",
+      "assets/trees/forest/palm_LOD2.glb",
+      "assets/trees/forest/palm_LOD3.glb",
+      "assets/trees/forest/palm_LOD4.glb"
     ],
     "freight-terminal": [
       "assets/freight-terminal/terminal-yard.glb"

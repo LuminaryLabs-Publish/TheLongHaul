@@ -1,3 +1,4 @@
+import {planForestCell} from './forest-population.mjs';
 import { freightTerminalGroundHeight, terminalLocalPoint } from './freight-terminal-start.mjs';
 import {ROAD_V3_VERSION,roadV3TerrainHeight} from './road-v3-geometry.mjs';
 import { landscapeTint } from './landscape-style.mjs';
@@ -220,5 +221,8 @@ export function createCourseCellDescriptor(course, cell, options = {}) {
 
   } // End legacy World-cell prop generation.
 
-  return { schema: "long-haul.course-cell/4", cellId: cell.id, coordinates: [cx, cz], bounds: clone(bounds), foundationRevision: Number(options.foundationRevision ?? 0), terrain: { segments: terrainSegments, heights, colors }, roads, roundabouts, depots: clone(depots), signs: clone(signs), vegetation, grass, rocks, scenery };
+  const patch = { schema: "long-haul.course-cell/4", cellId: cell.id, coordinates: [cx, cz], bounds: clone(bounds), foundationRevision: Number(options.foundationRevision ?? 0), terrain: { segments: terrainSegments, heights, colors }, roads, roundabouts, depots: clone(depots), signs: clone(signs), vegetation, grass, rocks, scenery };
+  // Product overlay, no change to route geometry, save identity or original tree placement.
+  if(String(course.seed).startsWith("haul-procedural-safe-") && options.forest!==false) patch.forestTrees=planForestCell(course,patch);
+  return patch;
 }

@@ -1,5 +1,7 @@
 // Deterministic tile placement overlay: never changes road/topology/collisions.
 import {hashText} from './shared.mjs';
+import {roadSegmentsNear} from './road-spatial-index.mjs';
+import {ROAD_V3_VERSION} from './road-v3-geometry.mjs';
 import {roadChunkSample,ROAD_GENERATOR_VERSION} from './road-chunks.mjs';
 import {ENV_TILE_METERS,ENV_CELL_METERS,ENV_TILE_VARIANTS,ENVIRONMENT_TILE_CATALOG,ENVIRONMENT_TILE_CATALOG_VERSION} from './environment-tile-catalog.mjs';
 const posmod=(x,n)=>((x%n)+n)%n;
@@ -96,25 +98,52 @@ export function planEnvironmentTile(seed,index,{terrainHeight:height,quality=tru
     scene:Object.freeze({biome:t.biome,motif:t.composition,wear:v.wear,groundTint:t.palette}),
     authoring:'portable-recipe; native project not yet exported'});
 }
+// The target cell owns scenery by world coordinates, not by road-segment midpoint.
+// Query the existing spatial index, then evaluate only nearby trunk-road tile IDs.
+// Legacy V1/V2 callers keep their original progress-based planning path.
+export function environmentRoadTileIndices(course,bounds,{padding=160}={}){
+  if(course?.generatorVersion!==ROAD_V3_VERSION)return [];
+  if(!bounds||![bounds.minX,bounds.maxX,bounds.minZ,bounds.maxZ,padding].every(Number.isFinite)||bounds.minX>=bounds.maxX||bounds.minZ>=bounds.maxZ||padding<0||padding>320)throw TypeError('Invalid scenery search bounds');
+  const box={minX:bounds.minX-padding,maxX:bounds.maxX+padding,minZ:bounds.minZ-padding,maxZ:bounds.maxZ+padding};
+  const ids=new Set();
+  for(const {a,b,edge} of roadSegmentsNear(course,box)){
+    if(edge.branchId!=='trunk'||edge.type!=='endless-highway'||![a.progress,b.progress].every(Number.isFinite))continue;
+    if(Math.max(a.x,b.x)<box.minX||Math.min(a.x,b.x)>box.maxX||Math.max(a.z,b.z)<box.minZ||Math.min(a.z,b.z)>box.maxZ)continue;
+    const first=Math.floor((Math.min(a.progress,b.progress)-ENVIRONMENT_TILE_STREAMING.prefetchMargin)/ENV_TILE_METERS);
+    const last=Math.floor((Math.max(a.progress,b.progress)+ENVIRONMENT_TILE_STREAMING.prefetchMargin)/ENV_TILE_METERS);
+    if(last-first>16)throw RangeError('Unbounded scenery segment');
+    for(let index=Math.max(0,first);index<=last;index++)ids.add(index);
+  }
+  if(ids.size>32)throw RangeError('Scenery tile candidate budget exceeded');
+  return [...ids].sort((a,b)=>a-b);
+}
 // Each invocation returns at most one 200m tile slice. The product host
 // schedules successive steps through the *existing* budgeted decoration queue.
 // No new World partition or worker is created.
-export function* environmentCellPlanSteps(seed,bounds,{terrainHeight,quality=true,roadSafety=null,roadPoint=null,roadProgressBounds=null}={}){
+export function* environmentCellPlanSteps(seed,bounds,{terrainHeight,quality=true,roadSafety=null,roadPoint=null,roadProgressBounds=null,roadTileIndices=null}={}){
   const b=bounds;
   if(!b||![b.minX,b.maxX,b.minZ,b.maxZ].every(Number.isFinite)||b.minX>=b.maxX||b.minZ>=b.maxZ)throw TypeError('Invalid existing cell bounds');
-  const minS=roadProgressBounds?.min??-b.maxZ,maxS=roadProgressBounds?.max??-b.minZ;
-  if(!Number.isFinite(minS)||!Number.isFinite(maxS)||minS>maxS||maxS-minS>3200)throw RangeError('Invalid bounded road tile progress');
-  const a=Math.floor((minS-ENVIRONMENT_TILE_STREAMING.prefetchMargin)/ENV_TILE_METERS);
-  const c=Math.floor((maxS+ENVIRONMENT_TILE_STREAMING.prefetchMargin)/ENV_TILE_METERS);
+  let indices;
+  if(roadTileIndices!==null){
+    if(!Array.isArray(roadTileIndices)||roadTileIndices.length>32||!roadTileIndices.every(Number.isSafeInteger))throw RangeError('Invalid road tile indices');
+    indices=[...new Set(roadTileIndices)].sort((a,b)=>a-b);
+  }else{
+    const minS=roadProgressBounds?.min??-b.maxZ,maxS=roadProgressBounds?.max??-b.minZ;
+    if(!Number.isFinite(minS)||!Number.isFinite(maxS)||minS>maxS||maxS-minS>3200)throw RangeError('Invalid bounded road tile progress');
+    const a=Math.floor((minS-ENVIRONMENT_TILE_STREAMING.prefetchMargin)/ENV_TILE_METERS);
+    const c=Math.floor((maxS+ENVIRONMENT_TILE_STREAMING.prefetchMargin)/ENV_TILE_METERS);
+    indices=Array.from({length:c-a+1},(_,i)=>a+i);
+  }
   const objects=[],tiles=[];
-  for(let i=a;i<=c;i++){
+  let processedTiles=0;
+  for(const i of indices){
     const tile=planEnvironmentTile(seed,i,{terrainHeight,quality,roadSafety,roadPoint});
     let owned=0;
     for(const obj of [...tile.props,...tile.onRoad]){
       if(obj.position.x>=b.minX&&obj.position.x<b.maxX&&obj.position.z>=b.minZ&&obj.position.z<b.maxZ){objects.push(obj);owned++;}
     }
     if(owned)tiles.push({catalogId:tile.catalogId,index:tile.index,variant:tile.variant.id,owned});
-    yield Object.freeze({processedTile:i,owned,processedTiles:i-a+1});
+    yield Object.freeze({processedTile:i,owned,processedTiles:++processedTiles});
   }
   return Object.freeze({id:`${seed}:${b.minX}:${b.minZ}:environment`,existingCellBounds:Object.freeze({...b}),
     tileLength:ENV_TILE_METERS,objects:Object.freeze(objects),tiles:Object.freeze(tiles),

@@ -10,7 +10,7 @@ import {roadSceneryPositionAllowed} from '../src/game/road-junction-clearance.mj
 import {authoredPropCollider} from '../src/game/world-contact.mjs';
 import {ENV_TILE_METERS,ENV_CELL_METERS,ENV_TILE_VARIANTS,ENVIRONMENT_TILE_CATALOG} from '../src/game/environment-tile-catalog.mjs';
 import {ENVIRONMENT_AUTHORING_SOURCE} from '../src/game/environment-tile-authoring.mjs';
-import {environmentCellPlanSteps} from '../src/game/environment-tile-planner.mjs';
+import {environmentCellPlanSteps,environmentRoadTileIndices} from '../src/game/environment-tile-planner.mjs';
 import {createEnvironmentTileRenderer,ENVIRONMENT_RENDER_LIMITS} from '../src/game/environment-tile-renderer.mjs';
 import {planRoadsideUtilitiesForCell,utilityCableVertices} from '../src/game/roadside-utilities.mjs';
 import {ROAD_GENERATOR_VERSION} from '../src/game/road-chunks.mjs';
@@ -43,7 +43,7 @@ const context={window:win,console,course,settings,cellHosts,cellDecorationQueue,
  CELL_SIZE:160,ENV_TILE_METERS,ENV_CELL_METERS,ENV_TILE_VARIANTS,ENVIRONMENT_TILE_CATALOG,
  ENVIRONMENT_RENDER_LIMITS,ENVIRONMENT_AUTHORING_SOURCE,ROAD_GENERATOR_VERSION,ROAD_V3_VERSION,
  THREE,materials,planRoadsideUtilitiesForCell,utilityCableVertices,
- environmentCellPlanSteps,createEnvironmentTileRenderer,authoredPropCollider,
+ environmentCellPlanSteps,environmentRoadTileIndices,createEnvironmentTileRenderer,authoredPropCollider,
  terrainHeight:(c,a,b)=>terrainHeight(c,a,b),
  roadSceneryPositionAllowed:(c,a,b,m)=>roadSceneryPositionAllowed(c,a,b,m),
  roadChunkAt:()=>({kind:'straight',id:'test'}),

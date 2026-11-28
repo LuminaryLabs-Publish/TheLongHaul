@@ -1,3 +1,5 @@
+import {FOREST_SPECIES,FOREST_POLICY,forestLod} from '../game/forest-population.mjs';
+Object.assign(globalThis,{FOREST_SPECIES,FOREST_POLICY,forestLod});
 import {TOON_STYLE} from '../game/toon-style.mjs';
 import {GAME_PROFILE,SCENE_PROFILES,ASSET_MANIFEST,VEGETATION_PROFILE,ROADS_PROFILE,validateSceneProfileCatalog} from '../game/scene-profiles.mjs';
 const profileValidation=validateSceneProfileCatalog();
@@ -45,7 +47,7 @@ import { createHeroTruckMesh, HERO_TRUCK_SOURCE } from "../game/hero-truck-autho
 import { createTrafficVehicleFactory, TRAFFIC_FLEET_PROFILES, TRAFFIC_FLEET_SOURCE, trafficVariantForClass } from "../game/traffic-vehicle-authoring.mjs";
 import { LIGHTING_SHADOW_PRESETS, LIGHTING_SOURCE, lightingPreset, shadowAnchor, shouldRefresh, selectClosest, planarDistanceSquared, profileSummary } from "../game/lighting-shadow-policy.mjs";
 import { ENV_TILE_METERS, ENV_CELL_METERS, ENV_TILE_VARIANTS, ENVIRONMENT_TILE_CATALOG } from "../game/environment-tile-catalog.mjs";
-import { environmentCellPlanSteps } from "../game/environment-tile-planner.mjs";
+import { environmentCellPlanSteps, environmentRoadTileIndices } from "../game/environment-tile-planner.mjs";
 import { planRoadsideUtilitiesForCell, utilityCableVertices } from "../game/roadside-utilities.mjs";
 import { ENVIRONMENT_AUTHORING_SOURCE } from "../game/environment-tile-authoring.mjs";
 import { createEnvironmentTileRenderer, ENVIRONMENT_RENDER_LIMITS } from "../game/environment-tile-renderer.mjs";
@@ -70,10 +72,10 @@ Object.assign(globalThis,{FREIGHT_TERMINAL_VERSION,attachFreightTerminalStart,fr
 Object.assign(globalThis,{FREIGHT_TERMINAL_TRAFFIC,evaluateFreightTerminalTraffic,terminalTrafficCollisionProxies});
 Object.assign(globalThis, { createTrafficVehicleFactory, TRAFFIC_FLEET_PROFILES, TRAFFIC_FLEET_SOURCE, trafficVariantForClass });
 Object.assign(globalThis, { LIGHTING_SHADOW_PRESETS, LIGHTING_SOURCE, lightingPreset, shadowAnchor, shouldRefresh, selectClosest, planarDistanceSquared, profileSummary });
-Object.assign(globalThis, { ENV_TILE_METERS, ENV_CELL_METERS, ENV_TILE_VARIANTS, ENVIRONMENT_TILE_CATALOG, environmentCellPlanSteps, ENVIRONMENT_AUTHORING_SOURCE, createEnvironmentTileRenderer, ENVIRONMENT_RENDER_LIMITS, planRoadsideUtilitiesForCell, utilityCableVertices });
+Object.assign(globalThis, { ENV_TILE_METERS, ENV_CELL_METERS, ENV_TILE_VARIANTS, ENVIRONMENT_TILE_CATALOG, environmentCellPlanSteps, environmentRoadTileIndices, ENVIRONMENT_AUTHORING_SOURCE, createEnvironmentTileRenderer, ENVIRONMENT_RENDER_LIMITS, planRoadsideUtilitiesForCell, utilityCableVertices });
 Object.assign(globalThis,{PREBUILT_TREE_VERSION,TREE_SPECIES,parsePrebuiltTreeGlb,createPrebuiltTreeMeshes,speciesForTree,isTreeEnvironmentObject,selectVisibleTreeInstances});
 // One controller owns entry readiness. Keep mandatory host installation ordered.
-const RELEASE_TOKEN='tlh-roadside-props-pass2-01';
+const RELEASE_TOKEN='tlh-world-forest-02';
 const releaseScript=name=>{
   const url=new URL(name,import.meta.url);
   url.searchParams.set('v',RELEASE_TOKEN);
@@ -100,8 +102,9 @@ try {
   // Optional scripts install in their original order, but do not hold the menu.
   // A failed script settles its own bounded promise and the next host still runs.
   void (async () => {
-    for (const name of ['./prebuilt-tree-host.js', './connected-town-host.js', './menu-attract-host.js']) {
+    for (const name of ['./prebuilt-tree-host.js', './forest-population-host.js', './connected-town-host.js', './menu-attract-host.js']) {
       await startup.loadScript(releaseScript(name), {optional:true, timeoutMs:8000});
+      if (name === './forest-population-host.js') window.LongHaulForest?.readyPromise?.catch(startup.warn);
       if (name === './prebuilt-tree-host.js') window.LongHaulPrebuiltTrees?.readyPromise?.catch(startup.warn);
       if (name === './connected-town-host.js') window.LongHaulTowns?.readyPromise?.catch(startup.warn);
     }

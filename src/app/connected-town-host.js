@@ -3,7 +3,8 @@
  * remain here. This host owns no game tick, save state or map generator. */
 (() => {
   'use strict';
-  const base=new URL('../../assets/settlements/low-poly-neighborhood/',document.currentScript.src);
+  const scriptSource=document.currentScript.src;
+  const base=new URL('../../assets/settlements/low-poly-neighborhood/',scriptSource);
   const models=new Map(),root=new THREE.Group();root.name='LH_CONNECTED_TOWNS';worldRoot.add(root);
   const detailMaterial=new THREE.MeshStandardMaterial({color:0x74d6d9,roughness:.76,flatShading:true});
   detailMaterial.userData.lhCelKind='structure';
@@ -145,7 +146,7 @@
       }
       // Low-poly maple is an optional authored GLB, never a blocking dependency.
       try{
-        const source=new URL('../../assets/neighborhood/Tree_Maple.glb',document.currentScript.src);
+        const source=new URL('../../assets/neighborhood/Tree_Maple.glb',scriptSource);
         const response=await fetch(source,{cache:'force-cache'});
         if(response.ok){
           const parsed=parseSettlementGlb(await response.arrayBuffer());

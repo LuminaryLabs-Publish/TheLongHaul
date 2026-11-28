@@ -51,6 +51,8 @@ test('runtime and startup require correct terminal presentation',()=>{
  const runtime=read('vendor/app-runtime.js'),menu=read('index.html');
  assert.match(host,/haul-terminal-cohesive-/);
  assert.match(bootstrap,/freight terminal model did not load/);
- assert.match(menu,/bootstrap\.mjs\?v=tlh-roadside-props-pass2-01/);
+ const releaseToken=bootstrap.match(/const RELEASE_TOKEN='([^']+)'/)?.[1];
+ assert.ok(releaseToken,'Bootstrap must declare a release token');
+ assert.ok(menu.includes(`bootstrap.mjs?v=${releaseToken}`),'HTML and bootstrap release tokens must agree');
  assert.match(runtime,/haul-procedural-safe-\$\{values\[0\]/);
 });

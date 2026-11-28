@@ -52,14 +52,12 @@
       // assumption would put scenery on the wrong highway. Reuse the same
       // planner with V3's actual road points and cell-local progress bounds.
       const v3=course.generatorVersion===ROAD_V3_VERSION;
-      const roads=entry.patch.roads??[];
-      if(v3&&!roads.length)return null; // distant natural scenery remains in World
-      const progressValues=v3?roads.flatMap(r=>[r.a.progress,r.b.progress]):[];
-      const roadProgressBounds=v3?{min:Math.min(...progressValues),max:Math.max(...progressValues)}:null;
+      const roadTileIndices=v3?environmentRoadTileIndices(course,entry.patch.bounds):null;
+      if(v3&&!roadTileIndices.length)return null; // no nearby authored roadside tiles
       const roadPoint=v3?s=>{const p=playableRoadV3Point(course,s),chunk=roadChunkAt(course.seed,s);
         return {...p,kind:chunk.kind,chunkId:chunk.id};}:null;
       const iterator=environmentCellPlanSteps(course.seed,entry.patch.bounds,{
-        terrainHeight:(x,z)=>terrainHeight(course,x,z),quality,roadPoint,roadProgressBounds,
+        terrainHeight:(x,z)=>terrainHeight(course,x,z),quality,roadPoint,roadTileIndices,
         roadSafety:(x,z,margin)=>{
           if(v3)return roadSceneryPositionAllowed(course,x,z,margin);
           const near=nearestRoad(course,{x,z});
