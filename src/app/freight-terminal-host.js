@@ -11,8 +11,8 @@
       movingTrucks:trafficVehicles.filter(v=>v.root.visible).length,traffic:trafficVehicles.map(v=>({id:v.id,visible:v.root.visible,position:v.root.position.toArray()})),
       elapsed:trafficElapsed,error:lastError,scenePruning:art?.userData?.terminalYardPruning??null})};
   const priorGenerate=generateEndlessCourse;
-  generateEndlessCourse=function(seed){
-    const generated=priorGenerate(seed),saved=freightResumeCheckpoint;
+  generateEndlessCourse=function(seed,saved=freightResumeCheckpoint){
+    const generated=priorGenerate(seed,saved);
     // The new cohesive opening always starts inside the authored terminal.
     // The road graph is deterministic and does not depend on GLB completion.
     // Legacy saves retain the exact terminal or highway layout they recorded.

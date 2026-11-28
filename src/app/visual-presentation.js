@@ -117,7 +117,7 @@
       const enabled=!button.disabled;
       menuMaterial(button,{'filter':state&&enabled?'drop-shadow(0 0 9px #5df3e7a8)':'none'});
       index.style.color=state&&enabled?'#f1bf6b':'#71e7e5';
-      content.style.opacity=enabled?'1':'.48';
+      content.classList.add('title-action-content');
     };
     for(const eventName of ['pointerenter','focus'])button.addEventListener(eventName,()=>emphasize(true));
     for(const eventName of ['pointerleave','blur'])button.addEventListener(eventName,()=>emphasize(false));
@@ -129,7 +129,7 @@
     const width=stage.clientWidth||window.innerWidth;
     const height=stage.clientHeight||window.innerHeight;
     const compact=width<720||height<420;
-    menuMaterial(titleScreen,{'background':'transparent','background-image':'none','backdrop-filter':'none'});
+    menuMaterial(titleScreen,{'background':'linear-gradient(90deg,rgba(4,13,21,.28),transparent 43%,rgba(4,13,21,.68) 100%)','backdrop-filter':'none'});
     menuMaterial(titleCard,{
       position:'absolute',inset:'0',width:'100%',height:'100%',
       'max-width':'none','max-height':'none','margin':'0','padding':'0',
@@ -702,7 +702,7 @@
   const oldVisualFrame=arcadeVisualFrame;
   arcadeVisualFrame=function(now) {
     oldVisualFrame(now);
-    const playing=currentScene()==='driving' && Boolean(course); shadow.visible=playing;
+    const playing=currentScene()==='driving' && Boolean(course); const displaying=typeof worldPresentationActive==='function'?worldPresentationActive():playing; shadow.visible=displaying;
     objective.hidden=!playing||launchIntro.active;
     if(!playing){
       help.hidden=true;receipt.hidden=true;
@@ -711,11 +711,11 @@
         positionClouds({position:camera.position},now/1000);
         cloudLastUpdate=now;
       }
-      return;
+      if(!displaying)return;
     }
-    const state=readTruck(),ground=groundSample(state.position),altitude=Math.max(0,state.position.y-ground.height-1);
+    const state=typeof worldObserver==='function'?worldObserver():readTruck(),ground=groundSample(state.position),altitude=Math.max(0,state.position.y-ground.height-1);
     if(now<cloudLastUpdate||now-cloudLastUpdate>=33){
-      positionClouds(state,skillVisualTime);
+      if(playing)positionClouds(state,skillVisualTime);else positionClouds(state,now/1000);
       cloudLastUpdate=now;
     }
     groundNormal.set(ground.normal.x,ground.normal.y,ground.normal.z).normalize();

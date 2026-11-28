@@ -27,8 +27,8 @@
       ? advancePlayableRoadV3Course(source,positionOrProgress)
       : previousAdvance(source,positionOrProgress);
   };
-  generateEndlessCourse = function(seed) {
-    const saved = freightResumeCheckpoint, progress=saved?.journey.progress ?? 0;
+  generateEndlessCourse = function(seed,saved=freightResumeCheckpoint) {
+    const progress=saved?.journey.progress ?? 0;
     const generatorVersion=saved ? saved.journey.generatorVersion ?? LEGACY_ROAD_VERSION
       : roadV2Fallback ? ROAD_GENERATOR_VERSION : ROAD_V3_VERSION;
     const value=generatorVersion===ROAD_V3_VERSION

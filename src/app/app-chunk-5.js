@@ -41,7 +41,7 @@
         cellTargetsDirty=false;preparation.takeReady({maximum:104});preparation.takeReleased();const targets=new Map(streamingVisualCells);for(const cell of activeWorldCells)targets.set(cell.id,cell);
         for(const id of cellHosts.keys())if(!targets.has(id)&&!queuedCellReleases.has(id)){queuedCellReleases.add(id);cellReleaseQueue.push(id)}
         for(const cell of targets.values()){const host=cellHosts.get(cell.id);if(preparation.hasPatch(cell.id)&&(!host||host.visualOnly!==!activeWorldIds.has(cell.id))&&!queuedCellRealizations.has(cell.id)){queuedCellRealizations.add(cell.id);cellRealizeQueue.push(cell)}}
-        const state=readTruck();cellRealizeQueue.sort((a,b)=>{const activeA=activeWorldIds.has(a.id)?0:1,activeB=activeWorldIds.has(b.id)?0:1;return activeA-activeB||Math.hypot((a.bounds.minX+a.bounds.maxX)/2-state.position.x,(a.bounds.minZ+a.bounds.maxZ)/2-state.position.z)-Math.hypot((b.bounds.minX+b.bounds.maxX)/2-state.position.x,(b.bounds.minZ+b.bounds.maxZ)/2-state.position.z)});
+        const state=worldObserver();cellRealizeQueue.sort((a,b)=>{const activeA=activeWorldIds.has(a.id)?0:1,activeB=activeWorldIds.has(b.id)?0:1;return activeA-activeB||Math.hypot((a.bounds.minX+a.bounds.maxX)/2-state.position.x,(a.bounds.minZ+a.bounds.maxZ)/2-state.position.z)-Math.hypot((b.bounds.minX+b.bounds.maxX)/2-state.position.x,(b.bounds.minZ+b.bounds.maxZ)/2-state.position.z)});
       }
       let realized=0,released=0,processed=0;const start=performance.now(),limit=Math.max(0,maximum);
       while(processed<limit&&performance.now()-start<2){

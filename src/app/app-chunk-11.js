@@ -9,7 +9,7 @@ $("#start-btn").addEventListener("click", () => {
   if (resume && !resume.hidden && !resume.disabled) { resume.click(); return; }
   audio.ensure();
   window.longHaulContract = "standard";
-  startGeneration(newSeed(), false, "start");
+  startGeneration(window.LongHaulTitleAttract?.getLaunchSeed?.()??newSeed(), false, "start");
 });
 $("#how-btn").addEventListener("click", () => transition("how"));
 $("#settings-btn").addEventListener("click", () => {
@@ -172,6 +172,7 @@ function frame(now) {
       }
       audio.update(simulate ? readTruck().speed : 0, simulate ? engine.n.coreInput.getIntent().throttle : 0, simulate);
     } else {
+      if(sceneId==="generating"&&!menuWorld&&worldPresentationActive()){updateHorizonWorld();updateCloudLayers(readTruck(),now);updateTruckVisual(0);}
       updateBoostVisuals(dt);
       audio.update(0, 0, false);
     }

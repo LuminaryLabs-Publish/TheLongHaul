@@ -23,8 +23,8 @@
     sun.intensity=mix(base.sun,rain.sun,weather);
     hemi.intensity=mix(base.hemisphere,rain.hemisphere,weather);
     if(fill)fill.intensity=mix(base.fill,rain.fill,weather);
-    const focus=currentScene()==='driving'&&course
-      ?window.__longHaulShadowFocus??readTruck().position:null;
+    const focus=(typeof worldPresentationActive==='function'?worldPresentationActive():currentScene()==='driving'&&course)
+      ?window.__longHaulShadowFocus??(typeof worldObserver==='function'?worldObserver():readTruck()).position:null;
     if(focus){
       sun.position.set(focus.x-112,focus.y+165,focus.z-98);
       sun.target.position.set(focus.x,focus.y,focus.z);

@@ -7,6 +7,7 @@ const source=await read('src/app/async-loading-scene.js');
 const html=await read('index.html');
 const generation=await read('src/app/app-chunk-6.js');
 const preview=await read('src/app/menu-attract-host.js');
+const css=await read('styles.css');
 assert.match(html,/id="async-loading-scene"/);
 assert.ok(html.indexOf('./src/app/async-loading-scene.js')<
           html.indexOf('./src/app/bootstrap.mjs'),'boot art mounts before engine startup');
@@ -25,8 +26,9 @@ assert.doesNotMatch(html,/stroke="url\(#tlh-steel\)"/);
 assert.match(source,/\{translate:'-104% 0px'\}/);
 assert.match(source,/\{translate:'104% 0px'\}/);
 assert.doesNotMatch(source,/registerTruck3D|truck3D|truckEntered|truckExited/);
-assert.match(preview,/loading\.style\.background='transparent'/);
-assert.match(preview,/loading\.firstElementChild\.style\.visibility='hidden'/);
+// Shared-world visibility replaces the duplicate preview's inline styles.
+assert.match(css,/body\.world-visible #generating-screen\{background:transparent\}/);
+assert.match(css,/body:has\(#async-loading-scene\[aria-busy="true"\]\) #generating-screen \.loading-card\{visibility:hidden;pointer-events:none\}/);
 assert.match(generation,/LongHaulAsyncLoading\?\.begin\(\{kind:"course"\}\)/);
 assert.match(generation,/loader\.finish\(\{commit:complete/);
 assert.match(generation,/scenes\.loadScene\("driving"/);

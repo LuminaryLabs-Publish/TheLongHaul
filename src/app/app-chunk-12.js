@@ -10,7 +10,7 @@
     let lastHorizonKey="";
     function updateHorizonWorld(){
       if(!course||!engine.n.coreWorld.getWorldDefinition(HORIZON_WORLD_ID))return;
-      const state=readTruck(),horizonStep=CELL_SIZE*6,key=`${Math.floor(state.position.x/horizonStep)}:${Math.floor(state.position.z/horizonStep)}:${settings.quality}`;
+      const state=worldObserver(),horizonStep=CELL_SIZE*6,key=`${Math.floor(state.position.x/horizonStep)}:${Math.floor(state.position.z/horizonStep)}:${settings.quality}`;
       if(key!==lastHorizonKey){lastHorizonKey=key;engine.n.coreWorld.setFocus(HORIZON_WORLD_ID,{position:state.position});engine.n.coreWorld.updateWorld(HORIZON_WORLD_ID)}
       for(const [id,host] of horizonHosts)if(_lhDistanceToBounds(state.position,host.patch.bounds)>1800)releaseHorizonCell(id);
       const jobs=[...horizonJobs].sort((a,b)=>_lhDistanceToBounds(state.position,a[1].cell.bounds)-_lhDistanceToBounds(state.position,b[1].cell.bounds));

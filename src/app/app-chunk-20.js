@@ -35,8 +35,8 @@
         return checkpoint;
       }catch{return null}
     }
-    function generateEndlessCourse(seed){
-      const saved=freightResumeCheckpoint,progress=saved?.journey?.progress??0,value=createEndlessHighway(seed,{progress});
+    function generateEndlessCourse(seed,saved=freightResumeCheckpoint){
+      const progress=saved?.journey?.progress??0,value=createEndlessHighway(seed,{progress});
       if(saved){value.origin={...value.origin,x:saved.truck.position.x,z:saved.truck.position.z,heading:saved.truck.heading}}
       return value;
     }

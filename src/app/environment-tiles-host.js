@@ -42,7 +42,7 @@
       if(!course||!(course.generatorVersion===ROAD_GENERATOR_VERSION||course.generatorVersion===ROAD_V3_VERSION)||!entry.patch?.bounds)return null;
       if(entry.visualOnly){
         const limit=settings.quality?420:300;
-        if(distanceToCell(readTruck().position,entry.patch.bounds)>limit){
+        if(distanceToCell((typeof worldObserver==='function'?worldObserver():readTruck()).position,entry.patch.bounds)>limit){
           entry.environmentTileDeferred=true;return null;
         }
       }
@@ -146,7 +146,7 @@
     const priorCloud=updateCloudLayers;let lastNearbyScan=-Infinity,lastCableUpdate=-Infinity;
     updateCloudLayers=function environmentTileNearby(state,milliseconds){
       const result=priorCloud(state,milliseconds);
-      if(milliseconds-lastCableUpdate>=110){
+      if(milliseconds<lastCableUpdate||milliseconds-lastCableUpdate>=110){
         lastCableUpdate=milliseconds;
         for(const entry of cellHosts.values()){
           const wire=entry.environmentTileState?.utilityWire;
@@ -157,7 +157,7 @@
           wire.geometry.attributes.position.needsUpdate=true;
         }
       }
-      if(milliseconds-lastNearbyScan<650)return result;lastNearbyScan=milliseconds;
+      if(milliseconds>=lastNearbyScan&&milliseconds-lastNearbyScan<650)return result;lastNearbyScan=milliseconds;
       if(!course||!(course.generatorVersion===ROAD_GENERATOR_VERSION||course.generatorVersion===ROAD_V3_VERSION))return result;
       for(const entry of cellHosts.values()){
         if(!entry.environmentTileDeferred||entry.environmentTilePending)continue;

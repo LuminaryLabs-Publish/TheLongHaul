@@ -687,3 +687,10 @@ body.native-settings-ui-ready #settings-screen .panel,body.native-settings-ui-re
 /* Remove inherited fake landscape layers when native Settings/Credits are active. */
 body.native-settings-ui-ready #settings-screen.active::before,body.native-settings-ui-ready #credits-screen.active::before{content:none!important;display:none!important}
 body.native-settings-ui-ready:has(#settings-screen.active) #game-canvas,body.native-settings-ui-ready:has(#credits-screen.active) #game-canvas{opacity:1!important}
+
+/* Title readability is derived from live control state, not boot-time opacity. */
+#title-screen .title-action-content{opacity:1}
+#title-screen button:disabled .title-action-content{opacity:.48}
+body:not(.preview-world-visible) #title-screen.menu-screen:before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,#263c42,#172630 60%,#22313b);clip-path:none;pointer-events:none}
+body.world-visible #generating-screen{background:transparent}
+body:has(#async-loading-scene[aria-busy="true"]) #generating-screen .loading-card{visibility:hidden;pointer-events:none}

@@ -22,8 +22,8 @@
   function refresh(now){
     if(!state.ready)return;
     if(['paused','settings','credits'].includes(currentScene()))return;
-    if(!course?.endless||currentScene()!=='driving'){clear();return;}
-    const p=readTruck().position,revision=course.endless.revision;
+    if(!course?.endless||!(typeof worldPresentationActive==='function'?worldPresentationActive():currentScene()==='driving')){clear();return;}
+    const p=(typeof worldObserver==='function'?worldObserver():readTruck()).position,revision=course.endless.revision;
     if(revision===lastRevision&&now-lastAt<350&&lastPosition&&Math.hypot(p.x-lastPosition.x,p.z-lastPosition.z)<45)return;
     lastAt=now;lastRevision=revision;lastPosition={x:p.x,z:p.z};
     const byType=new Map(),treeItems=[];let towns=0,outerDistricts=0;

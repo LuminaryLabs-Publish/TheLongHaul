@@ -5,7 +5,7 @@
     let lastStreamingPlanKey="",lastTerrainCoverageKey="",streamingQueued=0;
     function updateWorldStreaming(){
       if(!course||!preparation||!engine.n.coreWorld.getWorldDefinition(WORLD_ID))return;
-      const state=readTruck(),cx=Math.floor(state.position.x/CELL_SIZE),cz=Math.floor(state.position.z/CELL_SIZE),direction=Math.round(state.heading/(Math.PI/4)),planKey=`${cx}:${cz}:${direction}:${settings.quality}`;
+      const state=worldObserver(),cx=Math.floor(state.position.x/CELL_SIZE),cz=Math.floor(state.position.z/CELL_SIZE),direction=Math.round(state.heading/(Math.PI/4)),planKey=`${cx}:${cz}:${direction}:${settings.quality}`;
       if(planKey!==lastStreamingPlanKey){
         lastStreamingPlanKey=planKey;const plan=createCellStreamingPlan({position:state.position,heading:state.heading,cellSize:CELL_SIZE,activeRadius:ACTIVE_RADIUS,quality:settings.quality});
         const desired=plan.desiredCoordinates.map(([x,z])=>cellFromCoordinates(x,z)),frontier=plan.frontierCoordinates.map(([x,z])=>cellFromCoordinates(x,z));

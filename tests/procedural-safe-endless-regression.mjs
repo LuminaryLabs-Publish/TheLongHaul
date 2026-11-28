@@ -99,13 +99,17 @@ test('Campaign freight-terminal asset and parser remain preserved',async()=>{
 test('freight-terminal host explicitly avoids attaching terminal on new procedural starts',async()=>{
  const vm=await import('node:vm');
  const source=read('src/app/freight-terminal-host.js');
- const start=source.indexOf('  generateEndlessCourse=function(seed){');
+ const start=source.indexOf('  generateEndlessCourse=function(seed,saved=freightResumeCheckpoint){');
  const end=source.indexOf('  };',start);
  assert.ok(start>=0&&end>start);
  const context={loaded:true,freightResumeCheckpoint:null,FREIGHT_TERMINAL_VERSION:'terminal',
-  priorGenerate:seed=>({seed,endless:true}),
+  priorGenerate:(seed,saved)=>({seed,endless:true,saved}),
   attachFreightTerminalStart:(course,{enabled})=>({...course,enabled})};
  vm.runInNewContext(source.slice(start,end+4),context);
  assert.equal(context.generateEndlessCourse(seed(3)).enabled,false);
  assert.equal(context.generateEndlessCourse('haul-terminal-cohesive-old').enabled,true);
+ const checkpoint={freightTerminal:'terminal'};
+ assert.equal(context.generateEndlessCourse(seed(3),checkpoint).saved,checkpoint);
+ assert.equal(context.generateEndlessCourse(seed(3),checkpoint).enabled,false);
+ assert.equal(context.freightResumeCheckpoint,null,'preview must not replace resume state');
 });

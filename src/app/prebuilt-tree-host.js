@@ -98,7 +98,7 @@
     }
   }
   function captureCandidates(){
-    const found=[];const position=readTruck().position;
+    const found=[];const position=(typeof worldObserver==='function'?worldObserver():readTruck()).position;
     for(const entry of cellHosts.values()){
       const patch=entry.patch,b=patch?.bounds;
       if(b&&Math.hypot(Math.max(b.minX-position.x,0,position.x-b.maxX),Math.max(b.minZ-position.z,0,position.z-b.maxZ))>590)continue;
@@ -138,7 +138,7 @@
     if(!state.ready)return;
     if(root.parent!==cellRoot)cellRoot.add(root);
     let truck;
-    try{truck=readTruck()?.position;}catch{return;}
+    try{truck=(typeof worldObserver==='function'?worldObserver():readTruck())?.position;}catch{return;}
     if(!truck||![truck.x,truck.y,truck.z].every(Number.isFinite))return;
     const quality=settings.quality!==false;
     const candidates=selectVisibleTreeInstances(captureCandidates(),[truck.x,truck.y,truck.z],{quality});

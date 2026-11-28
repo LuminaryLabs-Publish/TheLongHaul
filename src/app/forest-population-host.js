@@ -19,9 +19,9 @@
  }catch(e){state.errors.push(String(e));state.status='fallback';for(const m of root.children)m.dispose?.();root.clear();for(const m of staged){m.extraMaterial?.dispose?.();for(const g of m.geometries??[])g.dispose?.();for(const mat of m.materials??[]){mat.map?.dispose?.();mat.dispose?.()}}batches.clear();return false;}}
  exposed.readyPromise=load();
  let last=-Infinity,priorSeed=null;
- function rebuild(t){if(!state.ready||!course||!String(course.seed).startsWith('haul-procedural-safe-')||currentScene()!=='driving'){for(const m of root.children)m.count=0;state.population=state.visible=state.triangles=0;state.levels=[0,0,0,0,0];return;}
+ function rebuild(t){if(!state.ready||!course||!String(course.seed).startsWith('haul-procedural-safe-')||!(typeof worldPresentationActive==='function'?worldPresentationActive():currentScene()==='driving')){for(const m of root.children)m.count=0;state.population=state.visible=state.triangles=0;state.levels=[0,0,0,0,0];return;}
   if(priorSeed!==course.seed){previous.clear();priorSeed=course.seed;}if(root.parent!==cellRoot)cellRoot.add(root);
-  const truck=readTruck().position,quality=settings.quality!==false;const thresholds=quality?FOREST_POLICY.distances:FOREST_POLICY.lowDistances;const buckets=new Map([...batches.keys()].map(k=>[k,[]]));const live=new Set();let population=0,cells=0,triangles=0,visible=0;const levels=[0,0,0,0,0];
+  const truck=(typeof worldObserver==='function'?worldObserver():readTruck()).position,quality=settings.quality!==false;const thresholds=quality?FOREST_POLICY.distances:FOREST_POLICY.lowDistances;const buckets=new Map([...batches.keys()].map(k=>[k,[]]));const live=new Set();let population=0,cells=0,triangles=0,visible=0;const levels=[0,0,0,0,0];
   const candidates=[];const observer=camera.position;const fwd=camera.getWorldDirection(new THREE.Vector3());
   for(const e of cellHosts.values()){const trees=e.patch?.forestTrees??[];if(!trees.length)continue;cells++;population+=trees.length;for(const tree of trees){if(live.has(tree.id))continue;live.add(tree.id);
    // Keep the authored roadside corridor clear even when adjacent patches

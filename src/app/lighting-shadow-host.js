@@ -189,10 +189,10 @@
   }
   function updateLighting(now) {
     configureQuality(settings.quality);
-    const active=currentScene()==='driving'&&Boolean(course);
+    const active=typeof worldPresentationActive==='function'?worldPresentationActive():currentScene()==='driving'&&Boolean(course);
     aoMesh.visible=active;
     if(!active)return;
-    const state=readTruck();
+    const state=typeof worldObserver==='function'?worldObserver():readTruck();
     const wanted=shadowAnchor(state,preset);
     if(shouldRefresh(lastMapAt,now,anchor,wanted,preset)){
       anchor=wanted;lastMapAt=now;mapUpdates++;
