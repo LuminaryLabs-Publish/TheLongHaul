@@ -1,15 +1,16 @@
     const cellRealizeQueue=[],cellReleaseQueue=[],queuedCellRealizations=new Set(),queuedCellReleases=new Set(),streamingVisualCells=new Map();
     let activeWorldCells=[],activeWorldIds=new Set(),cellTargetsDirty=true,grassDirty=false;
     const cellDecorationQueue=[];
+    let cellCommitInProgress=false, obstacleRefreshPending=false;
     function refreshActiveWorldCells(){activeWorldCells=engine.n.coreWorld.getActiveCells(WORLD_ID);activeWorldIds=new Set(activeWorldCells.map(c=>c.id));cellTargetsDirty=true;refreshObstacles()}
     function setCellStreamingTargets(cells=[]){streamingVisualCells.clear();for(const cell of cells)streamingVisualCells.set(cell.id,cell);cellTargetsDirty=true}
     function resetCellStreamingQueues(){cellRealizeQueue.length=0;cellReleaseQueue.length=0;cellDecorationQueue.length=0;queuedCellRealizations.clear();queuedCellReleases.clear();streamingVisualCells.clear();activeWorldCells=[];activeWorldIds.clear();cellTargetsDirty=true;lastStreamingPlanKey="";lastTerrainCoverageKey="";streamingQueued=0}
     function realizeCell(patch,options={}){
-      const visualOnly=options.visualOnly===true,owned={geometries:[],textures:[],materials:[]},group=new THREE.Group(),terrain=createTerrainMesh(patch);
+      const visualOnly=options.visualOnly===true,owned={geometries:[],textures:[],materials:[]},group=new THREE.Group(),terrain=options.reusedTerrain??createTerrainMesh(patch);
       owned.geometries.push(terrain.geometry);group.add(terrain.mesh);
       if(!visualOnly){for(const depot of patch.depots)group.add(createDepot(depot,owned));for(const sign of patch.signs)group.add(createSign(sign,owned));for(const rock of patch.rocks)group.add(mesh(geometries.sphere,materials.rock,{x:rock.x,y:rock.y+.7,z:rock.z},{x:1.4,y:.75,z:1.2}))}
       const obstacles=visualOnly?[]:[...patch.vegetation.map(tree=>({id:tree.id,x:tree.position[0],z:tree.position[2],y:tree.position[1],height:6,radius:tree.obstacleRadius,kind:"tree"})),...patch.rocks.map(rock=>({id:rock.id,x:rock.x,z:rock.z,y:rock.y,height:1.5,radius:rock.radius,kind:"rock"}))];
-      const entry={group,owned,obstacles,visualOnly,patch,decorationStage:0};cellRoot.add(group);cellHosts.set(patch.cellId,entry);cellDecorationQueue.push({id:patch.cellId,entry});refreshObstacles();
+      const entry={group,owned,obstacles,visualOnly,patch,terrain,decorationStage:0};cellRoot.add(group);cellHosts.set(patch.cellId,entry);cellDecorationQueue.push({id:patch.cellId,entry});refreshObstacles();
     }
     function decorateCell(job){
       const entry=cellHosts.get(job.id);if(entry!==job.entry)return;
@@ -34,20 +35,53 @@
       proceduralObstacleClearanceCache.set(obstacle,{revision,seed,allowed});
       return allowed;
     }
-    function refreshObstacles(){activeObstacles=[];for(const id of activeWorldIds){const entry=cellHosts.get(id);if(entry&&!entry.visualOnly)activeObstacles.push(...entry.obstacles)}if(course?.seed?.startsWith('haul-procedural-safe-')){activeObstacles=activeObstacles.filter(proceduralObstacleAllowed)}obstacleGrid.clear();for(const obstacle of activeObstacles){const key=`${Math.floor(obstacle.x/32)}:${Math.floor(obstacle.z/32)}`;const list=obstacleGrid.get(key)||[];list.push(obstacle);obstacleGrid.set(key,list)}}
+    function refreshObstacles(){
+      if(cellCommitInProgress){obstacleRefreshPending=true;return}
+      obstacleRefreshPending=false;activeObstacles=[];for(const id of activeWorldIds){const entry=cellHosts.get(id);if(entry&&!entry.visualOnly)activeObstacles.push(...entry.obstacles)}if(course?.seed?.startsWith('haul-procedural-safe-')){activeObstacles=activeObstacles.filter(proceduralObstacleAllowed)}obstacleGrid.clear();for(const obstacle of activeObstacles){const key=`${Math.floor(obstacle.x/32)}:${Math.floor(obstacle.z/32)}`;const list=obstacleGrid.get(key)||[];list.push(obstacle);obstacleGrid.set(key,list)}}
     function reconcileCells(maximum=1){
       if(!course||!engine.n.coreWorld.getWorldDefinition(WORLD_ID))return{realized:0,released:0,pending:0};
       if(cellTargetsDirty){
         cellTargetsDirty=false;preparation.takeReady({maximum:104});preparation.takeReleased();const targets=new Map(streamingVisualCells);for(const cell of activeWorldCells)targets.set(cell.id,cell);
+        // Drop stale queued work immediately when the intended window changes.
+        for(let i=cellRealizeQueue.length-1;i>=0;i--)if(!targets.has(cellRealizeQueue[i].id)){
+          queuedCellRealizations.delete(cellRealizeQueue[i].id);cellRealizeQueue.splice(i,1)
+        }
         for(const id of cellHosts.keys())if(!targets.has(id)&&!queuedCellReleases.has(id)){queuedCellReleases.add(id);cellReleaseQueue.push(id)}
         for(const cell of targets.values()){const host=cellHosts.get(cell.id);if(preparation.hasPatch(cell.id)&&(!host||host.visualOnly!==!activeWorldIds.has(cell.id))&&!queuedCellRealizations.has(cell.id)){queuedCellRealizations.add(cell.id);cellRealizeQueue.push(cell)}}
         const state=worldObserver();cellRealizeQueue.sort((a,b)=>{const activeA=activeWorldIds.has(a.id)?0:1,activeB=activeWorldIds.has(b.id)?0:1;return activeA-activeB||Math.hypot((a.bounds.minX+a.bounds.maxX)/2-state.position.x,(a.bounds.minZ+a.bounds.maxZ)/2-state.position.z)-Math.hypot((b.bounds.minX+b.bounds.maxX)/2-state.position.x,(b.bounds.minZ+b.bounds.maxZ)/2-state.position.z)});
       }
       let realized=0,released=0,processed=0;const start=performance.now(),limit=Math.max(0,maximum);
-      while(processed<limit&&performance.now()-start<2){
-        if(cellReleaseQueue.length){const id=cellReleaseQueue.shift();queuedCellReleases.delete(id);if(!streamingVisualCells.has(id)&&!activeWorldIds.has(id)){releaseCell(id);released++}processed++;continue}
-        if(cellRealizeQueue.length){const cell=cellRealizeQueue.shift();queuedCellRealizations.delete(cell.id);if(!streamingVisualCells.has(cell.id)&&!activeWorldIds.has(cell.id))continue;const patch=preparation.getPatch(cell.id);if(!patch)continue;const visualOnly=!activeWorldIds.has(cell.id),host=cellHosts.get(cell.id);if(host&&host.visualOnly===visualOnly)continue;if(host)releaseCell(cell.id);realizeCell(patch,{visualOnly});realized++;processed++;continue}
-        if(cellDecorationQueue.length){decorateCell(cellDecorationQueue.shift());processed++;continue}break;
+      cellCommitInProgress=true;
+      try{
+        while(processed<limit&&performance.now()-start<2){
+          // An entering physics cell gets first claim on the frame, not a distant eviction.
+          const activeNext=activeWorldIds.has(cellRealizeQueue[0]?.id);
+          if(!activeNext&&cellReleaseQueue.length){const id=cellReleaseQueue.shift();queuedCellReleases.delete(id);if(!streamingVisualCells.has(id)&&!activeWorldIds.has(id)){releaseCell(id);released++}processed++;continue}
+          if(cellRealizeQueue.length){
+            const cell=cellRealizeQueue.shift();queuedCellRealizations.delete(cell.id);processed++;
+            if(!streamingVisualCells.has(cell.id)&&!activeWorldIds.has(cell.id))continue;
+            const patch=preparation.getPatch(cell.id);if(!patch)continue;
+            const visualOnly=!activeWorldIds.has(cell.id),host=cellHosts.get(cell.id);
+            if(host&&host.visualOnly===visualOnly)continue;
+            let reusedTerrain;
+            if(host?.terrain&&host.patch.terrain===patch.terrain){
+              const index=host.owned.geometries.indexOf(host.terrain.geometry);
+              if(index>=0){
+                reusedTerrain=host.terrain;
+                reusedTerrain.mesh.removeFromParent();
+                // Ownership moves to the replacement. All other visuals/colliders retire normally.
+                host.owned.geometries.splice(index,1);
+              }
+            }
+            try{if(host)releaseCell(cell.id);realizeCell(patch,{visualOnly,reusedTerrain});}
+            catch(error){if(reusedTerrain&&!cellHosts.get(cell.id)?.owned.geometries.includes(reusedTerrain.geometry))reusedTerrain.geometry.dispose();throw error;}
+            realized++;continue;
+          }
+          if(cellDecorationQueue.length){decorateCell(cellDecorationQueue.shift());processed++;continue}break;
+        }
+      }finally{
+        cellCommitInProgress=false;
+        if(obstacleRefreshPending)refreshObstacles();
       }
       if(grassDirty){flushBatch("grass");grassDirty=false}
       return{realized,released,pending:cellRealizeQueue.length+cellReleaseQueue.length+cellDecorationQueue.length};

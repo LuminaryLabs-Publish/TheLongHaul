@@ -189,25 +189,31 @@
   }
   function updateLighting(now) {
     configureQuality(settings.quality);
+    const fullShadows=settings.quality!==false||settings.reducedEffects!==true;
+    if(renderer.shadowMap.enabled!==fullShadows){
+      renderer.shadowMap.enabled=fullShadows;sun.castShadow=fullShadows;
+      lastMapAt=-Infinity;lastSelectAt=-Infinity;
+      renderer.shadowMap.needsUpdate=fullShadows;
+    }
     const active=typeof worldPresentationActive==='function'?worldPresentationActive():currentScene()==='driving'&&Boolean(course);
     aoMesh.visible=active;
     if(!active)return;
     const state=typeof worldObserver==='function'?worldObserver():readTruck();
     const wanted=shadowAnchor(state,preset);
-    if(shouldRefresh(lastMapAt,now,anchor,wanted,preset)){
+    if(fullShadows&&shouldRefresh(lastMapAt,now,anchor,wanted,preset)){
       anchor=wanted;lastMapAt=now;mapUpdates++;
       renderer.shadowMap.needsUpdate=true;
     }
     // Keep direction fixed to the last map focus between shadow updates.
-    const focus=anchor||wanted;
+    const focus=fullShadows?(anchor||wanted):wanted;
     // The illumination host consumes the same snapped pose before the render.
     window.__longHaulShadowFocus=focus;
     if(!Number.isFinite(lastSelectAt)||now-lastSelectAt>=1000/preset.selectionHz){
-      lastSelectAt=now;refreshCasters(state);rebuildOcclusion(state);
-      renderer.shadowMap.needsUpdate=true;
+      lastSelectAt=now;if(fullShadows)refreshCasters(state);rebuildOcclusion(state);
+      renderer.shadowMap.needsUpdate=fullShadows;
     }
     const truckBlob=worldRoot.getObjectByName('truck-contact-shadow');
-    if(truckBlob?.visible)truckBlob.material.opacity*=.34;
+    if(fullShadows&&truckBlob?.visible)truckBlob.material.opacity*=.34;
   }
   const originalFrame=arcadeVisualFrame;
   arcadeVisualFrame=function illustratedLightingFrame(now){originalFrame(now);updateLighting(now);};
