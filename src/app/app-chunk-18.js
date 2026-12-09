@@ -185,10 +185,10 @@
       if(!arcadeCampaign()||arcadeSettledRun===runKey)return;
       const run=readRun();if(run.status!=="failed")return;
       arcadeSettledRun=runKey;
-      const route=campaignLaunch.route,save=arcadeUpgradeState();
-      if(!Number.isFinite(Number(save.cash)))return;
+      const route=campaignLaunch.route,attemptId=String(campaignLaunch.attemptId||runKey),save=arcadeUpgradeState();
+      if(!Number.isFinite(Number(save.cash))){retireCampaignLaunch(attemptId);return;}
       const traveled=Math.max(0,run.distance||0),cash=(traveled>=150?Math.floor(Math.min(traveled,Number(course.scoring?.parDistance)||traveled)*.06):0)+arcadeBonuses;
-      const attemptId=String(campaignLaunch.attemptId||runKey),receipts=Array.isArray(save.failedCampaignAttempts)?save.failedCampaignAttempts.filter(id=>typeof id==="string"):[],alreadyPaid=campaignAttemptWasSettled(save,attemptId);
+      const receipts=Array.isArray(save.failedCampaignAttempts)?save.failedCampaignAttempts.filter(id=>typeof id==="string"):[],alreadyPaid=campaignAttemptWasSettled(save,attemptId);
       let saved=alreadyPaid;
       if(!alreadyPaid){
         save.cash+=cash;save.careerMiles=(Number(save.careerMiles)||0)+traveled/1609.344;
@@ -197,7 +197,7 @@
         save.failedCampaignAttempts=[...receipts,attemptId].slice(-128);
         try{if(!arcadeSaveWritable())throw Error("Save unavailable");localStorage.setItem("longhaul-campaign-v1",JSON.stringify(save));saved=true}catch{}
       }
-      if(saved)try{sessionStorage.removeItem("longhaul-active-campaign")}catch{}
+      retireCampaignLaunch(attemptId);
       const loss=$("#loss-screen .result-card");
       if(loss){
         let payout=$("#arcade-loss-payout");

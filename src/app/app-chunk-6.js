@@ -1,8 +1,35 @@
     function packagePayload(value){return{schema:"long-haul.course-package/1",packageId:value.packageId,seed:value.seed,generatorVersion:value.generatorVersion,routeField:{origin:value.origin,hub:value.hub,nodes:value.nodes,markers:[...value.nodes.map(node=>({id:node.id,kind:node.id==="origin"?"origin":"route-node",x:node.x,z:node.z})),...value.depots.map(depot=>({id:depot.id,kind:"depot",x:depot.x,z:depot.z,radius:depot.radius,metadata:{name:depot.name,branchId:depot.branchId}}))],corridors:value.edges,branches:value.branches,optionalRoads:value.optionalRoads??[],roundabouts:value.roundabouts??[],routeChoices:value.routeChoices??[],signs:value.signs},world:{cellSize:CELL_SIZE,activeRadius:ACTIVE_RADIUS,extent:"infinite",bounds:{mode:"infinite"},courseBounds:value.bounds,recipes:{wildlife:value.wildlife},initialPatches:[]},delivery:{candidateDepotIds:value.depots.map(d=>d.id),validDepotId:value.validDepotId},scoring:{parTimeSeconds:value.scoring.parTimeSeconds,parDistance:value.scoring.parDistance}}}
     function campaignAttemptWasSettled(save,attemptId){return typeof attemptId==="string"&&["completedCampaignAttempts","failedCampaignAttempts"].some(key=>Array.isArray(save?.[key])&&save[key].includes(attemptId))}
-    let campaignLaunch=null;if(new URLSearchParams(location.search).get("campaign")==="1"){try{campaignLaunch=JSON.parse(sessionStorage.getItem("longhaul-active-campaign")||"null")}catch{}}
-    if(campaignLaunch?.attemptId){try{const save=JSON.parse(localStorage.getItem("longhaul-campaign-v1")||"null");if(campaignAttemptWasSettled(save,campaignLaunch.attemptId)){campaignLaunch=null;sessionStorage.removeItem("longhaul-active-campaign")}}catch{}}
-    if(campaignLaunch?.route&&!campaignLaunch.attemptId){campaignLaunch.attemptId=globalThis.crypto?.randomUUID?.()??`${Date.now()}-${Math.random().toString(36).slice(2)}`;try{sessionStorage.setItem("longhaul-active-campaign",JSON.stringify(campaignLaunch))}catch{}}
+    const CAMPAIGN_ACTIVE_SESSION_KEY="longhaul-active-campaign",CAMPAIGN_RETIRED_SESSION_KEY="longhaul-retired-campaign-attempt";
+    let campaignLaunch=null;
+    function campaignUrl(active){
+      try{const url=new URL(location.href);if(active)url.searchParams.set("campaign","1");else url.searchParams.delete("campaign");history.replaceState(history.state,"",url.pathname+url.search+url.hash)}catch{}
+    }
+    function activateCampaignLaunch(){
+      if(!campaignLaunch?.route)return false;
+      try{sessionStorage.setItem(CAMPAIGN_ACTIVE_SESSION_KEY,JSON.stringify(campaignLaunch));}catch{}
+      campaignUrl(true);return true;
+    }
+    // Terminal attempts are retired even when durable campaign storage is unavailable.
+    function retireCampaignLaunch(attemptId=campaignLaunch?.attemptId){
+      if(typeof attemptId!=="string"||!attemptId)return false;
+      let active=null;try{active=JSON.parse(sessionStorage.getItem(CAMPAIGN_ACTIVE_SESSION_KEY)||"null")}catch{}
+      const matches=!active?.attemptId||active.attemptId===attemptId;
+      try{sessionStorage.setItem(CAMPAIGN_RETIRED_SESSION_KEY,attemptId)}catch{}
+      if(matches){try{sessionStorage.removeItem(CAMPAIGN_ACTIVE_SESSION_KEY)}catch{}campaignUrl(false)}
+      return matches;
+    }
+    if(new URLSearchParams(location.search).get("campaign")==="1"){
+      try{campaignLaunch=JSON.parse(sessionStorage.getItem(CAMPAIGN_ACTIVE_SESSION_KEY)||"null")}catch{}
+      if(!campaignLaunch?.route){campaignLaunch=null;try{sessionStorage.removeItem(CAMPAIGN_ACTIVE_SESSION_KEY)}catch{}campaignUrl(false)}
+    }
+    if(campaignLaunch?.attemptId){
+      let retired=false,settled=false;
+      try{retired=sessionStorage.getItem(CAMPAIGN_RETIRED_SESSION_KEY)===campaignLaunch.attemptId}catch{}
+      try{const save=JSON.parse(localStorage.getItem("longhaul-campaign-v1")||"null");settled=campaignAttemptWasSettled(save,campaignLaunch.attemptId)}catch{}
+      if(retired||settled){const attemptId=campaignLaunch.attemptId;retireCampaignLaunch(attemptId);campaignLaunch=null}
+    }
+    if(campaignLaunch?.route&&(typeof campaignLaunch.attemptId!=="string"||!campaignLaunch.attemptId)){campaignLaunch.attemptId=globalThis.crypto?.randomUUID?.()??`${Date.now()}-${Math.random().toString(36).slice(2)}`;activateCampaignLaunch()}
     let campaignAutoStarted=false;
     const phases=["Choosing course","Building roads","Placing depots","Shaping terrain","Growing forests","Adding wildlife","Preparing truck","Checking course","Ready"];
     $("#phase-list").innerHTML=phases.map(phase=>`<div class="phase" data-phase="${phase}">${phase}</div>`).join("");

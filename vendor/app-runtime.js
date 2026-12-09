@@ -147,9 +147,36 @@
 // app-chunk-6.js
     function packagePayload(value){return{schema:"long-haul.course-package/1",packageId:value.packageId,seed:value.seed,generatorVersion:value.generatorVersion,routeField:{origin:value.origin,hub:value.hub,nodes:value.nodes,markers:[...value.nodes.map(node=>({id:node.id,kind:node.id==="origin"?"origin":"route-node",x:node.x,z:node.z})),...value.depots.map(depot=>({id:depot.id,kind:"depot",x:depot.x,z:depot.z,radius:depot.radius,metadata:{name:depot.name,branchId:depot.branchId}}))],corridors:value.edges,branches:value.branches,optionalRoads:value.optionalRoads??[],roundabouts:value.roundabouts??[],routeChoices:value.routeChoices??[],signs:value.signs},world:{cellSize:CELL_SIZE,activeRadius:ACTIVE_RADIUS,extent:"infinite",bounds:{mode:"infinite"},courseBounds:value.bounds,recipes:{wildlife:value.wildlife},initialPatches:[]},delivery:{candidateDepotIds:value.depots.map(d=>d.id),validDepotId:value.validDepotId},scoring:{parTimeSeconds:value.scoring.parTimeSeconds,parDistance:value.scoring.parDistance}}}
     function campaignAttemptWasSettled(save,attemptId){return typeof attemptId==="string"&&["completedCampaignAttempts","failedCampaignAttempts"].some(key=>Array.isArray(save?.[key])&&save[key].includes(attemptId))}
-    let campaignLaunch=null;if(new URLSearchParams(location.search).get("campaign")==="1"){try{campaignLaunch=JSON.parse(sessionStorage.getItem("longhaul-active-campaign")||"null")}catch{}}
-    if(campaignLaunch?.attemptId){try{const save=JSON.parse(localStorage.getItem("longhaul-campaign-v1")||"null");if(campaignAttemptWasSettled(save,campaignLaunch.attemptId)){campaignLaunch=null;sessionStorage.removeItem("longhaul-active-campaign")}}catch{}}
-    if(campaignLaunch?.route&&!campaignLaunch.attemptId){campaignLaunch.attemptId=globalThis.crypto?.randomUUID?.()??`${Date.now()}-${Math.random().toString(36).slice(2)}`;try{sessionStorage.setItem("longhaul-active-campaign",JSON.stringify(campaignLaunch))}catch{}}
+    const CAMPAIGN_ACTIVE_SESSION_KEY="longhaul-active-campaign",CAMPAIGN_RETIRED_SESSION_KEY="longhaul-retired-campaign-attempt";
+    let campaignLaunch=null;
+    function campaignUrl(active){
+      try{const url=new URL(location.href);if(active)url.searchParams.set("campaign","1");else url.searchParams.delete("campaign");history.replaceState(history.state,"",url.pathname+url.search+url.hash)}catch{}
+    }
+    function activateCampaignLaunch(){
+      if(!campaignLaunch?.route)return false;
+      try{sessionStorage.setItem(CAMPAIGN_ACTIVE_SESSION_KEY,JSON.stringify(campaignLaunch));}catch{}
+      campaignUrl(true);return true;
+    }
+    // Terminal attempts are retired even when durable campaign storage is unavailable.
+    function retireCampaignLaunch(attemptId=campaignLaunch?.attemptId){
+      if(typeof attemptId!=="string"||!attemptId)return false;
+      let active=null;try{active=JSON.parse(sessionStorage.getItem(CAMPAIGN_ACTIVE_SESSION_KEY)||"null")}catch{}
+      const matches=!active?.attemptId||active.attemptId===attemptId;
+      try{sessionStorage.setItem(CAMPAIGN_RETIRED_SESSION_KEY,attemptId)}catch{}
+      if(matches){try{sessionStorage.removeItem(CAMPAIGN_ACTIVE_SESSION_KEY)}catch{}campaignUrl(false)}
+      return matches;
+    }
+    if(new URLSearchParams(location.search).get("campaign")==="1"){
+      try{campaignLaunch=JSON.parse(sessionStorage.getItem(CAMPAIGN_ACTIVE_SESSION_KEY)||"null")}catch{}
+      if(!campaignLaunch?.route){campaignLaunch=null;try{sessionStorage.removeItem(CAMPAIGN_ACTIVE_SESSION_KEY)}catch{}campaignUrl(false)}
+    }
+    if(campaignLaunch?.attemptId){
+      let retired=false,settled=false;
+      try{retired=sessionStorage.getItem(CAMPAIGN_RETIRED_SESSION_KEY)===campaignLaunch.attemptId}catch{}
+      try{const save=JSON.parse(localStorage.getItem("longhaul-campaign-v1")||"null");settled=campaignAttemptWasSettled(save,campaignLaunch.attemptId)}catch{}
+      if(retired||settled){const attemptId=campaignLaunch.attemptId;retireCampaignLaunch(attemptId);campaignLaunch=null}
+    }
+    if(campaignLaunch?.route&&(typeof campaignLaunch.attemptId!=="string"||!campaignLaunch.attemptId)){campaignLaunch.attemptId=globalThis.crypto?.randomUUID?.()??`${Date.now()}-${Math.random().toString(36).slice(2)}`;activateCampaignLaunch()}
     let campaignAutoStarted=false;
     const phases=["Choosing course","Building roads","Placing depots","Shaping terrain","Growing forests","Adding wildlife","Preparing truck","Checking course","Ready"];
     $("#phase-list").innerHTML=phases.map(phase=>`<div class="phase" data-phase="${phase}">${phase}</div>`).join("");
@@ -480,7 +507,7 @@
       $("#result-title-btn").textContent="RETURN TO CAMPAIGN";$("#result-new-btn").textContent="CAMPAIGN MAP";
       const route=campaignLaunch.route,attemptId=String(campaignLaunch.attemptId||runKey);let save;
       try{save=JSON.parse(localStorage.getItem("longhaul-campaign-v1")||"null")}catch{}
-      if(!save||typeof save!=="object"||Array.isArray(save)||!arcadeSaveWritable()){toast("Campaign progress could not be saved","bad",5000);return}
+      if(!save||typeof save!=="object"||Array.isArray(save)||!arcadeSaveWritable()){retireCampaignLaunch(attemptId);toast("Campaign progress could not be saved","bad",5000);return}
       const receipts=Array.isArray(save.completedCampaignAttempts)?save.completedCampaignAttempts.filter(id=>typeof id==="string"):[];
       if(!campaignAttemptWasSettled(save,attemptId)){
         const cargo=Math.max(0,Math.min(100,Number(result.cargoCondition??100))),pay=Math.round(route.reward*(.5+.5*cargo/100))+arcadeBonuses;
@@ -489,9 +516,9 @@
         save.deliveries=(Number(save.deliveries)||0)+1;save.careerMiles=(Number(save.careerMiles)||0)+route.mile;
         if(["CA","OR","WA"].includes(route.to.code))save.coast=true;
         save.completedCampaignAttempts=[...receipts,attemptId].slice(-128);
-        try{localStorage.setItem("longhaul-campaign-v1",JSON.stringify(save))}catch{toast("Campaign progress could not be saved","bad",5000);return}
+        try{localStorage.setItem("longhaul-campaign-v1",JSON.stringify(save))}catch{retireCampaignLaunch(attemptId);toast("Campaign progress could not be saved","bad",5000);return}
       }
-      try{sessionStorage.removeItem("longhaul-active-campaign")}catch{}
+      retireCampaignLaunch(attemptId);
     }
     function showResults(result){completeCampaignDelivery(result);$("#score-name").textContent=result.score;const versus=result.versusPar,cells=[["Driving points",arcadeScore.snapshot().banked.toLocaleString()],["Best multiplier",`×${arcadeScore.snapshot().bestMultiplier}`],["Driving bonus",`$${arcadeBonuses}`],["Par",`${formatTime(result.parTime)} · ${formatDistance(result.parDistance)}`],["Raw time",formatTime(result.rawTime)],["Distance",formatDistance(result.distance)],["Depots checked",`${result.depotsChecked} / ${course.depots.length}`],["Collisions",String(result.collisions)],["Cargo condition",`${Math.round(result.cargoCondition)}%`],["Penalty total",`+${Math.round(result.penaltyTotal)}s`],["Adjusted time",formatTime(result.adjustedTime),true],[versus<=0?"Under par":"Over par",`${versus<=0?"−":"+"}${formatTime(Math.abs(versus))}`,true]];$("#score-grid").innerHTML=cells.map(([label,value,major])=>`<div class="score-cell${major?" major":""}"><span>${label}</span><b>${value}</b></div>`).join("");try{const key="the-long-haul-best-v2",prior=JSON.parse(localStorage.getItem(key)||"null");if(!prior||result.adjustedTime<finite(prior.adjustedTime,Infinity))localStorage.setItem(key,JSON.stringify({adjustedTime:result.adjustedTime,score:result.score,courseCode:seedCode(course.seed)}))}catch{}}
     let toastTimer=0;function toast(message,tone="",duration=1800){const element=$("#toast");element.textContent=message;element.className=`show ${tone}`.trim();clearTimeout(toastTimer);toastTimer=setTimeout(()=>{element.className=""},duration)}
@@ -499,9 +526,9 @@
     const screenByScene={credits:"#credits-screen",dispatch:"#dispatch-screen",title:"#title-screen",generating:"#generating-screen",paused:"#pause-screen",results:"#results-screen",loss:"#loss-screen",settings:"#settings-screen","how-to-play":"#how-screen"};function updateSceneUi(){const id=currentScene();if(id===lastSceneId)return id;pendingSceneTransition=null;releaseDrivingInput();lastSceneId=id;for(const element of $$(".screen")){element.classList.remove("active");element.inert=true}const selector=screenByScene[id];if(selector){const panel=$(selector);panel.classList.add("active");panel.inert=false;panel.querySelector("button:not(:disabled),a[href],input")?.focus({preventScroll:true})}else $("#game-canvas").focus({preventScroll:true});document.body.classList.toggle("driving",id==="driving");return id}
     function pauseGame(){if(currentScene()!=="driving"||pendingSceneTransition||launchIntro.active)return;releaseDrivingInput();forwardBoost.clearTaps();for(const key of Object.keys(keys))keys[key]=false;pressed.clear();engine.n.longHaulTruck.input({throttle:0,brake:0,steer:0,boost:false,surface:"road",surfaceGrip:1});engine.n.longHaulRun.pause();meters.setLocked("remaining-time",true,"pause");mapOpen=false;updateMapPanel();transition("pause");audio.click()}
     function resumeGame(){if(currentScene()!=="paused"||pendingSceneTransition)return;releaseDrivingInput();engine.n.longHaulRun.resume(readTruck().position);meters.setLocked("remaining-time",false,"resume");transition("resume");audio.click()}
-    function retrySame(){if(!course)return;const id=currentScene();if(campaignLaunch?.route&&course.geography){campaignLaunch.attemptId=globalThis.crypto?.randomUUID?.()??`${Date.now()}-${Math.random().toString(36).slice(2)}`;try{sessionStorage.setItem("longhaul-active-campaign",JSON.stringify(campaignLaunch))}catch{}}startGeneration(course.seed,true,["driving","paused","results","loss"].includes(id)?"retry":"start")}
+    function retrySame(){if(!course)return;const id=currentScene();if(campaignLaunch?.route&&course.geography){campaignLaunch.attemptId=globalThis.crypto?.randomUUID?.()??`${Date.now()}-${Math.random().toString(36).slice(2)}`;activateCampaignLaunch();}startGeneration(course.seed,true,["driving","paused","results","loss"].includes(id)?"retry":"start")}
     function newCourse(){startGeneration(newSeed(course?.seed),false,currentScene()==="results"||currentScene()==="loss"?"fresh":"start")}
-    function goTitle(){if(pendingSceneTransition)return;const id=currentScene();if(["driving","paused","results","loss"].includes(id))transition("title");clearWorld(true);campaignLaunch=null;campaignAutoStarted=false;try{sessionStorage.removeItem("longhaul-active-campaign")}catch{}audio.update(0,0,false)}
+    function goTitle(){if(pendingSceneTransition)return;const id=currentScene();if(["driving","paused","results","loss"].includes(id))transition("title");clearWorld(true);if(campaignLaunch?.attemptId)retireCampaignLaunch(campaignLaunch.attemptId);else{try{sessionStorage.removeItem(CAMPAIGN_ACTIVE_SESSION_KEY)}catch{}campaignUrl(false)}campaignLaunch=null;campaignAutoStarted=false;audio.update(0,0,false)}
     function saveSettings(){try{localStorage.setItem("the-long-haul-settings-v2",JSON.stringify(settings))}catch{}}
     function applySettings(){$("#hit-stop-range").value=String(settings.hitStop*100);audio.enabled=settings.sound;if(audio.master)audio.master.gain.value=.55*(settings.masterVolume??100)/100;$("#sound-switch").classList.toggle("on",settings.sound);$("#sound-switch").setAttribute("aria-pressed",String(settings.sound));$("#quality-switch").classList.toggle("on",settings.quality);$("#quality-switch").setAttribute("aria-pressed",String(settings.quality));$("#motion-switch").classList.toggle("on",settings.motion);$("#motion-switch").setAttribute("aria-pressed",String(settings.motion));$("#steer-range").value=String(settings.steering);resize();if(course)lastStreamingPlanKey=""}
 
@@ -903,10 +930,10 @@
       if(!arcadeCampaign()||arcadeSettledRun===runKey)return;
       const run=readRun();if(run.status!=="failed")return;
       arcadeSettledRun=runKey;
-      const route=campaignLaunch.route,save=arcadeUpgradeState();
-      if(!Number.isFinite(Number(save.cash)))return;
+      const route=campaignLaunch.route,attemptId=String(campaignLaunch.attemptId||runKey),save=arcadeUpgradeState();
+      if(!Number.isFinite(Number(save.cash))){retireCampaignLaunch(attemptId);return;}
       const traveled=Math.max(0,run.distance||0),cash=(traveled>=150?Math.floor(Math.min(traveled,Number(course.scoring?.parDistance)||traveled)*.06):0)+arcadeBonuses;
-      const attemptId=String(campaignLaunch.attemptId||runKey),receipts=Array.isArray(save.failedCampaignAttempts)?save.failedCampaignAttempts.filter(id=>typeof id==="string"):[],alreadyPaid=campaignAttemptWasSettled(save,attemptId);
+      const receipts=Array.isArray(save.failedCampaignAttempts)?save.failedCampaignAttempts.filter(id=>typeof id==="string"):[],alreadyPaid=campaignAttemptWasSettled(save,attemptId);
       let saved=alreadyPaid;
       if(!alreadyPaid){
         save.cash+=cash;save.careerMiles=(Number(save.careerMiles)||0)+traveled/1609.344;
@@ -915,7 +942,7 @@
         save.failedCampaignAttempts=[...receipts,attemptId].slice(-128);
         try{if(!arcadeSaveWritable())throw Error("Save unavailable");localStorage.setItem("longhaul-campaign-v1",JSON.stringify(save));saved=true}catch{}
       }
-      if(saved)try{sessionStorage.removeItem("longhaul-active-campaign")}catch{}
+      retireCampaignLaunch(attemptId);
       const loss=$("#loss-screen .result-card");
       if(loss){
         let payout=$("#arcade-loss-payout");
@@ -1300,7 +1327,7 @@
       try{
         if(!arcadeSaveWritable())return null;
         const saved=readCampaignSave(localStorage.getItem("longhaul-campaign-v1")).save,checkpoint=saved?.freightJourney;
-        if(!checkpoint||checkpoint.schema!=="long-haul.freight-checkpoint/1"||checkpoint.terminal)return null;
+        if(!checkpoint||checkpoint.schema!=="long-haul.freight-checkpoint/1"||checkpoint.terminal||!["running","paused"].includes(checkpoint.run?.status))return null;
         if(!checkpoint.truck?.position||![checkpoint.truck.position.x,checkpoint.truck.position.y,checkpoint.truck.position.z,checkpoint.truck.heading].every(Number.isFinite))return null;
         if(!checkpoint.meters||![checkpoint.meters.fuel,checkpoint.meters.truck,checkpoint.meters.cargo].every(v=>Number.isFinite(v)&&v>=0&&v<=100)||checkpoint.meters.truck<=0)return null;
         // Verify checkpoint integrity before offering Resume. Do not allocate
@@ -1445,7 +1472,7 @@
       freightSaveElapsed+=dt;if(freightSaveElapsed>=5)saveFreightCheckpoint();
       if((meters.get("truck-condition")?.value??0)<=0||((meters.get("fuel")?.value??0)<=0&&run.recoveryUsed)){
         const reason=meters.get("truck-condition").value<=0?"The truck could not continue. Your completed freight is saved.":"The tank is empty after roadside recovery. Completed freight is saved.";
-        bankArcadeScore("JOURNEY ENDED");saveFreightCheckpoint(true);engine.n.longHaulRun.fail(reason);
+        bankArcadeScore("JOURNEY ENDED");engine.n.longHaulRun.fail(reason);saveFreightCheckpoint(true);
       }
       if(before?.onboard!==freightState.onboard)freightLastVisualKey="";
     }

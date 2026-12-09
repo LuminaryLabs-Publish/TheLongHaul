@@ -377,7 +377,7 @@ export function prepareFreightSave(save, checkpoint, { expectedRevision = null }
     || !validTruckSnapshot(truck)
     || !run || !nonnegative(run.rawTime) || !nonnegative(run.distance) || !['idle', 'running', 'paused', 'failed'].includes(run.status)
     || !checkpoint.meters || !['fuel', 'truck', 'cargo'].every(key => nonnegative(checkpoint.meters[key]) && checkpoint.meters[key] <= 100)
-    || typeof checkpoint.terminal !== 'boolean') return { ok: false, reason: 'invalid-checkpoint' };
+    || checkpoint.terminal !== (run.status === 'failed')) return { ok: false, reason: 'invalid-checkpoint' };
   const old = save.freightJourney;
   if (old && (!integer(old.revision) || old.revision < 1)) return { ok: false, reason: 'invalid-save' };
   if (expectedRevision !== null && !integer(expectedRevision)) return { ok: false, reason: 'invalid-revision' };

@@ -20,7 +20,7 @@
       try{
         if(!arcadeSaveWritable())return null;
         const saved=readCampaignSave(localStorage.getItem("longhaul-campaign-v1")).save,checkpoint=saved?.freightJourney;
-        if(!checkpoint||checkpoint.schema!=="long-haul.freight-checkpoint/1"||checkpoint.terminal)return null;
+        if(!checkpoint||checkpoint.schema!=="long-haul.freight-checkpoint/1"||checkpoint.terminal||!["running","paused"].includes(checkpoint.run?.status))return null;
         if(!checkpoint.truck?.position||![checkpoint.truck.position.x,checkpoint.truck.position.y,checkpoint.truck.position.z,checkpoint.truck.heading].every(Number.isFinite))return null;
         if(!checkpoint.meters||![checkpoint.meters.fuel,checkpoint.meters.truck,checkpoint.meters.cargo].every(v=>Number.isFinite(v)&&v>=0&&v<=100)||checkpoint.meters.truck<=0)return null;
         // Verify checkpoint integrity before offering Resume. Do not allocate
@@ -165,7 +165,7 @@
       freightSaveElapsed+=dt;if(freightSaveElapsed>=5)saveFreightCheckpoint();
       if((meters.get("truck-condition")?.value??0)<=0||((meters.get("fuel")?.value??0)<=0&&run.recoveryUsed)){
         const reason=meters.get("truck-condition").value<=0?"The truck could not continue. Your completed freight is saved.":"The tank is empty after roadside recovery. Completed freight is saved.";
-        bankArcadeScore("JOURNEY ENDED");saveFreightCheckpoint(true);engine.n.longHaulRun.fail(reason);
+        bankArcadeScore("JOURNEY ENDED");engine.n.longHaulRun.fail(reason);saveFreightCheckpoint(true);
       }
       if(before?.onboard!==freightState.onboard)freightLastVisualKey="";
     }
