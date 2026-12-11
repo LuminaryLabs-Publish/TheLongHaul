@@ -37,7 +37,8 @@
       "No second renderer, requestAnimationFrame loop, physics body, simulation tick, save owner or world manager.",
       "No physical terrain or road-collision deformation from the visual impact crater.",
       "Preserve freight contracts, economy, progression, abilities, checkpoints, touch input and Campaign Coming Soon.",
-      "Respect reduced-motion settings and provide a visible skip control."
+      "Respect reduced-motion settings and provide a visible skip control.",
+      "No GitHub Actions or workflow files were changed."
     ],
     "productionRecord": {
       "packet": "https://drive.google.com/drive/folders/14csCuW1ULlV_Kw4cYQWzlrt5tXdANrOs",
@@ -51,14 +52,18 @@
       "timeline": "PASS — deterministic timeline simulation reached impact, waited for world readiness, revealed, completed, and exercised Resume/Skip.",
       "bundleParity": "PASS — runtime contains exact current source chunks 10, 11, 19 and 20.",
       "manifest": "PASS — app-runtime.js SHA-256 refreshed in vendor/manifest.json.",
-      "nodeRegressionSuites": "NOT RUN — the repository's Node test commands have not been executed in this session.",
+      "nodeRegressionSuites": "NOT RUN — local sandbox checkout failed because github.com DNS resolution was unavailable; no Node/npm test suite result is claimed.",
       "browserWebGL": "NOT TESTED — no branch-local browser build or real pixel capture.",
       "macOSAndHardware": "NOT TESTED — no physical Mac, mobile or controller verification.",
-      "deployment": "NOT DEPLOYED — no Pages build or public-site change."
+      "deployment": "NOT DEPLOYED — no Pages build or public-site change.",
+      "sandboxCheckout": "BLOCKED — git clone returned Could not resolve host: github.com.",
+      "staticHarness": "PASS — V8 syntax parsing of modified source, generated runtime, bootstrap async body and both regression-test files; deterministic timeline exercise passed.",
+      "branchReadback": "PASS — commit and branch head read back from GitHub; 17 implementation files present.",
+      "mainMerge": "NOT AUTHORIZED / NOT PERFORMED."
     },
     "relationship": "This is a presentation cutover parallel to world-architecture M01; it does not declare M01 terrain/surface ownership or whole-game acceptance complete.",
     "implementation": {
-      "status": "Implemented in the isolated working branch; not merged or deployed.",
+      "status": "Implemented and committed on the isolated working branch; not merged to main or deployed.",
       "branch": "work/tlh039-comet-opening-cutover-20261211",
       "baseline": "d48ff2eb9ea466828311f699e4c5c2cc7e2eb512",
       "behavior": [
@@ -92,9 +97,17 @@
         "tests/road-host-regression.mjs",
         "vendor/app-runtime.js",
         "vendor/manifest.json"
-      ]
+      ],
+      "commit": "96db2c9a6330cf517edd1922a9423735edf5b19a",
+      "commitUrl": "https://github.com/LuminaryLabs-Publish/TheLongHaul/commit/96db2c9a6330cf517edd1922a9423735edf5b19a"
     },
-    "taskState": "TLH-039 remains Inbox pending its existing dependencies TLH-034 through TLH-038 and other recorded acceptance evidence. This implementation does not close the task or declare the game accepted."
+    "taskState": "TLH-039 remains Inbox pending its existing dependencies TLH-034 through TLH-038 and other recorded acceptance evidence. This implementation does not close the task or declare the game accepted.",
+    "nextActions": [
+      "Run npm run build:host and targeted comet/road regression tests in an available sandbox checkout.",
+      "Run the actual browser/WebGL opening, verify fresh start, retry and legacy Resume, then inspect visual quality and performance.",
+      "Complete the existing TLH-034–TLH-038 dependencies and TLH-039 acceptance evidence before closing the task.",
+      "Merge to main and deploy only after explicit authorization."
+    ]
   },
   {
     "direction": "World architecture overhaul",
