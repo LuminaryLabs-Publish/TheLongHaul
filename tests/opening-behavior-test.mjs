@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { removeOpeningBridgeSpan } from '../src/game/opening-access.mjs';
 
 const source=readFileSync(new URL('../src/app/freight-terminal-host.js',import.meta.url),'utf8');
-const start=source.indexOf('  generateEndlessCourse=function(seed){');
+const start=source.indexOf('  generateEndlessCourse=function(seed,saved=freightResumeCheckpoint){');
 const end=source.indexOf('  };',start);
 assert.ok(start>=0&&end>start);
 const wrapper=source.slice(start,end+4);
@@ -13,11 +13,12 @@ function invoke(seed,loaded,saved){
  const observed=[];
  const context={
   loaded,freightResumeCheckpoint:saved,FREIGHT_TERMINAL_VERSION:'terminal-v1',
-  priorGenerate:seed=>({seed,endless:true,origin:{id:'origin',x:0,z:0}}),
+  priorGenerate:(seed,checkpoint)=>({seed,endless:true,checkpoint,origin:{id:'origin',x:0,z:0}}),
   attachFreightTerminalStart:(course,{enabled})=>{observed.push(enabled);return {...course,hasTerminal:enabled};}
  };
  vm.runInNewContext(wrapper,context);
- const result=context.generateEndlessCourse(seed);
+ const result=context.generateEndlessCourse(seed,saved);
+ assert.equal(result.checkpoint,saved,'forward explicit checkpoint to original generator');
  return {enabled:observed[0],result};
 }
 test('brand-new opening never chooses a terminal ramp, regardless of GLB load timing',()=>{

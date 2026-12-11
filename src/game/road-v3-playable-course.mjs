@@ -184,7 +184,21 @@ function fromLegacy(source,{revision=1,context=null}={}){
     return translateOther(context,depot,progress);
   });
   const signs=source.signs.filter(sign=>!safeProcedural||sign.kind==='freight-route'||!!sign.stationId).map(sign=>translateOther(context,sign,Number.isFinite(sign.progress)?sign.progress:0));
-  const stations=source.loadingStations.map(s=>translateStation(context,s));
+  const stations=source.loadingStations.map(s=>{
+    const station=translateStation(context,s);
+    if(!safeProcedural)return station;
+    // The procedural validator regrades express cuts after translation. The
+    // gate is presentation/interaction data for that accepted road, not the
+    // original unregraded recipe. Keep all X/Z and contract identities.
+    const edge=edges.find(e=>station.risky.edgeIds.includes(e.id));
+    const samples=edge?.samples;
+    if(!samples?.length)return station;
+    let i=1;
+    while(i<samples.length-1&&samples[i].progress<station.progress)i++;
+    const a=samples[i-1],b=samples[i],t=clamp((station.progress-a.progress)/(b.progress-a.progress||1),0,1);
+    return {...station,risky:{...station.risky,point:{...station.risky.point,
+      y:a.y+(b.y-a.y)*t,grade:a.grade+(b.grade-a.grade)*t}}};
+  });
   // Roundabout regions are indexed by course progress. Only the current
   // geometry window is materialized and the feature is fully reproducible.
   const roundabouts=[],extraChoices=[],extraOptional=[],extraBranches=[];

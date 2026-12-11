@@ -113,3 +113,26 @@ test('freight-terminal host explicitly avoids attaching terminal on new procedur
  assert.equal(context.generateEndlessCourse(seed(3),checkpoint).enabled,false);
  assert.equal(context.freightResumeCheckpoint,null,'preview must not replace resume state');
 });
+
+test('express gate and grade follow accepted regraded road samples across streamed windows',()=>{
+ for(let i=0;i<32;i++){
+  const graph=createPlayableRoadV3Course(seed(i));
+  for(const progress of [0,3200,6400,0]){
+   advancePlayableRoadV3Course(graph,progress);
+   for(const station of graph.loadingStations){
+    const edge=graph.edges.find(e=>station.risky.edgeIds.includes(e.id));
+    assert.ok(edge,'accepted express edge exists');
+    const point=edge.samples.find(p=>p.progress===station.progress);
+    assert.ok(point,'gate progress has a physical sample');
+    near(station.risky.point.y,point.y,1e-8);
+    near(station.risky.point.grade,point.grade,1e-8);
+    const deck=roadV3GroundContact(graph,{...station.risky.point,y:station.risky.point.y+.92});
+    assert.ok(deck,'express gate is on a reachable deck');near(deck.height,point.y,.12);
+    for(let j=0;j<edge.samples.length;j++){
+     const p=edge.samples[j],a=edge.samples[Math.max(0,j-1)],b=edge.samples[Math.min(edge.samples.length-1,j+1)];
+     near(p.grade,(b.y-a.y)/Math.hypot(b.x-a.x,b.z-a.z),1e-9);
+    }
+   }
+  }
+ }
+});

@@ -28,5 +28,13 @@
     "v2:long-haul-historic:0": "a84837375a65ae01e87441b2472c1fb00e00dbe61c0f9050d931a67230fb380b",
     "v3:haul-winding-profile-cutover:2800": "48a4021841df8c9a778bf286c692665caa14c6e1c6be12ef39bd468bd7f42e54",
     "v3:terrain-first:4:2800": "6ca24f70b79f9d5995e0a5ea646271276e4a7422e8a30bf0bb2c82684492f75b"
+  },
+  "laterRoadLayout": {
+    "sourceCommit": "67de504ab84189658f5e32b5de73d58f616ce946",
+    "reason": "November 16 engineered interchanges and terrain-safe road changes supersede the November 13 V3 graph freeze. Original freeze remains intact.",
+    "roads": {
+      "v3:haul-winding-profile-cutover:2800": "f09ba6ae8f2e82fe2507c0814f9e5b15092b50383a7949355ccf149426b2635f",
+      "v3:terrain-first:4:2800": "2b948b390d20c82db6308e1ca87a304ef9ef052ae3fe62dfb0cfc1d356198c87"
+    }
   }
 }

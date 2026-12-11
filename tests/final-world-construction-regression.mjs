@@ -14,7 +14,12 @@ for(let n=0;n<8;n++) {
    const expected=classifyTerrainRoadV3Structure(seed,p,p.structure==='tunnel'?'tunnel':null);
    // Explicit source bridges remain bridges even if the source highway
    // does not require a terrain-generated viaduct at this location.
-   assert.equal(p.structure,edge.samples.some(x=>x.structure==='tunnel') && p.structure==='tunnel'?'tunnel':
+   // Authored interchange access grades intentionally remain ground-level;
+   // the independent highway span owns bridge classification and clearance.
+   if(edge.type==='underpass'||edge.type==='entrance-ramp'){
+     assert.equal(p.structure,null,`ground-level engineered access at ${edge.id}`);
+     assert.ok(Math.abs(p.grade)<=.12+1e-6,`engineered access grade at ${edge.id}`);
+   }else assert.equal(p.structure,edge.samples.some(x=>x.structure==='tunnel') && p.structure==='tunnel'?'tunnel':
      p.structure==='bridge'&&expected!=='bridge'?'bridge':expected,`surface construction at ${edge.id}`);
    if(p.structure==='bridge')bridge++;
    if(p.structure==='fill')fill++;

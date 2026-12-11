@@ -57,7 +57,9 @@ for (let progress = 0; progress <= 102400; progress += 137) {
   }
 }
 assert.ok(windows > 300, 'test crosses hundreds of actual generated boundaries');
-assert.ok(maxEdges <= 24 && maxNodes <= 16 && maxStations <= 4, 'topology storage remains constant with journey length');
+// One connected settlement can add four loop and four outer-district
+// edges plus six interior junctions in the fixed twelve-section window.
+assert.ok(maxEdges <= 24+8 && maxNodes <= 16+6 && maxStations <= 4, 'bounded topology including authored districts');
 assert.ok(course.endless.maximumProgress >= 102000, 'forward high-water mark retained');
 const maximum = course.endless.maximumProgress;
 advanceEndlessHighway(course, 450);
@@ -192,8 +194,8 @@ assert.equal(ledger.has('long-haul:campaign', 'delivery:complete'), true, 'finit
 assert.equal(ledger.applyOnce('long-haul:continuous', 'truck-tip', () => { throw new Error('duplicate tip applied'); }).duplicate, true);
 assert.equal(pruneLongHaulContactLedger(ledgerEngine, 'continuous').pruned, 0, 'bounded history update is idempotent');
 
-// Existing worker ownership remains one worker per run. Updating its source
-// course must not retire valid requests or leak a worker at every section.
+// The bounded worker pool has one owner per run. Course changes must reach
+// every worker without retiring valid requests or leaking workers.
 const OriginalWorker = globalThis.Worker;
 const instances = [];
 class FakeWorker {
@@ -203,16 +205,21 @@ class FakeWorker {
 }
 try {
   globalThis.Worker = FakeWorker;
-  const client = createPatchWorkerClient(createEndlessHighway('worker'));
+  const client = createPatchWorkerClient(createEndlessHighway('worker'), {workerCount:4});
   assert.equal(client.updateCourse(samplingCourse), true);
-  assert.equal(instances.length, 1);
-  assert.equal(instances[0].messages[1].type, 'update-course');
-  assert.equal(instances[0].messages[1].course, samplingCourse);
-  assert.deepEqual(await client.prepare(cell), { cellId: cell.id });
+  assert.equal(instances.length, 4);
+  for(const worker of instances){
+    assert.equal(worker.messages[1].type, 'update-course');
+    assert.equal(worker.messages[1].course, samplingCourse);
+  }
+  const jobs=Array.from({length:4},(_,i)=>({...cell,id:`${cell.id}:${i}`}));
+  assert.deepEqual(await Promise.all(jobs.map(job=>client.prepare(job))),jobs.map(job=>({cellId:job.id})));
+  assert.ok(instances.every(worker=>worker.messages.filter(message=>message.id).length===1));
   assert.equal(client.getState().pending, 0);
+  assert.equal(instances.length,4);
   client.dispose();
   assert.equal(client.updateCourse(course), false);
-  assert.ok(instances[0].terminated);
+  assert.ok(instances.every(worker=>worker.terminated));
 } finally {
   if (OriginalWorker === undefined) delete globalThis.Worker;
   else globalThis.Worker = OriginalWorker;

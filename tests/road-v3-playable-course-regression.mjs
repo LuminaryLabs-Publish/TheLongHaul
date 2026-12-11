@@ -26,7 +26,7 @@ for(let n=0;n<12;n++){
     assert.ok(hit,`near road at ${s}`);
     near(hit.progress,s,2);
     near(playableRoadV3Progress(v3,p,s),s,2);
-    const contact=roadV3GroundContact(v3,p);
+    const contact=roadV3GroundContact(v3,{...p,y:p.y+.92});
     assert.ok(contact&&Number.isFinite(contact.height)&&contact.normal.y>.85,'V3 source provides a road-surface normal');
     near(contact.height,p.y,.2);
     const h=terrainHeight(v3,p.x,p.z);

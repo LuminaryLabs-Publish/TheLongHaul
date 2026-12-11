@@ -20,6 +20,9 @@ test('outside opening, normal collision resolution remains active',()=>{
   assert.match(host,/if \(contact\) \{/);
 });
 test('new startup token reloads the corrected road host',()=>{
-  assert.match(read('src/app/bootstrap.mjs'),/RELEASE_TOKEN='tlh-depot-collider-03'/);
-  assert.match(read('index.html'),/bootstrap\.mjs\?v=tlh-depot-collider-03/);
+  const bootstrap=read('src/app/bootstrap.mjs'),token=bootstrap.match(/RELEASE_TOKEN='([^']+)'/)?.[1];
+  assert.ok(token?.startsWith('tlh-'));
+  assert.ok(read('index.html').includes(`bootstrap.mjs?v=${token}`));
+  assert.match(bootstrap,/url\.searchParams\.set\('v',RELEASE_TOKEN\)/);
+  assert.match(bootstrap,/releaseScript\('\.\/endless-roads\.js'\)/);
 });

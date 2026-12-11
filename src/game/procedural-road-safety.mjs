@@ -62,7 +62,15 @@ export function selectProceduralCourseEdges(edges) {
         Math.hypot(samples[i].x-samples[i-1].x,samples[i].z-samples[i-1].z));
       const span=length.at(-1);
       if(span>0){const first=samples[0].y,last=samples.at(-1).y;
-        samples=samples.map((p,i)=>({...p,y:first+(last-first)*(length[i]/span)}));}
+        samples=samples.map((p,i)=>({...p,y:first+(last-first)*(length[i]/span)}));
+        // Ground queries interpolate grade metadata; recompute it from the
+        // accepted regraded geometry rather than the unregraded source.
+        samples=samples.map((p,i)=>{
+          const a=samples[Math.max(0,i-1)],b=samples[Math.min(samples.length-1,i+1)];
+          const distance=Math.hypot(b.x-a.x,b.z-a.z);
+          return {...p,grade:distance>0?(b.y-a.y)/distance:0};
+        });
+      }
     }
     return {...edge,samples,...(edge.chunk?{chunk:{...edge.chunk,structure:null}}:{})};
   });

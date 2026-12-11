@@ -27,5 +27,9 @@ const live=ctx.window.LongHaulTowns.getState();
 assert.equal(live.loaded,17);assert.ok(live.visible>0&&live.visible<=17);
 assert.equal(live.errors.length,0);assert.equal(frameCalls,1);
 assert.equal(ctx.obstacleCandidates(position,30).filter(x=>x.kind==='town-building').length>0,true,'town solid candidates included');
-active='paused';ctx.arcadeVisualFrame(2000);assert.equal(ctx.window.LongHaulTowns.getState().visible,0,'paused town models retire');
+// Unified menu/game rendering retains the world behind overlay screens.
+for(const scene of ['paused','settings','credits']){
+  active=scene;ctx.arcadeVisualFrame(2000);assert.equal(ctx.window.LongHaulTowns.getState().visible,live.visible,`${scene} retains town models`);
+}
+active='results';ctx.arcadeVisualFrame(3000);assert.equal(ctx.window.LongHaulTowns.getState().visible,0,'non-world scenes retire town models');
 console.log(JSON.stringify({status:'PASS',models:live.loaded,instances:live.visible,loadedTriangles:live.triangles,interactions:'collision candidates and lifecycle',gpuVerified:false}));

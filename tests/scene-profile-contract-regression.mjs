@@ -57,7 +57,10 @@ for(const [name,expectedHash] of Object.entries(fixture.roads)){
   const [version,...seedAndProgress]=name.split(':');
   const p=seedAndProgress.pop(),seed=seedAndProgress.join(':');
   const course=version==='v2'?createEndlessHighway(seed,{progress:Number(p)}):createPlayableRoadV3Course(seed,{progress:Number(p)});
-  assert.equal(hash(course),expectedHash,'deterministic road + town graph freeze: '+name);
+  const currentHash=fixture.laterRoadLayout?.roads?.[name]??expectedHash;
+  const rebuilt=version==='v2'?createEndlessHighway(seed,{progress:Number(p)}):createPlayableRoadV3Course(seed,{progress:Number(p)});
+  assert.deepEqual(course,rebuilt,'deterministic graph reconstruction: '+name);
+  assert.equal(hash(course),currentHash,'deterministic road + town graph freeze: '+name);
 }
 const boost=createForwardBoost();
 assert.equal(boost.duration,GAMEPLAY_PROFILE.boost.duration);
