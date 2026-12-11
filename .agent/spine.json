@@ -1,0 +1,281 @@
+[
+  {
+    "entry": "The Long Haul — enter here. Read the ordered thoughts from the beginning. This is rolling project understanding, not a transcript, task tracker, or source of authority.",
+    "maintenance": "Preserve enduring intent and accepted constraints; insert new knowledge near its prerequisites, smooth genuine overlap, retain conflicting evidence and superseded source references, and never conflate proposal, implementation, tests and acceptance. Use a single ordered JSON array as the explicitly requested JSON adaptation of GUIDE-200; validate the complete JSON document and reconcile the current Git revision before changing it.",
+    "authority": "Framework Master and Guide Tracker govern work; project tracker owns live task status; Git commits own source and history. Do not infer authorization from this spine."
+  },
+  {
+    "project": "The Long Haul",
+    "repository": "LuminaryLabs-Publish/TheLongHaul",
+    "branch": "main",
+    "purpose": "A coherent, continuously streamed freight-driving game with believable roads, terrain, settlements and roadside scenery, preserving the existing truck, freight, progression and save experience.",
+    "constraints": [
+      "No changes to GitHub Actions",
+      "Do not replace or tune existing gameplay as part of world reconciliation",
+      "Use qualified Nexus capabilities and public interfaces; no speculative engine upgrades",
+      "Keep Authoring/source, runtime state and visual projections distinct"
+    ]
+  },
+  {
+    "direction": "World architecture overhaul",
+    "state": "accepted direction; implementation of world reconstruction not started",
+    "principle": "One seeded physical world; distinct visual resolutions and render/collision representations must derive from one authoritative spatial definition.",
+    "pipeline": [
+      "World definition and seed",
+      "Geography and terrain intent",
+      "Road graph and engineered cross sections",
+      "Settlement parcels and foundations",
+      "Resolved surfaces, exclusions and persistent identities",
+      "Population and spatial assembly",
+      "Render, contact and navigation projections",
+      "Streaming lifecycle and LOD"
+    ],
+    "ownership": {
+      "game": "Freight rules, route choices, authored assets, regional identity, progression and tuning",
+      "nexusCore": "Reusable world identity/lifecycle and authoritative spatial contracts where supported",
+      "nexusKits": "Reusable optional behavior after ownership and qualification",
+      "host": "Three.js presentation, resource ownership and renderer-specific work; no duplicate semantic world state"
+    }
+  },
+  {
+    "baseline": {
+      "revision": "63fb0d03d36edcf455ca6c6155066c053909be7f",
+      "treeEntries": 752,
+      "treeTruncated": false,
+      "source": "main head: Repair procedural freight gate geometry and expand regression coverage",
+      "nexusEngineRevision": "b941c9b2995e3449c6987908657753e2cf2df242",
+      "threeVersion": "0.165.0",
+      "vendorManifest": "vendor/manifest.json",
+      "currentUpstreamEngine": "ab9870ee5497183e70c8605f3baaa22d9db5b3c9",
+      "kitsRegistry": "d824620b77da9a30e1b7d8dd49304bc172da1d47"
+    },
+    "evidence": "Repository tree and selected files read via GitHub at the pinned revision; not a fresh executable checkout. Existing .agent/START_HERE.md is a historical July audit and must not be treated as the current baseline."
+  },
+  {
+    "finding": "Terrain has multiple height realization paths",
+    "evidence": {
+      "status": "source-confirmed",
+      "paths": [
+        "src/game/world-base.mjs:91-111",
+        "src/game/cell-descriptor.mjs:45-62",
+        "src/app/app-chunk-6.js:66",
+        "src/app/app-chunk-12.js:2-20",
+        "src/app/app-chunk-14.js:8"
+      ]
+    },
+    "details": "The general terrainHeight function resolves V3/legacy road and terminal shaping; cell generation uses optional supplied sampling, local road selection and resolution-dependent mesh clearance. Near cells use 12/16 segments in the cited host; the separate horizon world uses visual curvature with a later override. This creates differing realization rules; exact visible intersections and their cause are not yet proven.",
+    "target": "Resolve authoritative elevation and engineered surfaces once, then tessellate compatible near/far views. Keep visual horizon curvature presentation-only and match shared boundaries."
+  },
+  {
+    "finding": "Road topology, grading, visible ribbon and contact are separate paths",
+    "evidence": {
+      "status": "source-confirmed structure; runtime defect unverified",
+      "paths": [
+        "src/game/road-chunks.mjs",
+        "src/game/road-v3-terrain-route.mjs",
+        "src/game/road-v3-geometry.mjs",
+        "src/game/road-surface.mjs:10-50",
+        "src/app/endless-roads.js:44",
+        "src/game/road-junction-clearance.mjs",
+        "src/game/road-deck-contact.mjs",
+        "src/game/road-structure-contact.mjs"
+      ]
+    },
+    "target": "Reuse the road graph and accepted deck/grade/safety constraints; one resolved corridor and explicit stacked structure layers drive terrain cuts, shoulders, mesh, wheel support and navigation. Do not globally flatten bridges or re-enable unqualified structures."
+  },
+  {
+    "finding": "Town placement does not resolve the full foundation footprint",
+    "evidence": {
+      "status": "source-confirmed point sampling",
+      "paths": [
+        "src/game/connected-settlements.mjs:93-146",
+        "src/app/connected-town-host.js:47-89",
+        "src/game/settlement-glb.mjs",
+        "src/game/freight-terminal-start.mjs",
+        "src/app/freight-terminal-host.js"
+      ]
+    },
+    "details": "Town instance y and collision proxy y sample terrain at parcel center; render uses model minimum Y adjustment. Full-footprint grade and foundation contact are not established by these samples.",
+    "target": "Use shared parcel IDs, footprint constraints, grade/foundation geometry, street connectivity and matching obstacle proxies; preserve authored terminal and loading gate geometry."
+  },
+  {
+    "finding": "Population uses several concurrent planners and hosts",
+    "evidence": {
+      "status": "source-confirmed structure; duplication frequency unmeasured",
+      "paths": [
+        "src/game/cell-descriptor.mjs:173-218",
+        "src/game/forest-population.mjs:18-35",
+        "src/game/environment-tile-planner.mjs:44-157",
+        "src/game/roadside-utilities.mjs:40-56",
+        "src/app/environment-tiles-host.js:60-128",
+        "src/app/forest-population-host.js",
+        "src/app/prebuilt-tree-host.js",
+        "src/app/connected-town-host.js"
+      ]
+    },
+    "target": "Derive population from accepted terrain, regional rules, corridors, parcels and exclusions. Preserve asset reuse, deterministic instance IDs, seeded scattering and host LODs. Reconcile shared instances before eliminating old population paths."
+  },
+  {
+    "finding": "Streaming and contact need authoritative membership and shared surface sampling",
+    "evidence": {
+      "status": "source-confirmed structure",
+      "paths": [
+        "src/app/app-chunk-5.js:5-41",
+        "src/app/app-chunk-8.js:6",
+        "src/app/app-chunk-12.js:7-20",
+        "src/game/streaming-policy.mjs:5",
+        "src/game/patch-worker-client.mjs",
+        "src/game/patch-worker.mjs",
+        "src/long-haul-core.mjs",
+        "src/app/app-chunk-9.js:59-73",
+        "src/game/world-contact.mjs:5-141",
+        "src/game/road-deck-contact.mjs",
+        "src/game/truck-presentation.mjs"
+      ]
+    },
+    "details": "Core World active cells, visual targets, realization/decor queues and horizon hosts are distinct state surfaces. Ground support samples actual patch triangles when available and otherwise falls back to analytic terrain. Maintain accepted surface identity across generation/activation/retirement; avoid physics changing with presentation LOD. Preserve stale worker rejection, title/gameplay world adoption and checkpoint recovery."
+  },
+  {
+    "capabilities": {
+      "status": "source inventory; runtime qualification not performed",
+      "installedManifestExports": [
+        "createCoreWorldDomain",
+        "createUniformGridPartition",
+        "createQuadtreePartition",
+        "createFlatWorldSurface",
+        "createCurvedHorizonSurface",
+        "createWorldPatchPreparationController",
+        "createSemanticWorldFeatureKit",
+        "defineWorldEffectProvider",
+        "createCoreSimulationKit",
+        "createCoreSceneKit",
+        "createCoreGraphicsKit"
+      ],
+      "existingProductKits": [
+        "world-profile-kit",
+        "world-atlas-kit",
+        "world-feature-adapter-kit",
+        "road-class-catalog-kit",
+        "terrain-policy-kit",
+        "road-v3-kit",
+        "horizon-lod-policy-kit",
+        "course-kit"
+      ],
+      "source": [
+        "vendor/manifest.json",
+        "src/long-haul-core.mjs",
+        "src/game/product-kits.mjs",
+        "src/game/world-feature-adapter-kit.mjs:156-185,277-278"
+      ],
+      "registryFindings": [
+        {
+          "id": "seeded-world-patch-controller-kit",
+          "status": "candidate",
+          "blocker": "Second consumer and multi-browser worker qualification required; current game already declares a Core patch controller."
+        },
+        {
+          "id": "spatial-interaction-kit",
+          "status": "scaffolded; realBehavior false",
+          "blocker": "No validated source parity or package export."
+        }
+      ]
+    },
+    "decision": "Retain current pin and reuse supported World, feature and patch-controller seams. Current upstream spatial/terrain/assembly/physics contracts cannot be claimed installed or qualified from their names. Inspect ownership and missing public capabilities before requesting a Nexus milestone."
+  },
+  {
+    "m01": {
+      "name": "World System Reconciliation",
+      "state": "partial; source-backed audit and spine delivered; runtime gates open",
+      "completed": [
+        "Canonical repo and exact revision recovered",
+        "Nontruncated tree and targeted world source inventory inspected",
+        "Installed vendor manifest and product Kit declarations inspected",
+        "Two external Kit candidate/scaffold manifests checked",
+        "Existing tracker workstream TLH-001 / LUM-000154 and related TLH-002, TLH-008, TLH-009 identified",
+        "Proposed canonical ownership and reference scenario recorded"
+      ],
+      "remaining": [
+        "Complete generator/override and invocation graph including every host and worker; classify active versus legacy paths",
+        "Recover complete executable source at pinned revision and confirm exact vendor hashes",
+        "Reproduce original rendering symptoms in actual runtime",
+        "Run representative seed and existing regression tests",
+        "Confirm actual public API compatibility and qualify reusable Kit/provider gaps",
+        "Review and accept canonical surface contract before M02"
+      ],
+      "blockers": [
+        "Sandbox git ls-remote failed: Could not resolve host github.com; no fresh local source checkout, browser run or captured render in this pass.",
+        "Historical docs/recovery-pass-20261210.md reports Chromium local navigation policy blocker; do not bypass it or relabel historical tests as current.",
+        "Borg Starter, guide and pinned review-candidate entry inspected; scoped turn-gate logic adapted to connector host, not installed/qualified Borg runtime."
+      ]
+    }
+  },
+  {
+    "referenceScenario": {
+      "status": "proposed; not executed",
+      "seed": "haul-procedural-safe-1-3b5b5",
+      "seedEvidence": "docs/unified-world-menu-pass03.md",
+      "sequence": [
+        "Title preview and exact spawn adoption",
+        "Freight terminal yard and gate",
+        "Express/safe branch and highway merge",
+        "Near/far terrain boundary while driving and reversing",
+        "First reachable settlement and population boundary",
+        "Saved checkpoint reload"
+      ],
+      "checks": [
+        "Capture actual camera and road silhouettes; isolate overlapping road/terrain triangles and depth artifacts",
+        "Compare identical world coordinates across near/far cells and LOD boundaries",
+        "Measure road underside/terrain clearance and explicit overpass layers",
+        "Test building footprint support and render/collider parity",
+        "Check stable object identities, exclusions, retirement and memory/performance budgets",
+        "Preserve existing freight, route, save and truck regression behavior"
+      ],
+      "existingTests": [
+        "tests/terrain-road-clearance-regression.mjs",
+        "tests/final-world-construction-regression.mjs",
+        "tests/terminal-cohesive-terrain-regression.mjs",
+        "tests/road-v3-world-regression.mjs",
+        "tests/road-v3-deck-contact-regression.mjs",
+        "tests/connected-town-host-regression.mjs",
+        "tests/forest-population-regression.mjs",
+        "tests/horizon-sector-reuse-regression.mjs",
+        "tests/streaming-cell-commit-regression.mjs",
+        "tests/campaign-session-regression.mjs"
+      ],
+      "commands": [
+        "npm test",
+        "npm run validate:roads",
+        "npm run validate:visuals",
+        "npm run validate:gameplay"
+      ]
+    }
+  },
+  {
+    "continuation": "Finish M01 runtime reproduction and qualification; M02 only after canonical terrain/surface ownership and reference scenario are accepted.",
+    "milestones": [
+      "M02 canonical terrain/spatial ownership",
+      "M03 integrated roads/junctions",
+      "M04 grounded settlements",
+      "M05 unified population",
+      "M06 streaming and LOD",
+      "M07 authoritative collision",
+      "M08 retire superseded generators",
+      "M09 qualify cohesion, gameplay and performance"
+    ],
+    "guides": [
+      "GUIDE-187 Borg",
+      "GUIDE-200 Agent Spines (JSON adaptation)",
+      "GUIDE-079 Project Composition",
+      "GUIDE-090 Building Game Environments",
+      "GUIDE-199 Game Production",
+      "GUIDE-010 Sandbox Validation",
+      "GUIDE-095 Nexus Regression Testing"
+    ],
+    "historicalEvidence": [
+      "docs/recovery-pass-20261210.md",
+      "docs/unified-world-menu-pass03.md",
+      ".agent/START_HERE.md"
+    ],
+    "maintenance": "On meaningful changes, reread current head and spine, inject/refine thoughts beside prerequisites, preserve historical revision and failure provenance, parse and read back the exact resulting file. Fresh-agent and live runtime qualification are outstanding."
+  }
+]
