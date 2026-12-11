@@ -13,8 +13,8 @@
   const priorGenerate=generateEndlessCourse;
   generateEndlessCourse=function(seed,saved=freightResumeCheckpoint){
     const generated=priorGenerate(seed,saved);
-    // The new cohesive opening always starts inside the authored terminal.
-    // The road graph is deterministic and does not depend on GLB completion.
+    // The explicit comet opening starts beyond the historic terminal merge.
+    // Legacy terminal sessions retain their authored origin and road graph.
     // Legacy saves retain the exact terminal or highway layout they recorded.
     const directStart=!saved && (seed.startsWith('haul-terminal-direct-')||seed.startsWith('haul-terminal-cohesive-'));
     const restoreDirect=saved?.freightTerminal===FREIGHT_TERMINAL_VERSION &&
@@ -24,7 +24,8 @@
     // Endless's new procedural-only sessions never attach terminal art or its
     // authored roadside collision volumes. Keep the terminal files for Campaign.
     const proceduralOnly=seed.startsWith('haul-procedural-safe-');
-    const enable=Boolean(!proceduralOnly && generated?.endless && (directStart||restoreDirect||legacyAllowed));
+    const cometOpening=seed.startsWith('haul-comet-');
+    const enable=Boolean(!proceduralOnly && !cometOpening && generated?.endless && (directStart||restoreDirect||legacyAllowed));
     return attachFreightTerminalStart(generated,{enabled:enable});
   };
   // When the Endless window regenerates, retain the terminal's merge edge and

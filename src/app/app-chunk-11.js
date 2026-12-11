@@ -9,7 +9,10 @@ $("#start-btn").addEventListener("click", () => {
   if (resume && !resume.hidden && !resume.disabled) { resume.click(); return; }
   audio.ensure();
   window.longHaulContract = "standard";
-  startGeneration(window.LongHaulTitleAttract?.getLaunchSeed?.()??newSeed(), false, "start");
+  const selectedSeed=window.LongHaulTitleAttract?.getLaunchSeed?.()??newSeed();
+  const seed=String(selectedSeed).startsWith("haul-comet-")?selectedSeed:`haul-comet-${selectedSeed}`;
+  startGeneration(seed, false, "start");
+  if(currentScene()==="generating")startCometOpening(false);
 });
 $("#how-btn").addEventListener("click", () => transition("how"));
 $("#settings-btn").addEventListener("click", () => {
@@ -137,7 +140,7 @@ function frame(now) {
       if (launchIntro.active) updateLaunchIntro(dt);
       if (!launchIntro.active) surface = performanceStats.measure("input", () => preTickDriving(dt));
     } else if (beforeScene === "paused" && consume("Escape")) resumeGame();
-    const simulate = !frozenAtStart && !simulationFrozen() && currentScene() === "driving";
+    const simulate = !frozenAtStart && !simulationFrozen() && currentScene() === "driving" && !(window.LongHaulCometOpening?.isLaunching?.()===true);
     engine.world.__longHaulScene = simulate ? "driving" : beforeScene === "driving" ? "paused" : beforeScene;
     const worldContactPrevious=simulate?{...readTruck().position}:null;
     performanceStats.measure("simulation", () => engine.tick(simulate ? dt : 0));
@@ -182,6 +185,7 @@ function frame(now) {
       drawMap();
     }
     arcadeVisualFrame(now);
+    window.LongHaulCometOpening?.update(now,sceneId);
     updateRiskHud();
     updateSkillHud(now);
     updateComicCrashPresentation(realDt,sceneId,simulate,dt);

@@ -43,7 +43,7 @@
     const freightResumeButton=document.createElement("button");freightResumeButton.id="freight-resume-btn";freightResumeButton.className="btn";
     freightResumeButton.textContent="Resume haul";$("#title-screen .menu-actions").append(freightResumeButton);
     function refreshFreightResume(){freightResumeButton.hidden=!readFreightCheckpoint()}
-    freightResumeButton.addEventListener("click",()=>{const saved=readFreightCheckpoint(true);if(!saved){refreshFreightResume();toast("This haul cannot be resumed. Your garage balance is preserved.","",2500);return}freightResumeCheckpoint=saved;audio.ensure();startGeneration(saved.journey.seed,false,"start")});
+    freightResumeButton.addEventListener("click",()=>{const saved=readFreightCheckpoint(true);if(!saved){refreshFreightResume();toast("This haul cannot be resumed. Your garage balance is preserved.","",2500);return}freightResumeCheckpoint=saved;audio.ensure();startGeneration(saved.journey.seed,false,"start");if(currentScene()==="generating")startCometOpening(true)});
     refreshFreightResume();
 
     const freightStartGenerationBase=startGeneration;

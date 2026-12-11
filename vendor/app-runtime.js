@@ -563,13 +563,12 @@
     function pauseGame(){if(currentScene()!=="driving"||pendingSceneTransition||launchIntro.active)return;releaseDrivingInput();forwardBoost.clearTaps();for(const key of Object.keys(keys))keys[key]=false;pressed.clear();engine.n.longHaulTruck.input({throttle:0,brake:0,steer:0,boost:false,surface:"road",surfaceGrip:1});engine.n.longHaulRun.pause();meters.setLocked("remaining-time",true,"pause");mapOpen=false;updateMapPanel();transition("pause");audio.click()}
     function resumeGame(){if(currentScene()!=="paused"||pendingSceneTransition)return;releaseDrivingInput();engine.n.longHaulRun.resume(readTruck().position);meters.setLocked("remaining-time",false,"resume");transition("resume");audio.click()}
     function retrySame(){if(!course)return;const id=currentScene();if(campaignLaunch?.route&&course.geography){campaignLaunch.attemptId=globalThis.crypto?.randomUUID?.()??`${Date.now()}-${Math.random().toString(36).slice(2)}`;activateCampaignLaunch();}startGeneration(course.seed,true,["driving","paused","results","loss"].includes(id)?"retry":"start")}
-    function newCourse(){startGeneration(newSeed(course?.seed),false,currentScene()==="results"||currentScene()==="loss"?"fresh":"start")}
+    function newCourse(){const seed=`haul-comet-${newSeed(course?.seed)}`;startGeneration(seed,false,currentScene()==="results"||currentScene()==="loss"?"fresh":"start");if(currentScene()==="generating")startCometOpening(false)}
     function goTitle(){if(pendingSceneTransition)return;const id=currentScene();if(["driving","paused","results","loss"].includes(id))transition("title");clearWorld(true);if(campaignLaunch?.attemptId)retireCampaignLaunch(campaignLaunch.attemptId);else{try{sessionStorage.removeItem(CAMPAIGN_ACTIVE_SESSION_KEY)}catch{}campaignUrl(false)}campaignLaunch=null;campaignAutoStarted=false;audio.update(0,0,false)}
     function saveSettings(){try{localStorage.setItem("the-long-haul-settings-v2",JSON.stringify(settings))}catch{}}
     function applySettings(){$("#hit-stop-range").value=String(settings.hitStop*100);audio.enabled=settings.sound;if(audio.master)audio.master.gain.value=.55*(settings.masterVolume??100)/100;$("#sound-switch").classList.toggle("on",settings.sound);$("#sound-switch").setAttribute("aria-pressed",String(settings.sound));$("#quality-switch").classList.toggle("on",settings.quality);$("#quality-switch").setAttribute("aria-pressed",String(settings.quality));$("#motion-switch").classList.toggle("on",settings.motion);$("#motion-switch").setAttribute("aria-pressed",String(settings.motion));$("#steer-range").value=String(settings.steering);resize();if(course)lastStreamingPlanKey=""}
 
     addEventListener("resize",()=>{cachedMapBounds=null});
-
 
 // app-chunk-12.js
     const HORIZON_WORLD_ID="long-haul-horizon";const horizonRoot=new THREE.Group();worldRoot.add(horizonRoot);const horizonPatches=new Map(),horizonHosts=new Map();const horizonMaterial=new THREE.MeshStandardMaterial({color:0x657347,roughness:1,metalness:0,vertexColors:true,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2});const horizonRoadMaterial=new THREE.MeshBasicMaterial({color:0x3d3b35,transparent:true,opacity:.48,depthWrite:false});const horizonForestMaterial=new THREE.MeshLambertMaterial({color:0x294938});const horizonTownMaterial=new THREE.MeshLambertMaterial({color:0x75654e});
@@ -1129,7 +1128,7 @@
     // Gameplay orchestration stays in The Long Haul. Core continues owning time,
     // resources, scenes, camera smoothing, world streaming and ledger receipts.
     const arcadeScore=createArcadeScore();
-    const launchIntro={active:false,elapsed:0,duration:2.4,seen:false};
+    const launchIntro={active:false,comet:false,elapsed:0,duration:2.4,seen:false};
     let arcadeNetwork=null,arcadeNetworkCourse=null,arcadeEncounters=[],arcadeRecoveryGrace=0;
     let arcadeImpactStrength=0,arcadeLastCollisionCount=0,arcadeLastLanding=0,arcadeActiveStunt=null;
     let arcadeWeatherTime=0,arcadeWeatherAmount=0,arcadeTrafficSerial=0,arcadeEventLabel="OPEN ROAD";
@@ -1142,25 +1141,45 @@
     const cinematic=document.createElement("section");cinematic.id="launch-cinematic";cinematic.hidden=true;
     cinematic.innerHTML='<div class="cinematic-top"><span>THE LONG HAUL</span><small>Nexus Engine · Luminary Labs</small></div><div class="cinematic-bottom"><div><small id="launch-route">FREIGHT RUN</small><strong>HAUL OUT.</strong><span>Drive hard. Bring it home.</span></div><button id="launch-skip" class="btn">DRIVE NOW ↗</button></div>';
     $("#game-stage").append(cinematic);$("#launch-skip").addEventListener("click",()=>finishLaunchIntro(true));
+    function startCometOpening(resume=false){
+      const host=window.LongHaulCometOpening;
+      if(!host)return false;
+      releaseDrivingInput();
+      return resume?host.resume():host.start();
+    }
     function beginLaunchIntro(){
       releaseDrivingInput();try{launchIntro.seen=localStorage.getItem("longhaul-launch-seen-v1")==="1"}catch{}
-      launchIntro.active=true;launchIntro.elapsed=0;launchIntro.duration=settings.motion?(launchIntro.seen?.7:2.4):.12;
+      const host=window.LongHaulCometOpening;
+      if(course?.endless&&host?.isLaunching?.()){
+        launchIntro.active=true;launchIntro.comet=true;launchIntro.elapsed=0;launchIntro.duration=0;
+        cinematic.hidden=true;document.body.classList.add("cinematic");
+        $("#launch-route").textContent=freightResumeCheckpoint?"YOUR HAUL CONTINUES":"ENDLESS FREIGHT · KEEP ROLLING";
+        ensureArcadeNetwork();
+        arcadeRecord("cinematic-start",{comet:true,resume:host.isResume?.()===true,startProgress:COMET_START_PROGRESS});
+        return;
+      }
+      launchIntro.comet=false;launchIntro.active=true;launchIntro.elapsed=0;launchIntro.duration=settings.motion?(launchIntro.seen?.7:2.4):.12;
       cinematic.hidden=!settings.motion;document.body.classList.add("cinematic");
       $("#launch-route").textContent=arcadeCampaign()?`${campaignLaunch.route.from.code} → ${campaignLaunch.route.to.code}`:`${course.contractId??"standard"} freight`;
       ensureArcadeNetwork();updateLaunchIntro(0);arcadeRecord("cinematic-start",{duration:launchIntro.duration});
     }
     function finishLaunchIntro(skipped=false,preserveRun=false){
-      if(!launchIntro.active)return;launchIntro.active=false;cinematic.hidden=true;document.body.classList.remove("cinematic");
+      if(!launchIntro.active)return;
+      const cometLaunch=launchIntro.comet;
+      launchIntro.active=false;launchIntro.comet=false;cinematic.hidden=true;document.body.classList.remove("cinematic");
       try{localStorage.setItem("longhaul-launch-seen-v1","1")}catch{}
-      const state=readTruck(),launchSpeed=course?.freightTerminal?0:readDynamics().maximumForwardSpeed*.5,ground=groundSample(state.position);
+      const state=readTruck(),cometSpeed=Number(window.__longHaulCometImpactLaunchSpeed);
+      const launchSpeed=course?.freightTerminal?0:cometLaunch&&Number.isFinite(cometSpeed)&&cometSpeed>0
+        ?cometSpeed:readDynamics().maximumForwardSpeed*.5,ground=groundSample(state.position);
       if(!preserveRun){engine.n.longHaulTruck.teleport({x:state.position.x,y:ground.height+readDynamics().suspension.travel,z:state.position.z,heading:state.heading,speed:launchSpeed,groundHeight:ground.height,groundNormal:ground.normal});engine.n.longHaulRun.start(state.position)}
       meters.setLocked("remaining-time",false,"run-start");
       updateCameraTarget(state,surfaceAt(state.position));arcadeScore.tick(0,{active:true});
       audio.tone(130,.18,"sawtooth",.045);audio.tone(260,.15,"triangle",.04,.09);
-      arcadeRecord("cinematic-finish",{skipped});$("#game-canvas").focus({preventScroll:true});
+      arcadeRecord("cinematic-finish",{skipped,comet:cometLaunch});$("#game-canvas").focus({preventScroll:true});
     }
     function updateLaunchIntro(dt){
       if(!launchIntro.active)return;
+      if(launchIntro.comet||window.LongHaulCometOpening?.isLaunching?.())return;
       if(keys.KeyW||keys.ArrowUp||keys.KeyS||keys.ArrowDown||pressed.has("Space")||pressed.has("Enter")||pressed.has("Escape")){finishLaunchIntro(true);return}
       launchIntro.elapsed+=dt;const t=clamp(launchIntro.elapsed/launchIntro.duration,0,1),smooth=t*t*(3-2*t),state=readTruck(),f={x:Math.sin(state.heading),z:Math.cos(state.heading)},r={x:f.z,z:-f.x};
       const side=lerp(12,1.8,smooth),back=lerp(-8,25,smooth),height=lerp(3.8,10.2,smooth),px=state.position.x-f.x*back+r.x*side,pz=state.position.z-f.z*back+r.z*side;
@@ -1172,7 +1191,7 @@
     let selectedContract="standard";
     for(const card of $$(".contract-card"))card.addEventListener("click",()=>{selectedContract=card.dataset.contract;for(const other of $$(".contract-card")){other.classList.toggle("selected",other===card);other.setAttribute("aria-pressed",String(other===card))}$("#contract-note").textContent=getCargoProfile(selectedContract)?.handlingHint??"A balanced first load.";audio.click()});
     $("#dispatch-back-btn").addEventListener("click",()=>transition("back"));
-    $("#dispatch-go-btn").addEventListener("click",()=>{if(currentScene()!=="dispatch"||pendingSceneTransition)return;window.longHaulContract=selectedContract;audio.ensure();startGeneration(newSeed(),false,"start")});
+    $("#dispatch-go-btn").addEventListener("click",()=>{if(currentScene()!=="dispatch"||pendingSceneTransition)return;window.longHaulContract=selectedContract;audio.ensure();startGeneration(`haul-comet-${newSeed()}`,false,"start");if(currentScene()==="generating")startCometOpening(false)});
 
     const touchControls=document.createElement("nav");touchControls.id="touch-controls";touchControls.setAttribute("aria-label","Driving controls");
     for(const action of LONG_HAUL_TOUCH_ACTIONS){
@@ -1332,13 +1351,28 @@
       updateRiskHud();
     }
     function resetArcadeOverhaul(){
-      launchIntro.active=false;cinematic.hidden=true;document.body.classList.remove("cinematic");arcadeScore.reset();arcadeNetwork=null;arcadeNetworkCourse=null;arcadeEncounters=[];
+      launchIntro.active=false;launchIntro.comet=false;cinematic.hidden=true;document.body.classList.remove("cinematic");arcadeScore.reset();arcadeNetwork=null;arcadeNetworkCourse=null;arcadeEncounters=[];
       arcadeEncounterHosts.clear();encounterRoot.clear();arcadeBrokenProps.clear();arcadeUsedRamps.clear();arcadeWarned.clear();arcadeEventHistory.length=0;arcadeActiveStunt=null;
       arcadeRecoveryGrace=0;arcadeImpactStrength=0;arcadeLastCollisionCount=0;arcadeLastLanding=0;arcadeWeatherTime=0;arcadeWeatherAmount=0;arcadeTrafficSerial=0;
       rainMaterial.opacity=0;rainMesh.visible=false;_lhAsphaltMaterial.roughness=.9;
       for(const item of debrisPool){item.life=0;item.mesh.visible=false}riskHud.hidden=true;encounterHud.hidden=true;impactVeil.style.opacity="0";
     }
 
+    if(typeof window.createCometOpeningHost==="function"){
+      window.LongHaulCometOpening=window.createCometOpeningHost({
+        THREE,scene,camera,worldRoot,dynamicRoot,documentRef:document,
+        getTruckRoot:()=>truckRig?.root??null,
+        getTruckState:()=>readTruck(),
+        getGroundHeight:(x,z)=>terrainHeight(course,x,z),
+        getMaxSpeed:()=>readDynamics().maximumForwardSpeed,
+        getFov:()=>settings.fov,
+        getReducedMotion:()=>!settings.motion||window.matchMedia?.("(prefers-reduced-motion: reduce)").matches===true,
+        isWorldReady:()=>Boolean(generation?.ready&&truckRig?.root?.parent===dynamicRoot),
+        shouldSkip:()=>Boolean(keys.KeyW||keys.ArrowUp||keys.KeyS||keys.ArrowDown||pressed.has("Space")||pressed.has("Enter")||pressed.has("Escape")),
+        onImpact:()=>{audio.tone(72,.28,"sine",.08);audio.tone(110,.18,"triangle",.045,.04);arcadeRecord("comet-impact",{startProgress:COMET_START_PROGRESS});},
+        finishLaunchIntro:skipped=>finishLaunchIntro(Boolean(skipped))
+      });
+    }
 
 // app-chunk-20.js
     // Continuous freight composition. Geographic Campaign keeps its existing
@@ -1386,7 +1420,7 @@
     const freightResumeButton=document.createElement("button");freightResumeButton.id="freight-resume-btn";freightResumeButton.className="btn";
     freightResumeButton.textContent="Resume haul";$("#title-screen .menu-actions").append(freightResumeButton);
     function refreshFreightResume(){freightResumeButton.hidden=!readFreightCheckpoint()}
-    freightResumeButton.addEventListener("click",()=>{const saved=readFreightCheckpoint(true);if(!saved){refreshFreightResume();toast("This haul cannot be resumed. Your garage balance is preserved.","",2500);return}freightResumeCheckpoint=saved;audio.ensure();startGeneration(saved.journey.seed,false,"start")});
+    freightResumeButton.addEventListener("click",()=>{const saved=readFreightCheckpoint(true);if(!saved){refreshFreightResume();toast("This haul cannot be resumed. Your garage balance is preserved.","",2500);return}freightResumeCheckpoint=saved;audio.ensure();startGeneration(saved.journey.seed,false,"start");if(currentScene()==="generating")startCometOpening(true)});
     refreshFreightResume();
 
     const freightStartGenerationBase=startGeneration;
@@ -1671,7 +1705,6 @@
       }
     };
     window.LongHaulFreight={getState:()=>freightState?{...clone(freightState),storage:freightStorageStatus,revision:freightRevision,road:clone(course.endless),stationHosts:freightStationHosts.size,contactLedger:engine.n.coreTransactionLedger.list(`long-haul:${runKey}`).length}:null};
-
 
 // app-chunk-21.js
 // Skill, ability and collectible host. The engine remains the simulation clock.
@@ -2410,7 +2443,10 @@ $("#start-btn").addEventListener("click", () => {
   if (resume && !resume.hidden && !resume.disabled) { resume.click(); return; }
   audio.ensure();
   window.longHaulContract = "standard";
-  startGeneration(window.LongHaulTitleAttract?.getLaunchSeed?.()??newSeed(), false, "start");
+  const selectedSeed=window.LongHaulTitleAttract?.getLaunchSeed?.()??newSeed();
+  const seed=String(selectedSeed).startsWith("haul-comet-")?selectedSeed:`haul-comet-${selectedSeed}`;
+  startGeneration(seed, false, "start");
+  if(currentScene()==="generating")startCometOpening(false);
 });
 $("#how-btn").addEventListener("click", () => transition("how"));
 $("#settings-btn").addEventListener("click", () => {
@@ -2538,7 +2574,7 @@ function frame(now) {
       if (launchIntro.active) updateLaunchIntro(dt);
       if (!launchIntro.active) surface = performanceStats.measure("input", () => preTickDriving(dt));
     } else if (beforeScene === "paused" && consume("Escape")) resumeGame();
-    const simulate = !frozenAtStart && !simulationFrozen() && currentScene() === "driving";
+    const simulate = !frozenAtStart && !simulationFrozen() && currentScene() === "driving" && !(window.LongHaulCometOpening?.isLaunching?.()===true);
     engine.world.__longHaulScene = simulate ? "driving" : beforeScene === "driving" ? "paused" : beforeScene;
     const worldContactPrevious=simulate?{...readTruck().position}:null;
     performanceStats.measure("simulation", () => engine.tick(simulate ? dt : 0));
@@ -2583,6 +2619,7 @@ function frame(now) {
       drawMap();
     }
     arcadeVisualFrame(now);
+    window.LongHaulCometOpening?.update(now,sceneId);
     updateRiskHud();
     updateSkillHud(now);
     updateComicCrashPresentation(realDt,sceneId,simulate,dt);

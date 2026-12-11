@@ -11,6 +11,7 @@ import {ROAD_V3_VERSION} from '../src/game/road-v3-geometry.mjs';
 import {bridgePierAllowed,bridgeRailAllowed} from '../src/game/highway-interchange.mjs';
 import {roadStructurePositionAllowed} from '../src/game/road-junction-clearance.mjs';
 import {createPlayableRoadV3Course,advancePlayableRoadV3Course,playableRoadV3Point,playableRoadV3Progress} from '../src/game/road-v3-playable-course.mjs';
+import {COMET_START_PROGRESS} from '../src/game/comet-opening.mjs';
 import { createCourseCellDescriptor } from '../src/game/cell-descriptor.mjs';
 // Unit test of the actual host adapter with real Three.js geometry. The base
 // host/service boundaries below are explicit doubles; this is NOT a browser,
@@ -22,7 +23,7 @@ const c = {
   roadRibbonData, terminalExitSegments, clearOverheadRoadTriangles, resolveRoadStructureContact, createEndlessHighway,
   ROAD_V3_VERSION, bridgePierAllowed,bridgeRailAllowed,roadStructurePositionAllowed, endlessHighwayPoint, endlessHighwayProgress, advanceEndlessHighway,
   createPlayableRoadV3Course,advancePlayableRoadV3Course,playableRoadV3Point,playableRoadV3Progress,
-  location:{search:''},
+  location:{search:''}, COMET_START_PROGRESS,
   course: createEndlessHighway('road-matrix-1'), freightResumeCheckpoint: null,
   runKey: 'run-1', cameraMode:0, cameraTarget:null, smoothing:{setTarget:(_id,value)=>c.cameraTarget=value}, updateCameraTarget:()=>{}, clamp: (n,a,b)=>Math.max(a,Math.min(b,n)),
   generateEndlessCourse: () => { throw Error('old generator unexpectedly called'); },
@@ -52,10 +53,18 @@ const c = {
 };
 c.window=c;vm.runInNewContext(readFileSync(new URL('../src/app/endless-roads.js',import.meta.url),'utf8'),c,{timeout:1000});
 assert.equal(c.__longHaulRoadsReady,true);
-assert.equal(c.generateEndlessCourse('new').generatorVersion,ROAD_V3_VERSION,'new sessions use terrain-aware winding V3');
+const ordinary=c.generateEndlessCourse('new');
+assert.equal(ordinary.generatorVersion,ROAD_V3_VERSION,'new sessions use terrain-aware winding V3');
+assert.equal(ordinary.endless.furthestProgress,0,'ordinary fresh sessions retain their original road origin');
+const fresh=c.generateEndlessCourse('haul-comet-new');
+assert.equal(fresh.endless.furthestProgress,COMET_START_PROGRESS,'comet V3 window starts at the comet-road handoff');
+const spawn=playableRoadV3Point(fresh,COMET_START_PROGRESS);
+assert.ok(Math.hypot(fresh.origin.x-spawn.x,fresh.origin.z-spawn.z)<1e-5,'comet origin matches the sampled playable road point');
 c.freightResumeCheckpoint={journey:{progress:1500},truck:{position:{x:11,z:-1500},heading:3}};
 assert.equal(c.generateEndlessCourse('old').generatorVersion,LEGACY_ROAD_VERSION);
-assert.equal(c.generateEndlessCourse('old').origin.x,11);c.freightResumeCheckpoint=null;
+const resumed=c.generateEndlessCourse('old');
+assert.equal(resumed.origin.x,11);assert.equal(resumed.origin.z,-1500);assert.equal(resumed.origin.heading,3);
+c.freightResumeCheckpoint=null;
 assert.equal(c.ribbonGeometry([{modular:false}],1,.12),'legacy-geometry');
 let structures=0,paint=0;const featureProgress={};
 for(let i=0;i<12;i++) {

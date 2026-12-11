@@ -694,3 +694,26 @@ body.native-settings-ui-ready:has(#settings-screen.active) #game-canvas,body.nat
 body:not(.preview-world-visible) #title-screen.menu-screen:before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,#263c42,#172630 60%,#22313b);clip-path:none;pointer-events:none}
 body.world-visible #generating-screen{background:transparent}
 body:has(#async-loading-scene[aria-busy="true"]) #generating-screen .loading-card{visibility:hidden;pointer-events:none}
+
+
+/* TLH-039 — cinematic space-to-road opening. The title UI remains native;
+   the existing game canvas renders the space scene behind it. */
+body.comet-space-title #title-screen.menu-screen{background:transparent!important}
+body.comet-space-title #title-screen.menu-screen:before{content:none!important;display:none!important}
+body.comet-space-title #title-screen .title-wordmark{filter:drop-shadow(0 8px 22px #000d) drop-shadow(0 0 22px #5aa8ff55)}
+body.comet-space-title #title-screen .title-footer{color:#d8e8ff;text-shadow:0 2px 8px #000,0 0 18px #5aa8ff77}
+body.comet-opening-active #generating-screen{background:transparent!important}
+body.comet-opening-active #generating-screen .loading-card{visibility:hidden!important}
+body.comet-opening-active #async-loading-scene{visibility:hidden!important;pointer-events:none!important}
+.comet-opening-overlay{position:absolute;inset:0;z-index:110;isolation:isolate;pointer-events:none;color:#f4f1e8}
+.comet-opening-overlay[hidden]{display:none!important}
+.comet-opening-panel{position:absolute;left:50%;top:clamp(18px,5.5cqh,58px);transform:translateX(-50%);display:grid;justify-items:center;gap:10px;width:min(82%,620px);padding:14px 20px;border:1px solid #c8dfff35;background:linear-gradient(180deg,#07101dc9,#07101d55);box-shadow:0 12px 42px #0008;backdrop-filter:blur(8px);text-align:center;z-index:1}
+.comet-opening-eyebrow{font-size:10px;font-weight:900;letter-spacing:.34em;color:#9bcaff;text-transform:uppercase}
+.comet-opening-title{font-family:Impact,Haettenschweiler,"Arial Narrow Bold",sans-serif;font-size:clamp(20px,3.2cqw,38px);line-height:1;letter-spacing:.08em;text-shadow:0 3px 14px #000}
+.comet-opening-progress{width:min(100%,420px);height:4px;overflow:hidden;background:#d7e8ff30}
+.comet-opening-progress-fill{display:block;width:0;height:100%;background:linear-gradient(90deg,#ff783d,#ffd59b,#8ad5ff);box-shadow:0 0 16px #ffad69;transition:width .12s linear}
+.comet-opening-skip{position:absolute;right:clamp(14px,3cqw,34px);bottom:clamp(14px,3cqh,30px);z-index:1;pointer-events:auto;padding:11px 16px;border:1px solid #dcecff55;background:#07101dc9;color:#f4f1e8;font-size:10px;font-weight:900;letter-spacing:.18em;cursor:pointer;backdrop-filter:blur(8px)}
+.comet-opening-skip:hover,.comet-opening-skip:focus-visible{background:#18324b;color:#fff;box-shadow:0 0 18px #5aa8ff66}
+.comet-opening-flash{position:absolute;inset:0;z-index:0;pointer-events:none;background:#fff;mix-blend-mode:screen;opacity:0}
+@media(max-width:650px){.comet-opening-panel{width:90%;top:3cqh;padding:12px}.comet-opening-title{font-size:clamp(17px,5cqw,28px)}.comet-opening-skip{right:10px;bottom:10px;padding:9px 12px}}
+@media(prefers-reduced-motion:reduce){.comet-opening-progress-fill{transition:none}.comet-opening-skip{transition:none}}

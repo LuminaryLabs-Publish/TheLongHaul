@@ -28,13 +28,19 @@
       : previousAdvance(source,positionOrProgress);
   };
   generateEndlessCourse = function(seed,saved=freightResumeCheckpoint) {
-    const progress=saved?.journey.progress ?? 0;
+    const cometOpening=!saved&&String(seed).startsWith('haul-comet-');
+    const progress=saved ? (saved.journey.progress ?? 0)
+      : cometOpening ? (window.COMET_START_PROGRESS ?? 0) : 0;
     const generatorVersion=saved ? saved.journey.generatorVersion ?? LEGACY_ROAD_VERSION
       : roadV2Fallback ? ROAD_GENERATOR_VERSION : ROAD_V3_VERSION;
     const value=generatorVersion===ROAD_V3_VERSION
       ? engine.n.longHaulRoadV3.buildPlayable(seed,{progress})
       : createEndlessHighway(seed,{progress,generatorVersion});
     if(saved)value.origin={...value.origin,...saved.truck.position,heading:saved.truck.heading};
+    else if(cometOpening){
+      const spawn=endlessHighwayPoint(value,progress);
+      if(spawn)value.origin={...value.origin,...spawn,id:value.origin.id??'origin'};
+    }
     return value;
   };
 

@@ -10,11 +10,21 @@
     // A checkpoint is read-only here. Its validated identity is compared again
     // when Start/Resume actually selects the journey.
     const saved=readFreightCheckpoint();
-    prepareMenuWorld(saved?.journey.seed??newSeed(),saved);
+    prepareMenuWorld(saved?.journey.seed??`haul-comet-${newSeed()}`,saved);
   }
   function present(now){
     const view=currentScene();
     if(view==='title')ensureTitleWorld();
+    if(window.LongHaulCometOpening?.ownsCamera?.()){
+      const reservation=menuWorld;
+      if(reservation?.ready&&(view==='title'||view==='generating')){
+        cellRoot.visible=dynamicRoot.visible=horizonRoot.visible=true;
+        if(view==='title')updateWorldStreaming();
+        const observer=worldObserver();
+        updateHorizonWorld();updateCloudLayers(observer,now);
+      }
+      return;
+    }
     const reservation=menuWorld;
     const show=Boolean(reservation?.ready&&(view==='title'||view==='generating'));
     if(!show){lastFrame=null;if(view==='driving'){observed=null;error=null;document.body.classList.remove('preview-world-visible');}return;}

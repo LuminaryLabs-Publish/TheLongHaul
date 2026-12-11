@@ -17,6 +17,86 @@
     ]
   },
   {
+    "direction": "Cinematic opening — comet to open road",
+    "purpose": "Replace the old title-road attract presentation with a distinctive cinematic beginning: Earth and a rocky comet in space, accelerating atmospheric descent, impact, and a visual transformation into the existing player truck.",
+    "sequence": [
+      "Space title: Earth, starfield, comet core and layered tail.",
+      "Descent: the comet accelerates, rotates and heats through the atmosphere.",
+      "Impact: flash, shockwave, dust, debris and a visual-only crater.",
+      "Transformation: the glowing core resolves into the existing truck.",
+      "Reveal: the prepared road becomes visible and control transfers to freight gameplay."
+    ],
+    "ownership": {
+      "renderer": "The existing Three.js renderer, scene, camera and frame loop remain the only presentation path.",
+      "world": "The existing NexusEngine World, worker pool, prepared cells and exact menu-world adoption remain authoritative.",
+      "freight": "The existing freight journey initialization, launch completion and checkpoint restoration remain authoritative.",
+      "freshStart": "Fresh Endless begins at COMET_START_PROGRESS 360 m, 40 m beyond the historic 320 m terminal merge datum.",
+      "resume": "Resume bypasses comet descent and restores the saved truck, freight, meters, rewards and progress."
+    },
+    "preservation": [
+      "No second renderer, requestAnimationFrame loop, physics body, simulation tick, save owner or world manager.",
+      "No physical terrain or road-collision deformation from the visual impact crater.",
+      "Preserve freight contracts, economy, progression, abilities, checkpoints, touch input and Campaign Coming Soon.",
+      "Respect reduced-motion settings and provide a visible skip control."
+    ],
+    "productionRecord": {
+      "packet": "https://drive.google.com/drive/folders/14csCuW1ULlV_Kw4cYQWzlrt5tXdANrOs",
+      "parent": "LUM-000154",
+      "task": "TLH-039",
+      "supportTask": "TLH-038",
+      "status": "Working branch source candidate; automated and rendered acceptance are separate gates."
+    },
+    "validation": {
+      "sourceSyntax": "PASS — modified classic scripts, runtime bundle, ES module body, bootstrap async body and regression test sources parsed in the V8 validation harness.",
+      "timeline": "PASS — deterministic timeline simulation reached impact, waited for world readiness, revealed, completed, and exercised Resume/Skip.",
+      "bundleParity": "PASS — runtime contains exact current source chunks 10, 11, 19 and 20.",
+      "manifest": "PASS — app-runtime.js SHA-256 refreshed in vendor/manifest.json.",
+      "nodeRegressionSuites": "NOT RUN — the repository's Node test commands have not been executed in this session.",
+      "browserWebGL": "NOT TESTED — no branch-local browser build or real pixel capture.",
+      "macOSAndHardware": "NOT TESTED — no physical Mac, mobile or controller verification.",
+      "deployment": "NOT DEPLOYED — no Pages build or public-site change."
+    },
+    "relationship": "This is a presentation cutover parallel to world-architecture M01; it does not declare M01 terrain/surface ownership or whole-game acceptance complete.",
+    "implementation": {
+      "status": "Implemented in the isolated working branch; not merged or deployed.",
+      "branch": "work/tlh039-comet-opening-cutover-20261211",
+      "baseline": "d48ff2eb9ea466828311f699e4c5c2cc7e2eb512",
+      "behavior": [
+        "New Endless starts use an explicit haul-comet seed and spawn at sampled V3 road progress 360.",
+        "Comet seeds bypass freight-terminal attachment; other fresh sessions and legacy saves keep their prior origin rules.",
+        "Title and dispatch fresh starts and New Course launch the comet; retry keeps the existing short cinematic; Resume uses a shortened reveal without replaying descent.",
+        "Impact is a visual crater/debris transition only; no terrain, collision or physics deformation is applied.",
+        "The existing truck is revealed at 78% of configured maximum speed; saved truck state is not teleported on Resume."
+      ],
+      "integration": [
+        "Existing Three.js scene, renderer and frame loop only.",
+        "Existing NexusEngine World, worker pool and menu-world adoption only.",
+        "Existing freight journey, checkpoint, economy and Campaign paths remain authoritative.",
+        "Generated app-runtime.js synchronized with source chunks 10, 11, 19 and 20; vendor manifest SHA-256 refreshed."
+      ],
+      "changedFiles": [
+        ".agent/spine.json",
+        "index.html",
+        "package.json",
+        "src/app/app-chunk-10.js",
+        "src/app/app-chunk-11.js",
+        "src/app/app-chunk-19.js",
+        "src/app/app-chunk-20.js",
+        "src/app/bootstrap.mjs",
+        "src/app/endless-roads.js",
+        "src/app/freight-terminal-host.js",
+        "src/app/menu-attract-host.js",
+        "src/game/comet-opening.mjs",
+        "styles.css",
+        "tests/comet-opening-regression.mjs",
+        "tests/road-host-regression.mjs",
+        "vendor/app-runtime.js",
+        "vendor/manifest.json"
+      ]
+    },
+    "taskState": "TLH-039 remains Inbox pending its existing dependencies TLH-034 through TLH-038 and other recorded acceptance evidence. This implementation does not close the task or declare the game accepted."
+  },
+  {
     "direction": "World architecture overhaul",
     "state": "accepted direction; implementation of world reconstruction not started",
     "principle": "One seeded physical world; distinct visual resolutions and render/collision representations must derive from one authoritative spatial definition.",
