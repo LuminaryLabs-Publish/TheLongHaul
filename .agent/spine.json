@@ -57,8 +57,8 @@
       "macOSAndHardware": "NOT TESTED — no physical Mac, mobile or controller verification.",
       "deployment": "NOT DEPLOYED — no Pages build or public-site change.",
       "sandboxCheckout": "BLOCKED — git clone returned Could not resolve host: github.com.",
-      "staticHarness": "PASS — V8 syntax parsing of modified source, generated runtime, bootstrap async body and both regression-test files; deterministic timeline exercise and live-FOV source assertion passed.",
-      "branchReadback": "PASS — commit and branch head read back from GitHub; 17 implementation files present.",
+      "staticHarness": "PASS — final committed regression-test sources and runtime parse; timeline exercise reaches impact, waits for readiness, reveals and completes; Resume skip path completes; source chunks 10/11/19/20 match the generated runtime.",
+      "branchReadback": "PASS — isolated branch head read back at 55f13760e1cea46ee2ef7617a17eec83f8d766e8; implementation tree contains all 17 intended files.",
       "mainMerge": "NOT AUTHORIZED / NOT PERFORMED."
     },
     "relationship": "This is a presentation cutover parallel to world-architecture M01; it does not declare M01 terrain/surface ownership or whole-game acceptance complete.",
@@ -102,8 +102,11 @@
       "commitUrl": "https://github.com/LuminaryLabs-Publish/TheLongHaul/commit/96db2c9a6330cf517edd1922a9423735edf5b19a",
       "followUpChanges": [
         "Restore and reveal camera FOV now reads the current user setting, not only the setting captured at host creation.",
-        "The comet regression test asserts the live-FOV behavior."
-      ]
+        "The comet regression test asserts the live-FOV behavior.",
+        "The new comet-opening stylesheet link is versioned with the same release token to avoid stale CSS after deployment."
+      ],
+      "latestCodeCommit": "55f13760e1cea46ee2ef7617a17eec83f8d766e8",
+      "latestCodeCommitUrl": "https://github.com/LuminaryLabs-Publish/TheLongHaul/commit/55f13760e1cea46ee2ef7617a17eec83f8d766e8"
     },
     "taskState": "TLH-039 remains Inbox pending its existing dependencies TLH-034 through TLH-038 and other recorded acceptance evidence. This implementation does not close the task or declare the game accepted.",
     "nextActions": [
