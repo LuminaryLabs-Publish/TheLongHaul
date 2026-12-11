@@ -37,11 +37,15 @@ export function authoredPropCollider(obj,groundHeight){
   return {id:`authored:${obj.id}`,kind,x:p.x,z:p.z,y:finite(groundHeight)?groundHeight:p.y,
     radius:dimensions[0]*scale,height:dimensions[1]*scale};
 }
-function closestRectCircle(cx,cz,heading,halfWidth,halfLength,ox,oz,radius){
-  const s=Math.sin(heading),c=Math.cos(heading),dx=ox-cx,dz=oz-cz;
+function closestRectCircle(cx,cz,s,c,halfWidth,halfLength,ox,oz,radius){
+  const dx=ox-cx,dz=oz-cz;
   const localX=dx*c-dz*s,localZ=dx*s+dz*c;
   const qx=clamp(localX,-halfWidth,halfWidth),qz=clamp(localZ,-halfLength,halfLength);
-  const ex=localX-qx,ez=localZ-qz,d=Math.hypot(ex,ez);
+  const ex=localX-qx,ez=localZ-qz;
+  // Conservative local-axis rejection: either component alone outside the
+  // circle radius proves separation. Retain the exact narrow-phase response.
+  if(Math.abs(ex)>radius||Math.abs(ez)>radius)return null;
+  const d=Math.hypot(ex,ez);
   if(d>radius||!finite(d))return null;
   let nx,nz,penetration;
   if(d>EPS){nx=ex/d;nz=ez/d;penetration=radius-d;}
@@ -54,10 +58,14 @@ function closestRectCircle(cx,cz,heading,halfWidth,halfLength,ox,oz,radius){
 }
 export function resolveSolidObstacle(position,velocity,heading,obstacle,dimensions=LONG_HAUL_TRUCK_COLLIDER){
   if(!position||!obstacle||!finite(obstacle.x)||!finite(obstacle.z))return null;
+  return resolveSolidObstacleWithAxes(position,velocity,Math.sin(heading),Math.cos(heading),obstacle,dimensions);
+}
+function resolveSolidObstacleWithAxes(position,velocity,s,c,obstacle,dimensions){
+  if(!position||!obstacle||!finite(obstacle.x)||!finite(obstacle.z))return null;
   const minY=position.y+(dimensions.groundOffsetY??-.92),maxY=minY+dimensions.height;
   if(finite(obstacle.y)&&finite(obstacle.height)&&
      (maxY<obstacle.y||minY>obstacle.y+obstacle.height))return null;
-  const contact=closestRectCircle(position.x,position.z,heading,dimensions.width/2,
+  const contact=closestRectCircle(position.x,position.z,s,c,dimensions.width/2,
     dimensions.length/2,obstacle.x,obstacle.z,Math.max(.05,Number(obstacle.radius)||.5));
   if(!contact||contact.penetration<=EPS)return null;
   const nx=contact.nx,nz=contact.nz,inward=(velocity.x??0)*nx+(velocity.z??0)*nz;
@@ -72,35 +80,40 @@ export function resolveWorldContact(truck,previous,groundAt,obstacles=[],{dt=1/6
   let corrected=false,groundHit=false;
   const impacts=[],distance=Math.hypot(position.x-previous.x,position.z-previous.z);
   const steps=clamp(Math.ceil(distance/1.25),1,96);
-  const originals=new Set();
-  for(const obstacle of obstacles){
-    if(resolveSolidObstacle({...position,x:previous.x,z:previous.z},velocity,truck.heading,obstacle))originals.add(obstacle.id);
-  }
-  const start={x:previous.x,z:previous.z};
-  for(let k=1;k<=steps;k++){
-    const t=k/steps;
-    const probe={...position,x:start.x+(truck.position.x-start.x)*t,z:start.z+(truck.position.z-start.z)*t};
-    let hit=null;
+  // An empty nearby-obstacle set needs no sweep or correction passes.
+  if(!Array.isArray(obstacles)||obstacles.length){
+    const sn=Math.sin(truck.heading),cs=Math.cos(truck.heading);
+    const originalPosition={...position,x:previous.x,z:previous.z};
+    const originals=new Set();
     for(const obstacle of obstacles){
-      if(originals.has(obstacle.id))continue;
-      hit=resolveSolidObstacle(probe,velocity,truck.heading,obstacle);
-      if(hit)break;
+      if(resolveSolidObstacleWithAxes(originalPosition,velocity,sn,cs,obstacle,LONG_HAUL_TRUCK_COLLIDER))originals.add(obstacle.id);
     }
-    if(hit){
-      position.x=hit.position.x;position.z=hit.position.z;
-      Object.assign(velocity,hit.velocity);
-      impacts.push({id:hit.id,speed:hit.impactSpeed});corrected=true;break;
+    const start={x:previous.x,z:previous.z};
+    for(let k=1;k<=steps;k++){
+      const t=k/steps;
+      const probe={...position,x:start.x+(truck.position.x-start.x)*t,z:start.z+(truck.position.z-start.z)*t};
+      let hit=null;
+      for(const obstacle of obstacles){
+        if(originals.has(obstacle.id))continue;
+        hit=resolveSolidObstacleWithAxes(probe,velocity,sn,cs,obstacle,LONG_HAUL_TRUCK_COLLIDER);
+        if(hit)break;
+      }
+      if(hit){
+        position.x=hit.position.x;position.z=hit.position.z;
+        Object.assign(velocity,hit.velocity);
+        impacts.push({id:hit.id,speed:hit.impactSpeed});corrected=true;break;
+      }
     }
-  }
-  for(let i=0;i<3;i++){
-    let found=false;
-    for(const obstacle of obstacles){
-      const hit=resolveSolidObstacle(position,velocity,truck.heading,obstacle);
-      if(!hit)continue;
-      Object.assign(position,hit.position);Object.assign(velocity,hit.velocity);
-      impacts.push({id:hit.id,speed:hit.impactSpeed});found=corrected=true;
+    for(let i=0;i<3;i++){
+      let found=false;
+      for(const obstacle of obstacles){
+        const hit=resolveSolidObstacleWithAxes(position,velocity,sn,cs,obstacle,LONG_HAUL_TRUCK_COLLIDER);
+        if(!hit)continue;
+        Object.assign(position,hit.position);Object.assign(velocity,hit.velocity);
+        impacts.push({id:hit.id,speed:hit.impactSpeed});found=corrected=true;
+      }
+      if(!found)break;
     }
-    if(!found)break;
   }
   const ground=groundAt(position);
   if(ground&&finite(ground.height)){
