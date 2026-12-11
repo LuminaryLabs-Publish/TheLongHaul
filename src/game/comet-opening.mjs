@@ -280,10 +280,11 @@ export function createCometOpeningHost(options={}) {
     }
     camera.position.set(0,15,330);camera.lookAt(0,0,-230);
   }
+  function worldFov(){return Number(options.getFov?.())||originalFov;}
   function restoreWorld(){
     spaceGroup.visible=false;worldRoot.visible=originalWorldVisible;
     scene.background=originalBackground;scene.fog=originalFog;
-    camera.fov=originalFov;camera.updateProjectionMatrix();
+    camera.fov=worldFov();camera.updateProjectionMatrix();
     body.classList.remove('comet-space-title','comet-opening-active');
     body.classList.add('world-visible');
   }
@@ -380,7 +381,7 @@ export function createCometOpeningHost(options={}) {
     const look=position.clone().addScaledVector(forward,23).add(new THREE.Vector3(0,2.4,0));
     camera.position.lerpVectors(cameraStart,target,progress);
     camera.lookAt(look);
-    camera.fov=lerp(72,originalFov,progress);camera.updateProjectionMatrix();
+    camera.fov=lerp(72,worldFov(),progress);camera.updateProjectionMatrix();
   }
   function completeLaunch(state){
     const fresh=mode==='launch';

@@ -57,7 +57,7 @@
       "macOSAndHardware": "NOT TESTED — no physical Mac, mobile or controller verification.",
       "deployment": "NOT DEPLOYED — no Pages build or public-site change.",
       "sandboxCheckout": "BLOCKED — git clone returned Could not resolve host: github.com.",
-      "staticHarness": "PASS — V8 syntax parsing of modified source, generated runtime, bootstrap async body and both regression-test files; deterministic timeline exercise passed.",
+      "staticHarness": "PASS — V8 syntax parsing of modified source, generated runtime, bootstrap async body and both regression-test files; deterministic timeline exercise and live-FOV source assertion passed.",
       "branchReadback": "PASS — commit and branch head read back from GitHub; 17 implementation files present.",
       "mainMerge": "NOT AUTHORIZED / NOT PERFORMED."
     },
@@ -99,7 +99,11 @@
         "vendor/manifest.json"
       ],
       "commit": "96db2c9a6330cf517edd1922a9423735edf5b19a",
-      "commitUrl": "https://github.com/LuminaryLabs-Publish/TheLongHaul/commit/96db2c9a6330cf517edd1922a9423735edf5b19a"
+      "commitUrl": "https://github.com/LuminaryLabs-Publish/TheLongHaul/commit/96db2c9a6330cf517edd1922a9423735edf5b19a",
+      "followUpChanges": [
+        "Restore and reveal camera FOV now reads the current user setting, not only the setting captured at host creation.",
+        "The comet regression test asserts the live-FOV behavior."
+      ]
     },
     "taskState": "TLH-039 remains Inbox pending its existing dependencies TLH-034 through TLH-038 and other recorded acceptance evidence. This implementation does not close the task or declare the game accepted.",
     "nextActions": [

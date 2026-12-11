@@ -57,12 +57,12 @@ test('skip during reveal completes without another camera pass',()=>{
 test('runtime integration preserves shared renderer, menu preparation and freight lifecycle',async()=>{
   const root=new URL('../',import.meta.url);
   const readSource=path=>readFile(new URL(path,root),'utf8');
-  const [bootstrap,fresh,entry,frame,freight,roads,menu,terminal,styles,index]=await Promise.all([
+  const [bootstrap,fresh,entry,frame,freight,roads,menu,terminal,moduleSource,styles,index]=await Promise.all([
     readSource('src/app/bootstrap.mjs'),readSource('src/app/app-chunk-10.js'),
     readSource('src/app/app-chunk-19.js'),readSource('src/app/app-chunk-11.js'),
     readSource('src/app/app-chunk-20.js'),readSource('src/app/endless-roads.js'),
     readSource('src/app/menu-attract-host.js'),readSource('src/app/freight-terminal-host.js'),
-    readSource('styles.css'),readSource('index.html')
+    readSource('src/game/comet-opening.mjs'),readSource('styles.css'),readSource('index.html')
   ]);
   assert.match(bootstrap,/createCometOpeningHost/);
   assert.match(bootstrap,/COMET_START_PROGRESS/);
@@ -81,6 +81,8 @@ test('runtime integration preserves shared renderer, menu preparation and freigh
   assert.match(menu,/LongHaulCometOpening\?\.ownsCamera/);
   assert.match(terminal,/haul-comet-/);
   assert.match(terminal,/!cometOpening/);
+  assert.match(moduleSource,/function worldFov\(\)/);
+  assert.match(moduleSource,/camera\.fov=worldFov\(\)/);
   assert.match(styles,/\.comet-opening-overlay/);
   assert.match(index,/bootstrap\.mjs\?v=tlh-comet-opening-01/);
 });
