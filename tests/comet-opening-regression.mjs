@@ -84,5 +84,6 @@ test('runtime integration preserves shared renderer, menu preparation and freigh
   assert.match(moduleSource,/function worldFov\(\)/);
   assert.match(moduleSource,/camera\.fov=worldFov\(\)/);
   assert.match(styles,/\.comet-opening-overlay/);
+  assert.match(index,/styles\.css\?v=tlh-comet-opening-01/);
   assert.match(index,/bootstrap\.mjs\?v=tlh-comet-opening-01/);
 });
