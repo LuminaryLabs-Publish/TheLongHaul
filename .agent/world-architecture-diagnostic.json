@@ -1,44 +1,25 @@
 {
   "schema": "long-haul.world-architecture-diagnostic/1",
-  "sourceRevision": "d48ff2eb9ea466828311f699e4c5c2cc7e2eb512",
+  "sourceRevision": "b1d888d9bb74eb19e93592eea4e641f956bf730a",
   "nexusEngineRevision": "b941c9b2995e3449c6987908657753e2cf2df242",
   "threeVersion": "0.165.0",
   "sourceSnapshot": {
-    "path": "/mnt/data/TheLongHaul",
-    "artifactId": "16487417142",
-    "recoveredTrackedFiles": 659,
-    "scope": "Complete tracked source snapshot at exact main revision; no .git history/objects.",
-    "recoveryNote": "Pages artifact supplied 658 files; .github/workflows/deploy-pages.yml restored from the same commit and blob-verified."
+    "path": "/mnt/data/TheLongHaul-current",
+    "artifactId": "16594188326",
+    "artifactName": "TheLongHaul-Pages-b1d888d.zip",
+    "artifactSha256": "486266fa68669b02ba17cb9ac018ab28edf23054ba9d7644b2d2816e1b92e420",
+    "artifactProvidedFiles": 660,
+    "restoredFiles": 1,
+    "recoveredTrackedFiles": 661,
+    "workflowPath": ".github/workflows/deploy-pages.yml",
+    "workflowBlobSha": "94ac7f8606564be1e3f5e6e4ca75968b771aaee9",
+    "scope": "All tracked repository files recovered at exact main revision. Git history and .git metadata are not included in the Pages artifact."
   },
-  "purpose": "M01 source-backed architecture baseline; targeted diagnostics only, not full validation.",
+  "purpose": "M01 source-backed architecture baseline; targeted deterministic probes only, not full validation.",
   "fixtures": {
     "junctions": "haul-procedural-safe-1-3b5b5",
     "settlements": "haul-terminal-cohesive-crossings-0",
     "progress": 1700
-  },
-  "terrainMeshParity": {
-    "seed": "haul-procedural-safe-1-3b5b5",
-    "generatorVersion": "long-haul-endless-v3",
-    "edgeCount": 16,
-    "junctionCells": 27,
-    "sampledVertices": 29403,
-    "mismatchVertices": 5188,
-    "maxAbsDeltaMeters": 1.844,
-    "junctionMeshSegments": [
-      32
-    ],
-    "meshClearancePadMeters": [
-      7.6711
-    ],
-    "worst": {
-      "cell": "0:-4",
-      "x": 145,
-      "z": -620,
-      "meshHeight": 67.882,
-      "analyticHeight": 69.727,
-      "delta": -1.844,
-      "segments": 32
-    }
   },
   "roadJunctionOverlaps": {
     "seed": "haul-procedural-safe-1-3b5b5",
@@ -124,11 +105,72 @@
       "longHaulTerrainPolicy": true,
       "longHaulRoadV3": true,
       "featureAdapterLoadCourse": "succeeded"
+    },
+    "actualCourseAdapter": {
+      "seed": "haul-procedural-safe-1-3b5b5",
+      "edgeCount": 16,
+      "courseLoad": "succeeded",
+      "registeredFeatures": 41,
+      "sampleElevation": {
+        "status": "failed",
+        "point": {
+          "x": 145,
+          "z": -620
+        },
+        "error": "world-feature.definition must be a portable plain-data value: world-feature.definition.path[0].y:non-finite-number, world-feature.definition.path[0].nx:non-finite-number, world-feature.definition.path[0].nz:non-finite-number, world-feature.definition.path[0].bank:non-finite-number, world-feature.definition.path[1].y:non-finite-number, world-feature.definition.path[1].nx:non-finite-number, world-feature.definition.path[1].nz:non-finite-number, world-feature.definition.path[1].bank:non-finite-number"
+      }
     }
   },
   "validationBoundary": {
     "fullTestSuiteRun": false,
     "browserPixelCapture": false,
-    "reason": "Deterministic source/geometry diagnostics only. Browser rendering is a separate evidence surface."
+    "reason": "Deterministic source/geometry diagnostics only. R1 target admission fails on Three.js version and custom ShaderMaterial; browser rendering is a separate evidence surface."
+  },
+  "terrainMeshClearance": {
+    "seed": "haul-procedural-safe-1-3b5b5",
+    "generatorVersion": "long-haul-endless-v3",
+    "edgeCount": 16,
+    "junctionCells": 27,
+    "sampledVertices": 29403,
+    "clearanceOffsetVerticesOver1cm": 5188,
+    "maxClearanceOffsetMeters": 1.844,
+    "junctionMeshSegments": [
+      32
+    ],
+    "meshClearancePadMeters": [
+      7.6711
+    ],
+    "semantics": "Intentional render-only subgrade excavation: the cell mesh passes a junction mesh-clearance pad to roadV3TerrainHeight; analytic terrainHeight omits it. This is not by itself proof of a defect or physical collision mismatch.",
+    "worst": {
+      "cell": "0:-4",
+      "x": 145,
+      "z": -620,
+      "meshHeight": 67.882,
+      "analyticHeight": 69.727,
+      "delta": -1.844,
+      "segments": 32
+    }
+  },
+  "rendererCompatibility": {
+    "targetThreeVersion": "0.165.0",
+    "targetRenderer": "THREE.WebGLRenderer",
+    "r1QualifiedThreeVersion": "0.180.0",
+    "r1VersionMatch": false,
+    "customShaderMaterials": [
+      {
+        "path": "src/app/app-chunk-1.js",
+        "shaderMaterialInstances": 1
+      },
+      {
+        "path": "src/app/visual-presentation.js",
+        "shaderMaterialInstances": 2
+      },
+      {
+        "path": "src/app/sobel-outline-host.js",
+        "shaderMaterialInstances": 1
+      }
+    ],
+    "r1SupportsTargetShaderMaterial": false,
+    "decision": "Do not use R1 for target pixels: the target is pinned to Three.js 0.165.0 and contains custom ShaderMaterial GLSL. Do not downgrade or substitute shaders."
   }
 }

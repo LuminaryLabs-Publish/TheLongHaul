@@ -63,9 +63,11 @@ function terrainProbe() {
     }
   }
   return { seed: SEED_ROADS, generatorVersion: course.generatorVersion, edgeCount: course.edges.length,
-    junctionCells: found.cells.length, sampledVertices: sampled, mismatchVertices: mismatches,
-    maxAbsDeltaMeters: r(max), junctionMeshSegments: [...new Set(segmentCounts)],
-    meshClearancePadMeters: [...new Set(pads.map(x => r(x, 4)))], worst };
+    junctionCells: found.cells.length, sampledVertices: sampled, clearanceOffsetVerticesOver1cm: mismatches,
+    maxClearanceOffsetMeters: r(max), junctionMeshSegments: [...new Set(segmentCounts)],
+    meshClearancePadMeters: [...new Set(pads.map(x => r(x, 4)))],
+    semantics:'Intentional render-only subgrade excavation: the cell mesh passes a junction mesh-clearance pad to roadV3TerrainHeight; analytic terrainHeight omits it. This is not by itself proof of a defect or physical collision mismatch.',
+    worst };
 }
 function roadProbe() {
   const course = createPlayableRoadV3Course(SEED_ROADS, { progress: PROGRESS });
@@ -130,11 +132,11 @@ async function buildingProbe() {
 }
 function nexusProbe() {
   const product = createLongHaulProductKits(N);
-  const inspect = childDomains => {
+  const inspect = (childDomains, course) => {
     const engine = N.createEngine({ kits:[N.createCoreWorldDomain({childDomains}),...product.kits] });
     const api = engine.n;
     let loadCourse;
-    try { api.longHaulWorldFeatures.loadCourse({seed:'world-architecture-probe',edges:[]}); loadCourse='succeeded'; }
+    try { api.longHaulWorldFeatures.loadCourse(course); loadCourse='succeeded'; }
     catch (e) { loadCourse=e.message; }
     return { childDomains,coreWorld:!!api.coreWorld,worldFoundation:!!api.worldFoundation,worldFeatures:!!api.worldFeatures,
       longHaulWorldFeatures:!!api.longHaulWorldFeatures,longHaulWorldProfile:!!api.longHaulWorldProfile,
@@ -142,7 +144,40 @@ function nexusProbe() {
       longHaulRoadClasses:!!api.longHaulRoadClasses,longHaulTerrainPolicy:!!api.longHaulTerrainPolicy,
       longHaulRoadV3:!!api.longHaulRoadV3,featureAdapterLoadCourse:loadCourse };
   };
-  return { actualAppComposition:inspect(false),childDomainsEnabled:inspect(true) };
+  const course = createPlayableRoadV3Course(SEED_ROADS, { progress: PROGRESS });
+  const actualAppComposition = inspect(false, course);
+  const childDomainsEnabled = inspect(true, course);
+  const engine = N.createEngine({ kits:[N.createCoreWorldDomain({childDomains:true}),...product.kits] });
+  const adapter = engine.n.longHaulWorldFeatures;
+  let courseLoad='not-run', registeredFeatures=0, sampleElevation={status:'not-run'};
+  try {
+    adapter.loadCourse(course);
+    courseLoad='succeeded';
+    registeredFeatures=adapter.getState().registeredFeatureIds.length;
+    try {
+      const point={x:145,z:-620};
+      const height=adapter.sampleElevationAt(point);
+      sampleElevation={status:'succeeded',point,height:r(height)};
+    } catch (error) {
+      sampleElevation={status:'failed',point:{x:145,z:-620},error:String(error?.message??error)};
+    }
+  } catch (error) { courseLoad=String(error?.message??error); }
+  return { actualAppComposition, childDomainsEnabled, actualCourseAdapter:{seed:course.seed,edgeCount:course.edges.length,
+    courseLoad,registeredFeatures,sampleElevation} };
+}
+async function rendererCompatibilityProbe() {
+  const manifest=JSON.parse(await readFile('vendor/manifest.json','utf8'));
+  const paths=['src/app/app-chunk-1.js','src/app/visual-presentation.js','src/app/sobel-outline-host.js'];
+  const custom=[];
+  for(const path of paths){
+    const source=await readFile(path,'utf8');
+    const count=(source.match(/new THREE\.ShaderMaterial/g)||[]).length;
+    if(count)custom.push({path,shaderMaterialInstances:count});
+  }
+  return {targetThreeVersion:manifest.threeVersion,targetRenderer:'THREE.WebGLRenderer',
+    r1QualifiedThreeVersion:'0.180.0',r1VersionMatch:manifest.threeVersion==='0.180.0',
+    customShaderMaterials:custom,r1SupportsTargetShaderMaterial:false,
+    decision:'Do not use R1 for target pixels: the target is pinned to Three.js 0.165.0 and contains custom ShaderMaterial GLSL. Do not downgrade or substitute shaders.'};
 }
 const spine = JSON.parse(await readFile('.agent/spine.json','utf8'));
 const baseline = spine.find(x=>x.baseline)?.baseline || {};
@@ -151,9 +186,10 @@ const result = { schema:'long-haul.world-architecture-diagnostic/1',sourceRevisi
   nexusEngineRevision:vendor.nexusEngineRevision,threeVersion:vendor.threeVersion,sourceSnapshot:baseline.snapshot || null,
   purpose:'M01 source-backed architecture baseline; targeted diagnostics only, not full validation.',
   fixtures:{junctions:SEED_ROADS,settlements:SEED_TOWNS,progress:PROGRESS},
-  terrainMeshParity:terrainProbe(),roadJunctionOverlaps:roadProbe(),buildingFootprints:await buildingProbe(),
-  nexusComposition:nexusProbe(),validationBoundary:{fullTestSuiteRun:false,browserPixelCapture:false,
-    reason:'Deterministic source/geometry diagnostics only. Browser rendering is a separate evidence surface.'} };
+  terrainMeshClearance:terrainProbe(),roadJunctionOverlaps:roadProbe(),buildingFootprints:await buildingProbe(),
+  nexusComposition:nexusProbe(),rendererCompatibility:await rendererCompatibilityProbe(),
+  validationBoundary:{fullTestSuiteRun:false,browserPixelCapture:false,
+    reason:'Deterministic source/geometry diagnostics only. R1 target admission fails on Three.js version and custom ShaderMaterial; browser rendering is a separate evidence surface.'} };
 const output=JSON.stringify(result,null,2)+'\n';
 if(process.argv.includes('--write')) await writeFile('.agent/world-architecture-diagnostic.json',output);
 process.stdout.write(output);
