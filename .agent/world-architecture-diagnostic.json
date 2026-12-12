@@ -1,9 +1,9 @@
 {
-  "schema": "long-haul.world-architecture-diagnostic/1",
-  "sourceRevision": "b1d888d9bb74eb19e93592eea4e641f956bf730a",
+  "schema": "long-haul.world-architecture-diagnostic/2",
+  "sourceRevision": "6129cd6777a9c5017e57c0d4b165fac38e102740",
   "nexusEngineRevision": "b941c9b2995e3449c6987908657753e2cf2df242",
   "threeVersion": "0.165.0",
-  "sourceSnapshot": {
+  "historicalM01Snapshot": {
     "path": "/mnt/data/TheLongHaul-current",
     "artifactId": "16594188326",
     "artifactName": "TheLongHaul-Pages-b1d888d.zip",
@@ -15,11 +15,36 @@
     "workflowBlobSha": "94ac7f8606564be1e3f5e6e4ca75968b771aaee9",
     "scope": "All tracked repository files recovered at exact main revision. Git history and .git metadata are not included in the Pages artifact."
   },
-  "purpose": "M01 source-backed architecture baseline; targeted deterministic probes only, not full validation.",
+  "purpose": "M01 geometry and M02 isolated V3 foundation comparisons; targeted diagnostics only, not full validation.",
   "fixtures": {
     "junctions": "haul-procedural-safe-1-3b5b5",
     "settlements": "haul-terminal-cohesive-crossings-0",
     "progress": 1700
+  },
+  "terrainMeshClearance": {
+    "seed": "haul-procedural-safe-1-3b5b5",
+    "generatorVersion": "long-haul-endless-v3",
+    "edgeCount": 16,
+    "junctionCells": 27,
+    "sampledVertices": 29403,
+    "clearanceOffsetVerticesOver1cm": 5188,
+    "maxClearanceOffsetMeters": 1.844,
+    "junctionMeshSegments": [
+      32
+    ],
+    "meshClearancePadMeters": [
+      7.6711
+    ],
+    "semantics": "Intentional render-only subgrade excavation: the cell mesh passes a junction mesh-clearance pad to roadV3TerrainHeight; analytic terrainHeight omits it. This is not by itself proof of a defect or physical collision mismatch.",
+    "worst": {
+      "cell": "0:-4",
+      "x": 145,
+      "z": -620,
+      "meshHeight": 67.882,
+      "analyticHeight": 69.727,
+      "delta": -1.844,
+      "segments": 32
+    }
   },
   "roadJunctionOverlaps": {
     "seed": "haul-procedural-safe-1-3b5b5",
@@ -78,6 +103,44 @@
     "sourcePlacement": "connected-town-host.js positions each building from terrainHeight at the parcel center; no footprint grading/foundation fit is applied."
   },
   "nexusComposition": {
+    "comparisons": [
+      {
+        "kind": "road",
+        "seed": "haul-procedural-safe-1-3b5b5",
+        "x": 93.71731039136648,
+        "z": -430,
+        "foundation": 87.923,
+        "terrain": 87.923,
+        "deltaMeters": 0
+      },
+      {
+        "kind": "junction",
+        "seed": "haul-procedural-safe-1-3b5b5",
+        "x": 63.580322265625,
+        "z": -320,
+        "foundation": 98.513,
+        "terrain": 98.513,
+        "deltaMeters": 0
+      },
+      {
+        "kind": "off-road",
+        "seed": "haul-procedural-safe-1-3b5b5",
+        "x": 4000,
+        "z": -620,
+        "foundation": 142.954,
+        "terrain": 142.954,
+        "deltaMeters": 0
+      },
+      {
+        "kind": "bridge ground",
+        "seed": "probe-0",
+        "x": 204.56955476570874,
+        "z": -1525,
+        "foundation": 56.954,
+        "terrain": 56.954,
+        "deltaMeters": 0
+      }
+    ],
     "actualAppComposition": {
       "childDomains": false,
       "coreWorld": true,
@@ -110,45 +173,15 @@
       "seed": "haul-procedural-safe-1-3b5b5",
       "edgeCount": 16,
       "courseLoad": "succeeded",
-      "registeredFeatures": 41,
+      "registeredFeatures": 25,
       "sampleElevation": {
-        "status": "failed",
+        "status": "succeeded",
         "point": {
           "x": 145,
           "z": -620
         },
-        "error": "world-feature.definition must be a portable plain-data value: world-feature.definition.path[0].y:non-finite-number, world-feature.definition.path[0].nx:non-finite-number, world-feature.definition.path[0].nz:non-finite-number, world-feature.definition.path[0].bank:non-finite-number, world-feature.definition.path[1].y:non-finite-number, world-feature.definition.path[1].nx:non-finite-number, world-feature.definition.path[1].nz:non-finite-number, world-feature.definition.path[1].bank:non-finite-number"
+        "height": 69.727
       }
-    }
-  },
-  "validationBoundary": {
-    "fullTestSuiteRun": false,
-    "browserPixelCapture": false,
-    "reason": "Deterministic source/geometry diagnostics only. R1 target admission fails on Three.js version and custom ShaderMaterial; browser rendering is a separate evidence surface."
-  },
-  "terrainMeshClearance": {
-    "seed": "haul-procedural-safe-1-3b5b5",
-    "generatorVersion": "long-haul-endless-v3",
-    "edgeCount": 16,
-    "junctionCells": 27,
-    "sampledVertices": 29403,
-    "clearanceOffsetVerticesOver1cm": 5188,
-    "maxClearanceOffsetMeters": 1.844,
-    "junctionMeshSegments": [
-      32
-    ],
-    "meshClearancePadMeters": [
-      7.6711
-    ],
-    "semantics": "Intentional render-only subgrade excavation: the cell mesh passes a junction mesh-clearance pad to roadV3TerrainHeight; analytic terrainHeight omits it. This is not by itself proof of a defect or physical collision mismatch.",
-    "worst": {
-      "cell": "0:-4",
-      "x": 145,
-      "z": -620,
-      "meshHeight": 67.882,
-      "analyticHeight": 69.727,
-      "delta": -1.844,
-      "segments": 32
     }
   },
   "rendererCompatibility": {
@@ -172,5 +205,10 @@
     ],
     "r1SupportsTargetShaderMaterial": false,
     "decision": "Do not use R1 for target pixels: the target is pinned to Three.js 0.165.0 and contains custom ShaderMaterial GLSL. Do not downgrade or substitute shaders."
+  },
+  "validationBoundary": {
+    "fullTestSuiteRun": false,
+    "browserPixelCapture": false,
+    "reason": "Deterministic source/geometry diagnostics only. R1 target admission fails on Three.js version and custom ShaderMaterial; browser rendering is a separate evidence surface."
   }
 }

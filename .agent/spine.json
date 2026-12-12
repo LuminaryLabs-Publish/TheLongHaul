@@ -664,7 +664,13 @@
     }
   },
   {
-    "continuation": "M01 source and deterministic architecture baseline are delivered. M02 starts with the actual adapter defect: generated macro-sector portal-road samples omit y/nx/nz/bank and fail the Nexus portable-data contract during sampleElevationAt/compileCell. Repair that semantic input contract, then compare adapter foundation samples against terrainHeight/roadV3TerrainHeight across road, junction, bridge and off-road points. Only after parity is demonstrated should Core World Foundation/Feature domains be integrated into the live host. Then derive road/junction meshes, full-footprint building foundations and collision descriptors from the resolved foundation. Preserve the render-only junction clearance margin, V1/V2 saves, V3 route behavior, freight terminal, truck physics and gameplay.",
+    "milestone": "M02 initial adapter repair, superseding M01 sampling failure",
+    "source": "6129cd6777a9c5017e57c0d4b165fac38e102740",
+    "finding": "Finite atlas road endpoints use procedural grade, perpendicular unit normals and zero bank. With only this repair, foundation minus terrain at road, junction, off-road and bridge ground was -0.677661, +1.120667, -2.264998 and -9.658273 m respectively. V3 now samples terrainHeight from the loaded course and skips additive road grades and atlas hills. Semantic roads remain registered.",
+    "evidence": "npm run diagnose:world → .agent/world-architecture-diagnostic.json. Two fresh runs identical. Original failing point (145,-620) returned 69.727 m. Four isolated comparisons within 1e-6 m across two seeds. No live cutover, visual proof or full regression run."
+  },
+  {
+    "continuation": "M02 in progress. Before live integration, expand isolated V3 checks to terminal pads, shoulders, sector and cell seams, LOD and streaming reloads. Confirm semantic portal corridors do not claim driving support. Keep live child domains disabled until qualified. Preserve render-only excavation, freight gameplay, truck physics, saves and engine pin.",
     "milestones": [
       "M02 canonical terrain/spatial ownership",
       "M03 integrated roads/junctions",
