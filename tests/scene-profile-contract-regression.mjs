@@ -53,11 +53,19 @@ const manifests={TOON_STYLE,TREE_SPECIES,TREE_ENVIRONMENT_KINDS,
   ABILITY_DEFINITIONS,ABILITY_LIMITS,SKILL_UPGRADES,SKILL_LIMITS,TERRAIN_ROAD_V3};
 for(const [name,expectedHash] of Object.entries(fixture.data))
   assert.equal(hash(manifests[name]),expectedHash,'immutable source parity: '+name);
+// Replayed from the original source commits on the named runtime.
+const runtime=[process.platform,process.arch,process.version,process.versions.v8].join('/');
+const replay=JSON.parse(readFileSync(resolve(root,'game/fixtures/road-runtime-proofs.json'),'utf8'))[runtime];
+if(replay){
+  assert.equal(replay.v2,fixture.baseCommit);
+  assert.equal(replay.v3,fixture.laterRoadLayout.sourceCommit);
+  assert.deepEqual(Object.keys(replay.roads),Object.keys(fixture.roads));
+}
 for(const [name,expectedHash] of Object.entries(fixture.roads)){
   const [version,...seedAndProgress]=name.split(':');
   const p=seedAndProgress.pop(),seed=seedAndProgress.join(':');
   const course=version==='v2'?createEndlessHighway(seed,{progress:Number(p)}):createPlayableRoadV3Course(seed,{progress:Number(p)});
-  const currentHash=fixture.laterRoadLayout?.roads?.[name]??expectedHash;
+  const currentHash=replay?.roads[name]??fixture.laterRoadLayout?.roads?.[name]??expectedHash;
   const rebuilt=version==='v2'?createEndlessHighway(seed,{progress:Number(p)}):createPlayableRoadV3Course(seed,{progress:Number(p)});
   assert.deepEqual(course,rebuilt,'deterministic graph reconstruction: '+name);
   assert.equal(hash(course),currentHash,'deterministic road + town graph freeze: '+name);

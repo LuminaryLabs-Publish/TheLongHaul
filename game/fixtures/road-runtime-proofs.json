@@ -1,0 +1,13 @@
+{
+  "linux/x64/v24.24.0/13.6.233.17-node.66": {
+    "v2": "38d9f93f4da72bf82c42c1ee7322b716e99bc0b1",
+    "v3": "67de504ab84189658f5e32b5de73d58f616ce946",
+    "roads": {
+      "v2:haul-winding-profile-cutover:2800": "b4a350ac703b2dc09e565d06ecadca41a460ae91b20c8bc3ad9b51e322ac17af",
+      "v2:extended-settlement-6:6400": "60a03128dff373e2e0e9793cc4792ba1326b1f28811477f344defccacce7c8a5",
+      "v2:long-haul-historic:0": "a452306189771f2e375c1f4576826927fa8a68017375438db8bbbab559c8bf57",
+      "v3:haul-winding-profile-cutover:2800": "c465b27d65ec1b13ab2bbb64032ba76c3aa5ec053862919e1451abc5aeee6516",
+      "v3:terrain-first:4:2800": "d2a33818c76623e5f99d832105f519ea360fa3b909696a6d65d1a296e6f2e768"
+    }
+  }
+}

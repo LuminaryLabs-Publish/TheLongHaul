@@ -25,3 +25,21 @@ for(const course of [road,depot,road]){
   }
 }
 console.log('48 terrain comparisons across load orders, releases and course changes passed');
+
+// Vary visual detail without changing the physical grid or coordinates.
+for(const course of [depot,road]){
+  api.loadCourse(course);
+  for(const {x,z} of [start,{x:145,z:-620},{x:-.01,z:1024}]){
+    const i=Math.floor(x/160),j=Math.floor(z/160);
+    const id='long-haul-course:uniform-grid:0:'+i+':'+j;
+    for(const lod of [0,1,2,0]){
+      const cell={id,worldId:'long-haul-course',partitionId:'uniform-grid',
+        coordinates:[i,j],level:0,lod,priority:0,
+        bounds:{minX:i*160,minZ:j*160,maxX:(i+1)*160,maxZ:(j+1)*160}};
+      const height=api.sampleElevation(cell,{x,z});
+      assert.ok(Math.abs(height-terrainHeight(course,x,z))<1e-6);
+      api.releaseCell(id);
+    }
+  }
+}
+console.log('24 isolated Foundation LOD comparisons passed');

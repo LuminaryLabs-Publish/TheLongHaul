@@ -1,6 +1,6 @@
 {
   "schema": "long-haul.world-architecture-diagnostic/2",
-  "sourceRevision": "b3c0133cdb64e26675ceb806b24cb5f92107abc1",
+  "sourceRevision": "b55ebb94a9b2e891cb84a21843cfbc7375b83301",
   "nexusEngineRevision": "b941c9b2995e3449c6987908657753e2cf2df242",
   "threeVersion": "0.165.0",
   "historicalM01Snapshot": {
@@ -345,7 +345,7 @@
       "crossing": 1,
       "scope": "First qualifying pair at each candidate, local road segments. Areas sum triangle pairs and can overlap between records. No pixel claim."
     },
-    "sourceGeometry": "roadRibbonData emits separate triangles per road segment; this path does not union or trim junction surfaces.",
+    "sourceGeometry": "Raw ribbon baseline before optional batch trimming. Safe V3 paved batches trim loading shortcuts against same-batch highways within 1 mm. See junction-trim-regression for support checks.",
     "example": {
       "point": {
         "x": 63.58,
