@@ -129,7 +129,7 @@ async function buildingProbe() {
   }
   return { seed:SEED_TOWNS,generatorVersion:course.generatorVersion,townCount:(course.towns||[]).length,
     parcelsMeasured:measured,footprintsOverHalfMeterRelief:steep,worst,
-    sourcePlacement:'connected-town-host.js positions each building from terrainHeight at the parcel center; no footprint grading/foundation fit is applied.' };
+    sourcePlacement:'Host uses rotated 3x3 terrain samples and instanced footings. Corner relief measures raw terrain, not post-fit gaps.' };
 }
 function nexusProbe() {
   const product = createLongHaulProductKits(N);

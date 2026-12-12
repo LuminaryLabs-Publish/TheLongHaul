@@ -680,6 +680,11 @@
     "limits": "Source prototype. No terminal placement or browser approval. Sandbox Chromium launcher points to a missing executable."
   },
   {
+    "finding": "M04 first pass: 3x3 rotated footprint samples, one instanced foundation batch, shared facade placement and collision vertical extent. Cached until course or revision changes.",
+    "evidence": "node tests/connected-town-host-regression.mjs passed with 17 real models and a sloped plane, refresh, revision and cleanup.",
+    "limits": "Raw relief remains. No entrance grading or GPU proof. Review steep parcels and facade clearance."
+  },
+  {
     "continuation": "M02 in progress. Before live integration, expand isolated V3 checks to terminal pads, shoulders, sector and cell seams, LOD and streaming reloads. Confirm semantic portal corridors do not claim driving support. Keep live child domains disabled until qualified. Preserve render-only excavation, freight gameplay, truck physics, saves and engine pin.",
     "milestones": [
       "M02 canonical terrain/spatial ownership",

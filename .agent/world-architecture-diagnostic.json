@@ -1,6 +1,6 @@
 {
   "schema": "long-haul.world-architecture-diagnostic/2",
-  "sourceRevision": "6129cd6777a9c5017e57c0d4b165fac38e102740",
+  "sourceRevision": "f8bb209ef5fb033bf3a270048fd2c8b94f3d285d",
   "nexusEngineRevision": "b941c9b2995e3449c6987908657753e2cf2df242",
   "threeVersion": "0.165.0",
   "historicalM01Snapshot": {
@@ -100,7 +100,7 @@
       "cornerReliefRangeMeters": 2.817,
       "maxDeviationMeters": 1.815
     },
-    "sourcePlacement": "connected-town-host.js positions each building from terrainHeight at the parcel center; no footprint grading/foundation fit is applied."
+    "sourcePlacement": "Host uses rotated 3x3 terrain samples and instanced footings. Corner relief measures raw terrain, not post-fit gaps."
   },
   "nexusComposition": {
     "comparisons": [

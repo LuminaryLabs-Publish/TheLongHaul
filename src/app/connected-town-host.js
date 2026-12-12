@@ -11,10 +11,37 @@
   const detailGeometry=new THREE.BoxGeometry(1,1,1),detailLocal=new THREE.Matrix4();
   const HERO_BUILDINGS=new Set(['Shop_Cafe','Shop_CornerMarket','House_Victorian','House_Craftsman','Apartment_LowRise']);
   const MAX_PER_TYPE=32,MAX_VISIBLE_DISTANCE=1050;
+  const footings=new THREE.InstancedMesh(detailGeometry,
+    new THREE.MeshStandardMaterial({color:0x82786b,roughness:.96}),17*MAX_PER_TYPE);
+  footings.name='LH_TOWN_FOOTINGS';
+  footings.frustumCulled=false;
+  footings.receiveShadow=true;
+  footings.count=0;
+  root.add(footings);
+  const baseMatrix=new THREE.Matrix4(),partScale=new THREE.Vector3();
+  let fits=new WeakMap(),fitCourse,fitRevision;
+  function fit(parcel,b){
+    if(course!==fitCourse||course.endless.revision!==fitRevision){
+      fits=new WeakMap();fitCourse=course;fitRevision=course.endless.revision;
+    }
+    if(fits.has(parcel))return fits.get(parcel);
+    const c=Math.cos(parcel.heading),s=Math.sin(parcel.heading);
+    const mx=(b.minX+b.maxX)/2,mz=(b.minZ+b.maxZ)/2;
+    let low=Infinity,high=-Infinity;
+    for(const x of [b.minX,mx,b.maxX])for(const z of [b.minZ,mz,b.maxZ]){
+      const h=terrainHeight(course,parcel.x+c*x+s*z,parcel.z-s*x+c*z);
+      low=Math.min(low,h);high=Math.max(high,h);
+    }
+    const result={x:parcel.x+c*mx+s*mz,z:parcel.z-s*mx+c*mz,
+      bottom:low-.2,top:high+.12};
+    fits.set(parcel,result);
+    return result;
+  }
   const state={ready:false,loaded:0,triangles:0,visible:0,activeTowns:0,collisionCandidates:0,facadeDetails:0,outerDistricts:0,roadsideTrees:0,errors:[],source:'LowPolyNeighborhood v0.9.0-rc1'};
   const api=window.LongHaulTowns={ready:false,readyPromise:null,getState:()=>({...state,errors:[...state.errors]})};
   const dummy=new THREE.Object3D();let lastAt=-Infinity,lastRevision=-1,lastPosition=null,treeModel=null;
   function clear(){
+    footings.count=0;lastPosition=null;
     for(const model of models.values()){model.mesh.count=0;for(const part of model.details??[])part.mesh.count=0;}
     if(treeModel)treeModel.mesh.count=0;
     state.visible=0;state.activeTowns=0;state.outerDistricts=0;state.roadsideTrees=0;state.facadeDetails=0;
@@ -24,7 +51,7 @@
     if(['paused','settings','credits'].includes(currentScene()))return;
     if(!course?.endless||!(typeof worldPresentationActive==='function'?worldPresentationActive():currentScene()==='driving')){clear();return;}
     const p=(typeof worldObserver==='function'?worldObserver():readTruck()).position,revision=course.endless.revision;
-    if(revision===lastRevision&&now-lastAt<350&&lastPosition&&Math.hypot(p.x-lastPosition.x,p.z-lastPosition.z)<45)return;
+    if(course===fitCourse&&revision===lastRevision&&now-lastAt<350&&lastPosition&&Math.hypot(p.x-lastPosition.x,p.z-lastPosition.z)<45)return;
     lastAt=now;lastRevision=revision;lastPosition={x:p.x,z:p.z};
     const byType=new Map(),treeItems=[];let towns=0,outerDistricts=0;
     for(const town of course.towns??[]){
@@ -44,23 +71,30 @@
       model.mesh.count=items.length;count+=items.length;
       for(let i=0;i<items.length;i++){
         const p=items[i];
-        dummy.position.set(p.x,terrainHeight(course,p.x,p.z)-model.bounds.minY+.12,p.z);
+        const bounds=model.bounds,base=fit(p,bounds);
         dummy.rotation.set(0,p.heading,0);
-        dummy.scale.set(1,1,1);dummy.updateMatrix();model.mesh.setMatrixAt(i,dummy.matrix);
+        dummy.position.set(base.x,(base.top+base.bottom)/2,base.z);
+        dummy.scale.set(bounds.maxX-bounds.minX,base.top-base.bottom,bounds.maxZ-bounds.minZ);
+        dummy.updateMatrix();
+        footings.setMatrixAt(count-items.length+i,dummy.matrix);
+        dummy.position.set(p.x,base.top-bounds.minY,p.z);
+        dummy.scale.set(1,1,1);
+        dummy.updateMatrix();
+        model.mesh.setMatrixAt(i,dummy.matrix);
+        for(const part of model.details){
+          detailLocal.makeTranslation(...part.offset);
+          detailLocal.scale(partScale.fromArray(part.size));
+          part.mesh.setMatrixAt(i,baseMatrix.multiplyMatrices(dummy.matrix,detailLocal));
+        }
       }
       if(items.length)model.mesh.instanceMatrix.needsUpdate=true;
-      for(const part of model.details??[]){
+      for(const part of model.details){
         part.mesh.count=items.length;
-        for(let i=0;i<items.length;i++){
-          const parcel=items[i],y=terrainHeight(course,parcel.x,parcel.z)-model.bounds.minY+.12;
-          dummy.position.set(parcel.x,y,parcel.z);dummy.rotation.set(0,parcel.heading,0);
-          dummy.scale.set(1,1,1);dummy.updateMatrix();
-          detailLocal.makeTranslation(...part.offset);detailLocal.scale(new THREE.Vector3(...part.size));
-          part.mesh.setMatrixAt(i,dummy.matrix.clone().multiply(detailLocal));
-        }
         if(items.length)part.mesh.instanceMatrix.needsUpdate=true;
       }
     }
+    footings.count=count;
+    if(count)footings.instanceMatrix.needsUpdate=true;
     if(treeModel){
       const trees=treeItems.slice(0,96);treeModel.mesh.count=trees.length;
       for(let i=0;i<trees.length;i++){
@@ -85,8 +119,9 @@
         const model=models.get(parcel.assetId);if(!model)continue;
         const d=Math.hypot(parcel.x-position.x,parcel.z-position.z),r=Math.max(3,Math.min(9,model.radius));
         if(d>radius+r)continue;
+        const base=fit(parcel,model.bounds);
         found.push({id:parcel.id,kind:'town-building',x:parcel.x,z:parcel.z,
-          y:terrainHeight(course,parcel.x,parcel.z),height:model.bounds.maxY-model.bounds.minY,radius:r});
+          y:base.bottom,height:base.top-base.bottom+model.bounds.maxY-model.bounds.minY,radius:r});
         count++;
       }
     }

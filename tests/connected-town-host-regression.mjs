@@ -33,3 +33,31 @@ for(const scene of ['paused','settings','credits']){
 }
 active='results';ctx.arcadeVisualFrame(3000);assert.equal(ctx.window.LongHaulTowns.getState().visible,0,'non-world scenes retire town models');
 console.log(JSON.stringify({status:'PASS',models:live.loaded,instances:live.visible,loadedTriangles:live.triangles,interactions:'collision candidates and lifecycle',gpuVerified:false}));
+
+// Exercise rotated footprints on a plane with all real model bounds.
+active='driving';
+let calls=0;
+const plane=(x,z)=>.13*x-.08*z;
+ctx.terrainHeight=(c,x,z)=>{calls++;return plane(x,z);};
+course.endless.revision++;
+ctx.arcadeVisualFrame(4100);
+const pads=ctx.worldRoot.getObjectByName('LH_TOWN_FOOTINGS');
+assert.equal(pads.count,live.visible);
+const matrix=new THREE.Matrix4();
+for(let i=0;i<pads.count;i++){
+  pads.getMatrixAt(i,matrix);
+  for(const x of [-.5,.5])for(const z of [-.5,.5]){
+    const top=new THREE.Vector3(x,.5,z).applyMatrix4(matrix);
+    const bottom=new THREE.Vector3(x,-.5,z).applyMatrix4(matrix);
+    assert.ok(top.y>plane(top.x,top.z)&&bottom.y<plane(bottom.x,bottom.z));
+  }
+}
+const first=calls;
+ctx.arcadeVisualFrame(4700);
+assert.equal(calls-first,ctx.window.LongHaulTowns.getState().roadsideTrees);
+course.endless.revision++;
+ctx.arcadeVisualFrame(5100);
+assert.ok(calls-first>=9*pads.count);
+active='results';
+ctx.arcadeVisualFrame(5800);
+assert.equal(pads.count,0);
