@@ -42,13 +42,17 @@
        old.height===tree.height&&old.width===tree.width&&old.rotation===tree.rotation)continue;
      dirty.push(i);
    }
+   // Bark, branches and leaves share the same placement and billboard yaw.
+   for(const i of dirty){
+     const tree=list[i],s=tree.height/height;
+     dummy.position.set(tree.x,tree.y,tree.z);
+     dummy.rotation.set(0,lod===4?Math.atan2(observer.x-tree.x,observer.z-tree.z):tree.rotation,0);
+     dummy.scale.set(s*tree.width,s,s*tree.width);
+     dummy.updateMatrix();
+     for(const part of model.parts)part.forestMesh.setMatrixAt(i,dummy.matrix);
+   }
    for(const part of model.parts){
      const mesh=part.forestMesh;mesh.count=list.length;if(list.length)drawBatches++;
-     for(const i of dirty){
-       const tree=list[i],s=tree.height/height;dummy.position.set(tree.x,tree.y,tree.z);
-       dummy.rotation.set(0,lod===4?Math.atan2(observer.x-tree.x,observer.z-tree.z):tree.rotation,0);
-       dummy.scale.set(s*tree.width,s,s*tree.width);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
-     }
      if(dirty.length){
        // BufferAttribute ranges accumulate safely if an upload is deferred.
        mesh.instanceMatrix.addUpdateRange(dirty[0]*16,(dirty.at(-1)-dirty[0]+1)*16);
@@ -61,5 +65,5 @@
   Object.assign(state,{status:'active',population,visible,triangles,batches:drawBatches,levels,cells,workers:patchClient?.getState?.().workers??0});
  }
  const original=updateCloudLayers;updateCloudLayers=function forestFrame(s,t){const r=original(s,t);if(t<last||t-last>=400){last=t;try{rebuild(t)}catch(e){if(state.errors.length<8)state.errors.push(String(e));state.status='degraded';for(const m of root.children)m.count=0;}}return r};
- const clear=clearWorld;clearWorld=function forestClear(...args){previous.clear();previousBatches.clear();for(const m of root.children)m.count=0;state.population=state.visible=state.triangles=0;state.levels=[0,0,0,0,0];return clear(...args)};
+ const clear=clearWorld;clearWorld=function forestClear(...args){previous.clear();previousBatches.clear();last=-Infinity;for(const m of root.children)m.count=0;state.population=state.visible=state.triangles=0;state.levels=[0,0,0,0,0];return clear(...args)};
 })();

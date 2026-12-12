@@ -720,7 +720,12 @@
     "limits": "No claim of live host cutover or hardware performance. Other runtimes still use original proofs."
   },
   {
-    "continuation": "M02 in progress. Before live integration, expand isolated V3 checks to terminal pads, shoulders, sector and cell seams, LOD and streaming reloads. Confirm semantic portal corridors do not claim driving support. Keep live child domains disabled until qualified. Preserve render-only excavation, freight gameplay, truck physics, saves and engine pin.",
+    "finding": "Forest layers reuse one placement transform per dirty tree across mesh parts. Clear resets refresh time so immediate re-entry can populate the new scene.",
+    "evidence": "tests/forest-host-transforms.mjs checks duplicated IDs, three matching parts, unchanged frame and immediate reload.",
+    "limits": "Isolated host probe. No hardware timing."
+  },
+  {
+    "continuation": "M02 isolated terrain, course reload and LOD checks passed. Keep child domains disabled until real-host wheel, portal and shoulder parity and cost are verified. Review safe-V3 first shortcut, steep town entrances, truck shading and forest reentry in the pinned browser. Use separate terminal and procedural fixtures. Blender is operational. Chromium binary absent and Xorg could not create a display. Browser capture and YouTube edit remain open.",
     "milestones": [
       "M02 canonical terrain/spatial ownership",
       "M03 integrated roads/junctions",
@@ -729,7 +734,11 @@
       "M06 streaming and LOD",
       "M07 authoritative collision",
       "M08 retire superseded generators",
-      "M09 qualify cohesion, gameplay and performance"
+      "M09 qualify cohesion, gameplay and performance",
+      "M10 integrated art, sound, lighting and opening",
+      "M11 source-faithful sandbox gameplay capture",
+      "M12 trailer editing and review",
+      "M13 verified YouTube package"
     ],
     "guides": [
       "GUIDE-187 Borg",
@@ -738,7 +747,9 @@
       "GUIDE-090 Building Game Environments",
       "GUIDE-199 Game Production",
       "GUIDE-010 Sandbox Validation",
-      "GUIDE-095 Nexus Regression Testing"
+      "GUIDE-095 Nexus Regression Testing",
+      "GUIDE-002 through GUIDE-005 Blender production and kit operation",
+      "GUIDE-198 video production"
     ],
     "historicalEvidence": [
       "docs/recovery-pass-20261210.md",
@@ -749,7 +760,7 @@
   },
   {
     "implementation": {
-      "status": "M01 diagnostic tooling and source-backed evidence updated; game runtime behavior unchanged",
+      "status": "Historical M01 diagnostic pass. Later runtime changes are recorded separately above.",
       "changedFiles": [
         "tools/world-architecture-diagnostic.mjs",
         ".agent/world-architecture-diagnostic.json",

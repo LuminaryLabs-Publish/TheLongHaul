@@ -21,3 +21,15 @@ script="$PWD/tools/blender/truck_reference.py"
 ```
 
 The snapshot expands instance transforms with linked mesh data, converts Y up to Z up and marks all six wheel centers. Use it for fit and proportion checks. Blender diffuse materials approximate the illustrated game palette. This is an ungrounded static reference, not gameplay footage.
+
+## Terminal lighting study
+
+From the repository root, run the following after the truck reference pass.
+
+```sh
+blender -b --python-exit-code 1 -P tools/blender/terminal_study.py -- ../review/truck.blend
+```
+
+The editable terminal-study.blend and PNG are placed next to the reference.
+The truck is staged for lighting review at a measured bay. Its location is not
+a new spawn, and the Cycles lighting does not represent browser rendering.
