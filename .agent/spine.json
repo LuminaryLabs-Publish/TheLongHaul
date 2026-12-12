@@ -730,6 +730,11 @@
     "limits": "Sandbox lacks a working Chromium executable. Xorg could not create listening sockets for alternate rendering. Full art rebuild, browser qualification, live Foundation migration, cinematic and marketing exports are still open."
   },
   {
+    "finding": "Blender Kit dock updated to 40 objects with inset leveller, hinges and reflector sockets.",
+    "evidence": "Blender 4.3.2 GLB reimport and node tests/freight-terminal-host-regression.mjs passed.",
+    "limits": "Only the authored terminal uses this mesh."
+  },
+  {
     "continuation": "M02 isolated terrain, course reload and LOD checks passed. Keep child domains disabled until real-host wheel, portal and shoulder parity and cost are verified. Review safe-V3 first shortcut, steep town entrances, truck shading and forest reentry in the pinned browser. Use separate terminal and procedural fixtures. Blender is operational. Chromium binary absent and Xorg could not create a display. Browser capture and YouTube edit remain open.",
     "milestones": [
       "M02 canonical terrain/spatial ownership",

@@ -4,7 +4,8 @@ import bpy
 from mathutils import Vector
 
 out = Path(bpy.data.filepath).parent
-colors = {'Concrete':(.37,.36,.32), 'Steel':(.046,.071,.088),
+colors = {'Inset':(.095,.13,.15), 'Hinge':(.31,.34,.33), 'Reflector':(.95,.116,.018),
+          'Concrete':(.37,.36,.32), 'Steel':(.046,.071,.088),
           'Rubber':(.014,.017,.019), 'Fastener':(.42,.47,.51), 'Paint':(.94,.49,.026)}
 for name, rgb in colors.items():
     mat = bpy.data.materials.new('Dock.'+name)
@@ -14,7 +15,7 @@ for name, rgb in colors.items():
     shader.inputs['Metallic'].default_value = .78 if name in ('Steel','Fastener') else 0
     shader.inputs['Roughness'].default_value = .43 if name in ('Steel','Fastener') else .79
 objects = list(bpy.context.scene.objects)
-assert len(objects)==29
+assert len(objects)==40
 assert abs(bpy.data.objects['Concrete'].location.z-.55)<.001
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
@@ -25,7 +26,7 @@ for ob in objects:
     ob.data.materials.append(bpy.data.materials['Dock.'+kind])
     bevel = ob.modifiers.new('Edge radius','BEVEL')
     bevel.width = {'Concrete':.022,'Rubber':.009,'Paint':.001}.get(kind,.004)
-    bevel.segments = 2
+    bevel.segments = 2 if kind in ('Rubber','Concrete') else 1
     bevel.harden_normals = True
 scene=bpy.context.scene
 scene.render.engine='CYCLES'
@@ -55,7 +56,7 @@ bpy.ops.export_scene.gltf(filepath=str(out/'dock.glb'),export_apply=True,export_
 bpy.ops.render.render(write_still=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=str(out/'dock.glb'))
-assert len(bpy.context.scene.objects)==29
+assert len(bpy.context.scene.objects)==40
 for ob in bpy.context.scene.objects:
     assert ob.type=='MESH' and len(ob.data.materials)==1
 assert abs(bpy.data.objects['Concrete'].dimensions.x-5)<.001
