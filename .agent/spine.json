@@ -780,6 +780,11 @@
     "repeat": "CHROMIUM=/path/to/chromium python tools/capture-parity.py ../frames then python tools/compare-parity.py local.png hosted.png delta.png. Render CPU timing excludes GPU completion."
   },
   {
+    "finding": "P2 verified on Pages build 719 at 4b6aae4. Use parity.html?fork&v=2 and parity.html?yard&v=2. Confirm TLH P2 before comparing. Both 960x540 frames match the sandbox within tolerance. Normal menu enabled Endless Drive.",
+    "evidence": "Both cameras, cloud keys, sun anchors and 81-cell windows agree. Forest instances 4806 fork and 0 legacy yard. RGB MAE 3.125 and 2.915 of 255, worst tile 8.255 and 8.128, pixels over 32 in any channel 0.589% and 1.053%. Gates 4, 12 and 3%. Chrome JPEG vs Chromium SwiftShader PNG. Render submission CPU medians (10 frames) Chrome 2.50/2.80 ms, sandbox 7.90/7.20 ms. 17 checks rerun after cache versioning.",
+    "boundary": "Stationary clear-weather WebGL views only. Excludes DOM HUD, mobile, XR, moving gameplay, GPU and sustained frame times. The yard seam occurs in both environments."
+  },
+  {
     "continuation": "Run npm run audit:legacy and read .agent/production-plan.md M30–M44. Classify the remaining wrappers by caller, confirm moving wheel and streaming behavior and profile frame costs on hardware. M32 requires a compatible webModuleLinker and Build provider. Preserve checkpoint, truck and tree fallbacks. XR and marketing remain open.",
     "milestones": [
       "M02 canonical terrain/spatial ownership",
