@@ -15,6 +15,28 @@
     uLHLevels:{value:new THREE.Vector4(...style.levels)},uLHThresholds:{value:new THREE.Vector3(...style.thresholds)},
     uLHSoftness:{value:style.softness},uLHShadow:{value:new THREE.Vector3(...style.shadowTint)},
     uLHMid:{value:new THREE.Vector3(...style.midTint)},uLHHighlight:{value:new THREE.Vector3(...style.highlightTint)}};
+  // Continuous world coordinates keep the grain fixed as tiles are rebuilt.
+  const groundNoise=`
+    float lhHash(vec2 cell){
+      vec3 p=fract(cell.xyx*vec3(.1031,.1030,.0973));
+      p+=dot(p,p.yzx+33.33);
+      return fract((p.x+p.y)*p.z);
+    }
+    float lhNoise(vec2 point){
+      vec2 i=floor(point),f=fract(point);
+      f=f*f*(3.0-2.0*f);
+      return mix(mix(lhHash(i),lhHash(i+vec2(1,0)),f.x),
+                 mix(lhHash(i+vec2(0,1)),lhHash(i+vec2(1,1)),f.x),f.y)-.5;
+    }`;
+  const groundFinish={
+    terrain:`
+      float meadow=lhNoise(lhXZ*.039+lhNoise(lhXZ*.12)*.38);
+      float tuft=lhNoise(lhXZ*.61)*(1.0-smoothstep(.4,2.5,lhPixel));
+      lhBody*=vec3(.91,1.02,.84)+vec3(.57,.33,.12)*meadow+.21*tuft;`,
+    road:`
+      float aggregate=lhNoise(lhXZ*6.0)*(1.0-smoothstep(.04,.2,lhPixel));
+      lhBody*=1.0+.14*lhNoise(lhXZ*.27)+.24*aggregate;`
+  };
   function role(m){return m.userData?.lhCelKind||(m.alphaTest>0?'foliage':m.metalness>.4?'metal':'structure');}
   function eligible(m,obj){
     const policy=style.roles[role(m)]??style.roles.structure;
@@ -32,6 +54,7 @@
     }
     state.visible[kind]=(state.visible[kind]??0)+1;
     if(patched.has(m))return;
+    const finish=groundFinish[kind];
     const previous=m.onBeforeCompile;
     m.onBeforeCompile=function sharedToonLighting(shader,context){
       previous?.call(this,shader,context);
@@ -54,7 +77,7 @@
         lhCastVisibility=min(lhCastVisibility,lhVisible);`;
       shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_begin>',
         'float lhCastVisibility=1.0;\n'+lightChunk.replace(sourceShadow,trackedShadow));
-      shader.fragmentShader=`uniform vec3 uLHFourBandSun,uLHThresholds,uLHShadow,uLHMid,uLHHighlight;
+      shader.fragmentShader=`${finish?groundNoise:""}\nuniform vec3 uLHFourBandSun,uLHThresholds,uLHShadow,uLHMid,uLHHighlight;
         uniform vec4 uLHLevels;
         uniform float uLHBandBias,uLHSoftness,uLHSpecular,uLHRim,uLHShadeFloor,uLHCastShade,uLHWeather;\n`+
         shader.fragmentShader.replace('#include <opaque_fragment>',`
@@ -96,11 +119,15 @@
         lhRim*=uLHRim*lhShadowFactor*smoothstep(.0,.7,dot(normal,uLHFourBandSun));
         // Reflected diffuse and specular terms already include Three shadows.
         vec3 lhBody=mix(lhToon*lhTint*lhShadowFactor,lhDiffuse,.18);
+        ${finish?`
+          vec2 lhXZ=(cameraPosition-vViewPosition*mat3(viewMatrix)).xz;
+          float lhPixel=length(fwidth(lhXZ));
+          ${finish}`:""}
         outgoingLight=max(lhBody+lhSpecular+lhPigment*lhRim,vec3(0.0))+totalEmissiveRadiance;
         #include <opaque_fragment>`);
     };
     const priorKey=m.customProgramCacheKey?.bind(m);
-    m.customProgramCacheKey=()=>`${priorKey?priorKey():''}|lit2|${style.id}|${kind}`;
+    m.customProgramCacheKey=()=>`${priorKey?priorKey():''}|lit3|${style.id}|${kind}`;
     m.needsUpdate=true;patched.add(m);state.materials++;
   }
   const previousRender=renderer.render.bind(renderer);

@@ -740,6 +740,11 @@
     "limits": "Two metre local vertical window for loading junctions only. No physical migration or global overlap clearance claimed."
   },
   {
+    "finding": "Freight rail sized independently of speedometer. Ground shader uses stable world-space variation. Clean recording view via ?capture=clean.",
+    "evidence": "WebGL 2 Three r165 Chromium 141 high quality 960x540 clean F02. Zero console or cel errors. HUD pass removed measured overflow at 960 and 1280.",
+    "limits": "Software rendering gives no hardware performance qualification. Earned skill points, narrow phones and moving routes remain unverified."
+  },
+  {
     "continuation": "M02 isolated terrain, course reload and LOD checks passed. Keep child domains disabled until real-host wheel, portal and shoulder parity and cost are verified. Review safe-V3 first shortcut, steep town entrances, truck shading and forest reentry in the pinned browser. Use separate terminal and procedural fixtures. Blender is operational. Chromium binary absent and Xorg could not create a display. Browser capture and YouTube edit remain open.",
     "milestones": [
       "M02 canonical terrain/spatial ownership",

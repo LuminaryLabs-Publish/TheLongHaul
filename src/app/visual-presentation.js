@@ -6,6 +6,10 @@
     landscapeTint, freightHudModel } = LongHaulArt;
   const stage = document.querySelector('#game-stage');
   document.body.classList.add('visual-refresh');
+  // Opt-in recording view. Leave simulation, pause and menu navigation intact.
+  if(new URLSearchParams(window.location.search).get('capture')==='clean'){
+    document.body.classList.add('capture-clean');
+  }
   const make = (tag, id, label) => { const node = document.createElement(tag); node.id = id; if (label) node.setAttribute('aria-label', label); return node; };
 
   // Four stable groups; original controls and event listeners are retained.
@@ -185,7 +189,7 @@
   };
   // Text-heavy information gets a shallow glass material instead of an opaque slab.
   material(freightHud, {
-    background: 'rgba(8,20,34,0.26)', 'backdrop-filter': 'blur(2px)',
+    background: 'rgba(8,20,34,0.76)', 'backdrop-filter': 'blur(2px)',
     '-webkit-backdrop-filter': 'blur(2px)',
     border: '0', 'border-left': '3px solid rgba(80,237,240,0.85)',
     'clip-path': 'none', 'box-shadow': 'none'
@@ -259,10 +263,11 @@
     const side = sideWidth + 'px';
     const bottom = Math.max(safeBottom, Math.floor(height*.045))+'px';
     // Top rails: concise objective on left, score on right.
+    const objectiveWidth = mobile ? 'calc(100% - 20px)' : Math.min(370,Math.floor(width*.48))+'px';
     dock(objective, {
       position:'absolute',top:mobile?'58px':'22px',bottom:'auto',
-      left:edge+'px',right:'auto',width:mobile?'calc(100% - 20px)':side,
-      'max-width':mobile?'none':side,'box-sizing':'border-box'
+      left:edge+'px',right:'auto',width:objectiveWidth,
+      'max-width':objectiveWidth,'box-sizing':'border-box'
     });
     dock(riskHud, {
       position:'absolute',top:mobile?'8px':'22px',bottom:'auto',
@@ -294,12 +299,12 @@
       'box-sizing':'border-box',display:'flex','flex-direction':'row',
       'align-items':'center','justify-content':'space-between',
       gap:'6px','white-space':'nowrap',overflow:'hidden',
-      background:'rgba(10,22,34,0.18)',border:'0','border-radius':'5px',
+      background:'rgba(10,22,34,0.68)',border:'0','border-radius':'5px',
       'clip-path':'none','pointer-events':'auto','z-index':'12',
       'font-variant-numeric':'tabular-nums'
     });
     for(const [node,basis] of [
-      [$('#skill-level'),'52px'],[$('#skill-xp'),'86px'],[$('#skill-points'),'50px']
+      [$('#skill-level'),'52px'],[$('#skill-xp'),'86px'],[$('#skill-points'),'70px']
     ]) dock(node,{
       display:'block',position:'static',flex:'0 1 '+basis,
       'min-width':'0',overflow:'hidden','text-overflow':'ellipsis',

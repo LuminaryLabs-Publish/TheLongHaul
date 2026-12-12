@@ -694,3 +694,23 @@ body.native-settings-ui-ready:has(#settings-screen.active) #game-canvas,body.nat
 body:not(.preview-world-visible) #title-screen.menu-screen:before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,#263c42,#172630 60%,#22313b);clip-path:none;pointer-events:none}
 body.world-visible #generating-screen{background:transparent}
 body:has(#async-loading-scene[aria-busy="true"]) #generating-screen .loading-card{visibility:hidden;pointer-events:none}
+
+/* The objective sits beside the score. Reserve the remaining space for live text. */
+body.alternative-b-hud.driving #freight-hud {padding:10px 12px 10px 88px;min-height:108px}
+body.alternative-b-hud.driving #freight-hud::before {width:64px;height:62px;left:10px;background-size:190px auto}
+body.alternative-b-hud.driving #freight-state {font-size:13px;white-space:normal}
+body.alternative-b-hud.driving #freight-cargo {font-size:20px;white-space:normal}
+body.alternative-b-hud.driving #freight-next {font-size:14px;white-space:normal}
+body.alternative-b-hud.driving #freight-mass {white-space:normal}
+@container(max-width:760px){
+ body.alternative-b-hud.driving #freight-hud {padding:7px 10px;min-height:0}
+ body.alternative-b-hud.driving #freight-hud::before {display:none}
+ body.alternative-b-hud.driving #freight-cargo {font-size:16px}
+}
+
+body.capture-clean.driving:not(.cinematic):not(.skill-menu-open)
+:is(#hud,#drive-box,#risk-hud,#journey-objective,#skill-hud,#skill-open,
+    #alternative-b-route,#driving-onboarding,#toast,#arcade-hud) {
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
