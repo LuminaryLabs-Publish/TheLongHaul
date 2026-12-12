@@ -73,3 +73,18 @@ for(let x=45;x<108;x+=.25)for(let z=-320;z>=-361;z-=.25){
 }
 assert.ok(checks>10000&&maxError<.0011);
 console.log({checks,maxError});
+
+// A shortcut may stream separately. Hide only the part over the highway.
+import {projectFreightShoulders} from '../src/game/road-surface.mjs';
+const section=(x,z,y=0)=>({x,y,z,width:10,nx:1,nz:0,bank:0,progress:z});
+const mainRoad={type:'endless-highway',samples:[section(0,0),section(0,10)]};
+const shortcut={type:'loading-shortcut',a:section(7,0,.5),b:section(7,10,.5)};
+const raw=roadRibbonData([shortcut],1.36,.055);
+const originalData=structuredClone(raw);
+const clipped=projectFreightShoulders({edges:[mainRoad,{type:shortcut.type,samples:[shortcut.a,shortcut.b]}]},[shortcut],raw);
+assert.deepEqual(raw,originalData);
+assert.ok(clipped.indices.length>0);
+assert.ok(clipped.indices.every(i=>clipped.positions[i*3]>=5-1e-8));
+assert.ok(clipped.uvs.every(Number.isFinite));
+for(const sample of mainRoad.samples)sample.structure='bridge';
+assert.deepEqual(projectFreightShoulders({edges:[mainRoad]},[shortcut],raw),raw);

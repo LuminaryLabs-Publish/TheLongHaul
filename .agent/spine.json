@@ -735,6 +735,11 @@
     "limits": "Only the authored terminal uses this mesh."
   },
   {
+    "finding": "Chromium 141 SwiftShader renders real V3 freight runs. First shortcut has tan shoulder intrusion. Trim opposite ground deck from visual shoulder after contact indexing.",
+    "evidence": "Seed haul-procedural-safe-1-3b5b5 at 310 m. Junction regression includes independent owning cells, input immutability and bridge retention.",
+    "limits": "Two metre local vertical window for loading junctions only. No physical migration or global overlap clearance claimed."
+  },
+  {
     "continuation": "M02 isolated terrain, course reload and LOD checks passed. Keep child domains disabled until real-host wheel, portal and shoulder parity and cost are verified. Review safe-V3 first shortcut, steep town entrances, truck shading and forest reentry in the pinned browser. Use separate terminal and procedural fixtures. Blender is operational. Chromium binary absent and Xorg could not create a display. Browser capture and YouTube edit remain open.",
     "milestones": [
       "M02 canonical terrain/spatial ownership",

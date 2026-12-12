@@ -49,3 +49,15 @@ export function roadTerrainHeight(natural, road, x, z, bedOnly = false, meshMarg
   const bed = bedOnly ? (bridge ? valley : height - .45) : height;
   return natural + (bed - natural) * blend;
 }
+
+import {roadSegmentsNear} from './road-spatial-index.mjs';
+import {shoulderProjection} from './junction-trim.mjs';
+export function projectFreightShoulders(course,roads,data){
+  if(!roads.length)return data;
+  const ends=roads.flatMap(s=>[s.a,s.b]);
+  const xs=ends.map(p=>p.x),zs=ends.map(p=>p.z);
+  const nearby=roadSegmentsNear(course,{minX:Math.min(...xs)-32,maxX:Math.max(...xs)+32,
+    minZ:Math.min(...zs)-32,maxZ:Math.max(...zs)+32});
+  if(!nearby.some(s=>s.edge.type==='loading-shortcut'))return data;
+  return shoulderProjection(data,roads,nearby);
+}

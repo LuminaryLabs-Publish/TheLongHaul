@@ -38,6 +38,7 @@
     return value;
   };
 
+  const pendingShoulders = new WeakMap();
   const previousRibbon = ribbonGeometry;
   ribbonGeometry = function(roads, widthScale, yOffset) {
     if (!roads.length || !roads[0].modular) return previousRibbon(roads, widthScale, yOffset);
@@ -46,6 +47,10 @@
     // The at-grade highway merge and existing collision surface remain intact.
     const data = clearOverheadRoadTriangles(raw,terminalExitSegments(course));
     const geometry = new THREE.BufferGeometry();
+    if(widthScale>1 && isV3() && safeProcedural()){
+      const visible=projectFreightShoulders(course,roads,data);
+      if(visible!==data)pendingShoulders.set(geometry,visible);
+    }
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(data.positions, 3));
     geometry.setAttribute('uv', new THREE.Float32BufferAttribute(data.uvs, 2));
     geometry.setIndex(data.indices); geometry.computeVertexNormals(); geometry.computeBoundingSphere();
@@ -146,6 +151,18 @@
   realizeCell = function(patch, options = {}) {
     priorRealize(patch, options);
     const entry = cellHosts.get(patch.cellId); if (!entry || !isModular()) return;
+    // Contact indexing has completed on the original ribbons.
+    for(const geometry of entry.owned.geometries){
+      const visible=pendingShoulders.get(geometry);
+      if(!visible)continue;
+      pendingShoulders.delete(geometry);
+      geometry.setAttribute('position',new THREE.Float32BufferAttribute(visible.positions,3));
+      geometry.setAttribute('uv',new THREE.Float32BufferAttribute(visible.uvs,2));
+      geometry.setIndex(visible.indices);
+      geometry.deleteAttribute('normal');
+      geometry.computeVertexNormals();
+      geometry.computeBoundingSphere();
+    }
     for (const [material, data] of entry.group.userData.roadPaint ?? []) {
       const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.Float32BufferAttribute(data.positions, 3));
       geometry.setIndex(data.indices); geometry.computeVertexNormals(); geometry.computeBoundingSphere();
