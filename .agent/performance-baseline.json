@@ -1,0 +1,103 @@
+{
+  "fixture": "F02",
+  "renderer": "Chromium 141 SwiftShader WebGL2, Three r165, quality high",
+  "limits": "Short startup and teleport samples. Software rasterization and scheduling dominate. Do not infer hardware FPS, production performance or speedup. Renderer final pass counts excluded.",
+  "runs": [
+    {
+      "view": "before",
+      "width": 960,
+      "intervalMs": {
+        "samples": 22,
+        "mean": 1656.0000000000002,
+        "p50": 1083.300000000003,
+        "p95": 2299.9000000000087,
+        "p99": 12549.5,
+        "max": 12549.5
+      },
+      "cells": 30,
+      "textures": 26,
+      "geometries": 232,
+      "forestTriangles": 147600
+    },
+    {
+      "view": "before",
+      "width": 1280,
+      "intervalMs": {
+        "samples": 31,
+        "mean": 1593.4870967741936,
+        "p50": 1083.300000000003,
+        "p95": 3166.5,
+        "p99": 12549.5,
+        "max": 12549.5
+      },
+      "cells": 39,
+      "textures": 26,
+      "geometries": 243,
+      "forestTriangles": 155108
+    },
+    {
+      "view": "normal",
+      "width": 960,
+      "intervalMs": {
+        "samples": 23,
+        "mean": 957.9304347826086,
+        "p50": 733.3000000000029,
+        "p95": 2283.2000000000044,
+        "p99": 5833.000000000004,
+        "max": 5833.000000000004
+      },
+      "cells": 34,
+      "textures": 26,
+      "geometries": 232,
+      "forestTriangles": 144630
+    },
+    {
+      "view": "normal",
+      "width": 1280,
+      "intervalMs": {
+        "samples": 32,
+        "mean": 1097.3500000000001,
+        "p50": 783.2999999999956,
+        "p95": 3616.4000000000015,
+        "p99": 5833.000000000004,
+        "max": 5833.000000000004
+      },
+      "cells": 42,
+      "textures": 26,
+      "geometries": 244,
+      "forestTriangles": 147430
+    },
+    {
+      "view": "settled",
+      "width": 960,
+      "intervalMs": {
+        "samples": 25,
+        "mean": 1180.62,
+        "p50": 833.3000000000029,
+        "p95": 2549.899999999994,
+        "p99": 9299.599999999999,
+        "max": 9299.599999999999
+      },
+      "cells": 33,
+      "textures": 26,
+      "geometries": 241,
+      "forestTriangles": 148514
+    },
+    {
+      "view": "settled",
+      "width": 1280,
+      "intervalMs": {
+        "samples": 47,
+        "mean": 1105.9851063829785,
+        "p50": 833.3000000000029,
+        "p95": 3766.5,
+        "p99": 9299.599999999999,
+        "max": 9299.599999999999
+      },
+      "cells": 55,
+      "textures": 26,
+      "geometries": 252,
+      "forestTriangles": 162204
+    }
+  ]
+}

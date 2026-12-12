@@ -755,7 +755,12 @@
     "limits": "Contact selection changed. Physics solver, cargo and engine pin retained. Test ramps, high-speed travel and nonplanar joins separately."
   },
   {
-    "continuation": "Read .agent/production-plan.md and .agent/visual-findings.json. Chromium 141 SwiftShader now renders F02. Recheck wheel heights and streaming before expanding the fixture set. Keep child domains disabled until live parity and cost are verified. No hardware performance or trailer acceptance yet.",
+    "finding": "F02 visual and regression checkpoint at b9dd8b8. All 218 checks passed in one run using the package test list, --test-concurrency=2 and --max-old-space-size=2048.",
+    "evidence": "See .agent/visual-review.json and .agent/performance-baseline.json. Chromium 141 WebGL 2 Three r165 high-quality captures at 960x540 and 1280x720. No reported shader errors or measured freight and XP text overflow.",
+    "limits": "Four-worker reruns failed at endless-highway and a 768 MB cap exhausted heap. Software frame timings cannot qualify target hardware. F02 only. Remaining production milestones and marketing video are open."
+  },
+  {
+    "continuation": "Read .agent/production-plan.md, .agent/visual-review.json and .agent/visual-findings.json. F02 stationary review complete. Verify moving tire support, steep ramps and high-speed streaming next. Expand to the remaining fixtures. Keep Nexus child domains disabled until live parity and cost are verified. Performance and marketing acceptance remain open.",
     "milestones": [
       "M02 canonical terrain/spatial ownership",
       "M03 integrated roads/junctions",

@@ -1,0 +1,159 @@
+{
+  "fixture": "F02",
+  "seed": "haul-procedural-safe-1-3b5b5",
+  "method": "Seeded game, intro skipped, progress 310 teleport. Simulation continues. Nearby camera poses, not exact frame alignment. Measurements follow screenshot.",
+  "result": "Tan wedge cleared and freight and XP text readable in checked views. Clean mode hides driving overlays. Wheel support, paint at distance and streaming transitions require further work.",
+  "captures": [
+    {
+      "view": "before",
+      "width": 960,
+      "gameRevision": "9360ea6",
+      "camera": {
+        "x": 53.714169004169904,
+        "y": 111.24878065772927,
+        "z": -289.40107927024246
+      },
+      "truck": {
+        "x": 61.099097364850024,
+        "y": 101.41748183948027,
+        "z": -310.5500360718665
+      },
+      "sha256": "a3e76aa17a949522b58b4ff430f0bca36c7a5122a4357a238e5f84b4af476e5b",
+      "overflow": [
+        "freight-state",
+        "freight-cargo",
+        "freight-next",
+        "freight-mass",
+        "skill-points"
+      ],
+      "hud": "visible"
+    },
+    {
+      "view": "before",
+      "width": 1280,
+      "gameRevision": "9360ea6",
+      "camera": {
+        "x": 53.81416683944156,
+        "y": 111.27674453286488,
+        "z": -289.78389013701485
+      },
+      "truck": {
+        "x": 61.249597203377746,
+        "y": 101.41748183948027,
+        "z": -311.12617828013936
+      },
+      "sha256": "08eb40825ea7221f262bba36b23557c9362f52c9b682bb7b6eda060f18fe0a8a",
+      "overflow": [
+        "freight-state",
+        "freight-cargo",
+        "freight-mass",
+        "skill-points"
+      ],
+      "hud": "visible"
+    },
+    {
+      "view": "normal",
+      "width": 960,
+      "gameRevision": "71041a1",
+      "camera": {
+        "x": 53.7284376152239,
+        "y": 111.25392201856899,
+        "z": -289.4557022463338
+      },
+      "truck": {
+        "x": 61.124186842158245,
+        "y": 101.41748183948027,
+        "z": -310.64608339658275
+      },
+      "sha256": "f28e3adbf99ea66d1d1b9edf87ae4da21de4b402b933a499e43354083250fa3c",
+      "overflow": [],
+      "hud": "visible",
+      "wheelGapMeters": {
+        "LH_wheel_L_2.55_tire": -0.2364763502041285,
+        "LH_wheel_L_-0.95_tire": 0.057560492868361735,
+        "LH_wheel_L_-3.15_tire": 0.2423836513710711,
+        "LH_wheel_R_2.55_tire": -0.23700213745790677,
+        "LH_wheel_R_-0.95_tire": 0.05703470561458346,
+        "LH_wheel_R_-3.15_tire": 0.24185786411729282
+      }
+    },
+    {
+      "view": "normal",
+      "width": 1280,
+      "gameRevision": "71041a1",
+      "camera": {
+        "x": 53.83962907438419,
+        "y": 111.2813744281033,
+        "z": -289.88136444935276
+      },
+      "truck": {
+        "x": 61.274707522339156,
+        "y": 101.41748183948027,
+        "z": -311.222305390696
+      },
+      "sha256": "e80cbead69f01999653543ea615654d83db757ecf6414c57982bb318caad7cd7",
+      "overflow": [],
+      "hud": "visible",
+      "wheelGapMeters": {
+        "LH_wheel_L_2.55_tire": -0.23053991050241507,
+        "LH_wheel_L_-0.95_tire": 0.0634992583518681,
+        "LH_wheel_L_-3.15_tire": 0.24832387877457052,
+        "LH_wheel_R_2.55_tire": -0.23106569775619334,
+        "LH_wheel_R_-0.95_tire": 0.06297347109808982,
+        "LH_wheel_R_-3.15_tire": 0.24779809152079224
+      }
+    },
+    {
+      "view": "settled",
+      "width": 960,
+      "gameRevision": "b9dd8b8",
+      "camera": {
+        "x": 53.669256668417,
+        "y": 110.99368240970907,
+        "z": -289.2291462465762
+      },
+      "truck": {
+        "x": 60.98591556831261,
+        "y": 101.18291316105879,
+        "z": -310.1167544761436
+      },
+      "sha256": "50ac2091cc39f165807e84bbf36ebc87ebb4a5bba43abc1a47fdccec3b8f8803",
+      "overflow": [],
+      "hud": "visible",
+      "wheelGapMeters": {
+        "LH_wheel_L_2.55_tire": 0.018807888378916005,
+        "LH_wheel_L_-0.95_tire": 0.009551864934223886,
+        "LH_wheel_L_-3.15_tire": 0.003932424358694675,
+        "LH_wheel_R_2.55_tire": 0.018808582138419183,
+        "LH_wheel_R_-0.95_tire": 0.009897743405929305,
+        "LH_wheel_R_-3.15_tire": 0.004278302830400094
+      }
+    },
+    {
+      "view": "settled",
+      "width": 1280,
+      "gameRevision": "b9dd8b8",
+      "camera": {
+        "x": 53.714065749973535,
+        "y": 110.98257361272914,
+        "z": -289.40068399340186
+      },
+      "truck": {
+        "x": 61.04444353903098,
+        "y": 101.161501487979,
+        "z": -310.34081075836497
+      },
+      "sha256": "5f89ebf76ee56d5b6304198025fbfa9b5a38bc1842baf8a578a10f62152b6940",
+      "overflow": [],
+      "hud": "visible",
+      "wheelGapMeters": {
+        "LH_wheel_L_2.55_tire": 0.028795372597727464,
+        "LH_wheel_L_-0.95_tire": 0.013420707570915624,
+        "LH_wheel_L_-3.15_tire": 0.0039625162489898,
+        "LH_wheel_R_2.55_tire": 0.028796070441032384,
+        "LH_wheel_R_-0.95_tire": 0.013766590126394362,
+        "LH_wheel_R_-3.15_tire": 0.0043083988044543275
+      }
+    }
+  ]
+}
