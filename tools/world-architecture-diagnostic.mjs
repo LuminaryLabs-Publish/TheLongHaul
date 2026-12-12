@@ -99,7 +99,7 @@ function roadProbe() {
     triangleAudit:{candidates,near:candidates.filter(c=>c.within1mmPairAreaM2>0).length,
       crossing:candidates.filter(c=>c.crossingTrianglePairs>0).length,
       scope:'First qualifying pair at each candidate, local road segments. Areas sum triangle pairs and can overlap between records. No pixel claim.'},
-    sourceGeometry: 'roadRibbonData emits separate triangles per road segment; this path does not union or trim junction surfaces.', example };
+    sourceGeometry: 'Raw ribbon baseline before optional batch trimming. Safe V3 paved batches trim loading shortcuts against same-batch highways within 1 mm. See junction-trim-regression for support checks.', example };
 }
 async function buildingProbe() {
   const course = createPlayableRoadV3Course(SEED_TOWNS, { progress: PROGRESS });

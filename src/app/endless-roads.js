@@ -41,7 +41,7 @@
   const previousRibbon = ribbonGeometry;
   ribbonGeometry = function(roads, widthScale, yOffset) {
     if (!roads.length || !roads[0].modular) return previousRibbon(roads, widthScale, yOffset);
-    const raw = roadRibbonData(roads, widthScale, yOffset);
+    const raw = roadRibbonData(roads, widthScale, yOffset, isV3()&&safeProcedural());
     // Reject only genuinely elevated road triangles intruding over the terminal exit.
     // The at-grade highway merge and existing collision surface remain intact.
     const data = clearOverheadRoadTriangles(raw,terminalExitSegments(course));

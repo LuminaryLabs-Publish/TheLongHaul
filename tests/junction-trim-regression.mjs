@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import {createPlayableRoadV3Course} from '../src/game/road-v3-playable-course.mjs';
+import {roadRibbonData} from '../src/game/road-surface.mjs';
+import {trimSharedGround} from '../src/game/junction-trim.mjs';
+import {overlap} from '../tools/junction-audit.mjs';
+const course=createPlayableRoadV3Course('haul-procedural-safe-1-3b5b5',{progress:1700});
+function surface(id){
+  const samples=course.edges.find(e=>e.id===id).samples;
+  const roads=samples.slice(1,6).map((b,i)=>({a:samples[i],b}));
+  const {positions,uvs,indices}=roadRibbonData(roads);
+  const vertices=indices.map(i=>({x:positions[3*i],y:positions[3*i+1],z:positions[3*i+2],u:uvs[2*i],v:uvs[2*i+1]}));
+  return Array.from({length:indices.length/3},(_,i)=>vertices.slice(3*i,3*i+3));
+}
+const owners=surface('endless:highway:1'),branch=surface('endless:station:0:shortcut');
+const total=faces=>faces.reduce((sum,a)=>sum+owners.reduce((n,b)=>n+(overlap(a,b)?.near??0),0),0);
+const project=(face,p)=>{
+  const [a,b,c]=face;
+  const side=(a,b,c)=>(b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x);
+  const det=side(a,b,c);
+  if(Math.abs(det)<1e-10)return;
+  const u=side(b,c,p)/det,v=side(c,a,p)/det,w=1-u-v;
+  if(Math.min(u,v,w)<-1e-7)return;
+  return a.y*u+b.y*v+c.y*w;
+};
+const original=total(branch);
+const trimmed=owners.reduce((faces,b)=>faces.flatMap(a=>trimSharedGround(a,b)),branch);
+assert.ok(original>0);
+assert.ok(total(trimmed)<.0001);
+assert.ok(trimmed.flat().every(p=>Object.values(p).every(Number.isFinite)));
+let probes=0;
+for(const face of branch){
+  for(let i=0;i<=32;i++)for(let j=0;j<=32-i;j++){
+    const mix=key=>(face[0][key]*i+face[1][key]*j+face[2][key]*(32-i-j))/32;
+    const point={x:mix('x'),z:mix('z')};
+    assert.ok([...owners,...trimmed].some(t=>Math.abs(project(t,point)-mix('y'))<=.001001));
+    probes++;
+  }
+}
+const bridge=owners[0].map(p=>({...p,y:p.y+5}));
+assert.deepEqual(trimSharedGround(bridge,owners[0]),[bridge]);
+console.log({original,remaining:total(trimmed),probes,triangles:trimmed.length});
+const segments=course.edges.slice(0,1).concat(course.edges.find(e=>e.type==='loading-shortcut'))
+  .flatMap(e=>e.samples.slice(1,6).map((b,i)=>({a:e.samples[i],b,type:e.type})));
+const mesh=roadRibbonData(segments,1,0,true);
+assert.equal(mesh.indices.length,(owners.length+trimmed.length)*3);
+assert.ok(mesh.positions.every(Number.isFinite)&&mesh.uvs.every(Number.isFinite));
+assert.deepEqual(roadRibbonData(segments,1.36,.055,true),roadRibbonData(segments,1.36,.055));
+assert.deepEqual(roadRibbonData(segments.slice(5),1,0,true),roadRibbonData(segments.slice(5)));
+
+import * as THREE from '../vendor/three.module.js';
+import {createCourseCellDescriptor} from '../src/game/cell-descriptor.mjs';
+import {indexDriveSurface,sampleDriveSurface} from '../src/game/truck-presentation.mjs';
+function index(data){
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(data.positions,3));
+  geometry.setIndex(data.indices);
+  return indexDriveSurface(geometry);
+}
+const patch=createCourseCellDescriptor(course,{id:'0:-3',coordinates:[0,-3],
+  bounds:{minX:0,maxX:160,minZ:-480,maxZ:-320}},{terrainSegments:16});
+const paved=patch.roads.filter(s=>s.surface==='paved');
+const old=index(roadRibbonData(paved,1,.12));
+const updated=index(roadRibbonData(paved,1,.12,true));
+assert.notEqual(old.length,updated.length);
+let checks=0,maxError=0;
+for(let x=45;x<108;x+=.25)for(let z=-320;z>=-361;z-=.25){
+  const y=sampleDriveSurface(old,x,z,-Infinity);
+  if(!Number.isFinite(y))continue;
+  const after=sampleDriveSurface(updated,x,z,-Infinity);
+  assert.ok(Number.isFinite(after));
+  maxError=Math.max(maxError,Math.abs(y-after));
+  checks++;
+}
+assert.ok(checks>10000&&maxError<.0011);
+console.log({checks,maxError});

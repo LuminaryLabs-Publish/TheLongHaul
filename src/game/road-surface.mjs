@@ -1,3 +1,4 @@
+import {trimLoadingJunctions} from './junction-trim.mjs';
 // Shared sampled-road geometry. Rendering and physical height queries use
 // the same cross-sections; no independent worker or collision spline is used.
 const mix = (a, b, t) => a + (b - a) * t;
@@ -7,7 +8,7 @@ export function roadCrossSection(edge, segmentIndex = 0, t = 0) {
   return { width: mix(a.width, b.width, t), laneFactor: mix(a.laneFactor, b.laneFactor, t),
     y: mix(a.y, b.y, t), bank: mix(a.bank, b.bank, t), nx: mix(a.nx, b.nx, t), nz: mix(a.nz, b.nz, t) };
 }
-export function roadRibbonData(roads, widthScale = 1, yOffset = 0) {
+export function roadRibbonData(roads, widthScale = 1, yOffset = 0, trimJunctions = false) {
   const positions = [], uvs = [], indices = [];
   for (const road of roads) {
     const start = positions.length / 3;
@@ -21,7 +22,8 @@ export function roadRibbonData(roads, widthScale = 1, yOffset = 0) {
     }
     indices.push(start, start + 2, start + 1, start + 1, start + 2, start + 3);
   }
-  return { positions, uvs, indices };
+  const raw={positions,uvs,indices};
+  return trimJunctions && widthScale===1 ? trimLoadingJunctions(raw,roads) : raw;
 }
 export function roadPlaneHeight(road, x = road.x, z = road.z) {
   const p = roadCrossSection(road.edge, road.segmentIndex, road.t);

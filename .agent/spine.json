@@ -710,6 +710,11 @@
     "limits": "Candidates may share triangles. This is not 23 proven visual defects. The same ribbons feed driveSurface, so check wheel support before a live cutover."
   },
   {
+    "finding": "Safe procedural V3 pavement now clips shortcut fragments only where the same batch contains highway support within one millimeter. Skip bridges, shoulders, other versions and separate batches.",
+    "evidence": "tests/junction-trim-regression.mjs checked 5610 analytical and 19610 Three Float32 surface points near station 0. Maximum support change 0.983 mm. Road contact, route choice, host, intersection and chunk tests passed.",
+    "limits": "Original overlap report measures untrimmed geometry. Inspect material seams and fragmentation cost in the real browser. Do not generalize this to grade separations or different cells."
+  },
+  {
     "continuation": "M02 in progress. Before live integration, expand isolated V3 checks to terminal pads, shoulders, sector and cell seams, LOD and streaming reloads. Confirm semantic portal corridors do not claim driving support. Keep live child domains disabled until qualified. Preserve render-only excavation, freight gameplay, truck physics, saves and engine pin.",
     "milestones": [
       "M02 canonical terrain/spatial ownership",
