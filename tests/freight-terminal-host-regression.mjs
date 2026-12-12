@@ -8,6 +8,8 @@ import {attachFreightTerminalStart,terminalObstacleVolumes,FREIGHT_TERMINAL_VERS
 import {parseFreightTerminalGlb,createFreightTerminalThreeObject} from '../src/game/freight-terminal-glb.mjs';
 import {FREIGHT_TERMINAL_TRAFFIC,evaluateFreightTerminalTraffic,terminalTrafficCollisionProxies} from '../src/game/freight-terminal-activity.mjs';
 import {createTrafficVehicleFactory} from '../src/game/traffic-vehicle-authoring.mjs';
+import {parseSettlementGlb,createSettlementGeometry} from '../src/game/settlement-glb.mjs';
+const dock=readFileSync(new URL('../assets/freight-terminal/dock.glb',import.meta.url));
 const bytes=readFileSync(new URL('../assets/freight-terminal/terminal-yard.glb',import.meta.url));
 const asset=bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);
 const group=new THREE.Group(),hosts=new Map();let refresh=0,driving=0;
@@ -18,7 +20,9 @@ const c={
   obstacleCandidates:()=>[],
   materials:{truckRed:{gradientMap:new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1)}},
   document:{currentScript:{src:'https://example.invalid/src/app/freight-terminal-host.js'}},
-  fetch:async()=>({ok:true,arrayBuffer:async()=>asset}),
+  parseSettlementGlb,createSettlementGeometry,
+  fetch:async url=>({ok:true,arrayBuffer:async()=>url.endsWith('/dock.glb')?
+    dock.buffer.slice(dock.byteOffset,dock.byteOffset+dock.byteLength):asset}),
   createEndlessHighway,attachFreightTerminalStart,terminalObstacleVolumes,FREIGHT_TERMINAL_VERSION,
   terminalWorldPoint,terminalLocalPoint,freightTerminalGroundHeight,
   parseFreightTerminalGlb,createFreightTerminalThreeObject,nearestRoad,endlessHighwayProgress,advanceEndlessHighway,
@@ -34,7 +38,13 @@ assert.ok(group.children[0].children.length>=30,'terminal material batches rende
 const fresh=c.generateEndlessCourse('real-host-new');
 assert.equal(fresh.freightTerminal.id,FREIGHT_TERMINAL_VERSION);
 assert.ok(fresh.edges.some(e=>e.id==='terminal:start-ramp'));
+assert.equal(c.LongHaulFreightTerminal.dockReady,undefined);
 c.course=fresh;c.preTickDriving(1/60);
+assert.equal(await c.LongHaulFreightTerminal.dockReady,true);
+const fitted=group.getObjectByName('LH_DOCK_BUMPERS');
+fitted.updateMatrix();
+const box=new THREE.Box3().setFromBufferAttribute(fitted.geometry.attributes.position).applyMatrix4(fitted.matrix);
+assert.ok(box.min.x>-92.8&&box.max.x<-88.6&&box.min.z<41.6&&box.max.y<2.23);
 assert.equal(driving,1);assert.equal(group.children[0].visible,true,'actual terminal visible at player spawn');
 assert.equal(c.LongHaulFreightTerminal.getState().traffic.length,3,'three authored moving freight trucks are initialized');
 for(let i=0;i<20*60;i++)c.preTickDriving(1/60);

@@ -48,9 +48,31 @@
     }
     return priorProgress(source,position);
   };
+  // Only authored yards use this decorative apron. Never block the course on it.
+  async function loadDock(){
+    try{
+      const response=await fetch(new URL('dock.glb',assetUrl).href,{cache:'force-cache'});
+      if(!response.ok)throw Error('Dock HTTP '+response.status);
+      const geometry=createSettlementGeometry(THREE,parseSettlementGlb(await response.arrayBuffer()));
+      const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({
+        vertexColors:true,roughness:.76,flatShading:true
+      }));
+      mesh.name='LH_DOCK_BUMPERS';
+      mesh.rotation.y=Math.PI;
+      mesh.position.set(-90.7,.12,42.30);
+      mesh.scale.set(.83,1.875,1);
+      mesh.receiveShadow=true;
+      art.add(mesh);
+      return true;
+    }catch(error){
+      console.warn('Optional dock detail unavailable',error);
+      return false;
+    }
+  }
   function reconcileSite(){
     const isReady=loaded&&course?.freightTerminal;
     if(!isReady){if(art)art.visible=false;activeCourse=null;obstacles=[];trafficProxies=[];return;}
+    status.dockReady??=loadDock();
     const site=course.freightTerminal;
     if(activeCourse!==course || art?.userData.site!==site){
       activeCourse=course;trafficElapsed=0;trafficProxies=[];

@@ -685,6 +685,11 @@
     "limits": "Raw relief remains. No entrance grading or GPU proof. Review steep parcels and facade clearance."
   },
   {
+    "finding": "The Blender dock is integrated at local X -90.7 on the authored terminal only. Lazy load once on activation. Blender inspection caught hidden bumpers before rotation correction.",
+    "evidence": "tools/blender/yard_review.py and node tests/freight-terminal-host-regression.mjs. Real Three mesh bounds fit the 4.2 m bay, one collision owner and legacy restore passed.",
+    "limits": "Offline render and host fixture only. Normal procedural routes do not load the dock."
+  },
+  {
     "continuation": "M02 in progress. Before live integration, expand isolated V3 checks to terminal pads, shoulders, sector and cell seams, LOD and streaming reloads. Confirm semantic portal corridors do not claim driving support. Keep live child domains disabled until qualified. Preserve render-only excavation, freight gameplay, truck physics, saves and engine pin.",
     "milestones": [
       "M02 canonical terrain/spatial ownership",
