@@ -1,7 +1,7 @@
 [
   {
     "entry": "The Long Haul — enter here. Read the ordered thoughts from the beginning. This is rolling project understanding, not a transcript, task tracker, or source of authority.",
-    "maintenance": "Maintain one ordered JSON array as the explicit JSON adaptation of GUIDE-200 JSONL. Read entry-first; preserve enduring principles and provenance; inject findings beside prerequisites; smooth overlap without erasing evidence or contradictions; keep source observation, diagnostic result, implementation, test and acceptance states distinct.",
+    "maintenance": "Maintain one ordered JSON array as the explicit JSON adaptation of GUIDE-200 JSONL. Read entry-first; preserve enduring principles and provenance; inject findings beside prerequisites; smooth overlap without erasing evidence or contradictions; distinguish source observation, diagnostic result, implementation, test and acceptance.",
     "authority": "Framework Master and Guide Tracker govern work; project tracker owns live task status; Git commits own source and history. Do not infer authorization from this spine."
   },
   {
@@ -54,10 +54,10 @@
         "artifactId": "16487417142",
         "recoveredTrackedFiles": 659,
         "scope": "Complete tracked source snapshot at exact main revision; no .git history/objects.",
-        "recoveryNote": "Pages artifact supplied 658 files; .github/workflows/deploy-pages.yml restored from the same commit and blob-verified."
+        "recoveryNote": "Pages artifact supplied 658 files; .github/workflows/deploy-pages.yml was restored from the same commit and blob-verified."
       }
     },
-    "evidence": "Non-truncated Git tree and exact current main source recovered from Pages artifact 16487417142. Local snapshot contains all 659 tracked blobs after restoring the exact workflow file; no Git history is present. Chromium local navigation returned ERR_BLOCKED_BY_ADMINISTRATOR; no policy bypass attempted."
+    "evidence": "Complete 659-file tracked source snapshot recovered from Pages artifact 16487417142. No Git history. Local browser navigation blocked by ERR_BLOCKED_BY_ADMINISTRATOR; no policy bypass attempted."
   },
   {
     "sourceRecovery": {
@@ -90,14 +90,7 @@
       "sampledVertices": 29403,
       "mismatchVerticesOver1cm": 5188,
       "maxAbsoluteHeightDeltaMeters": 1.844,
-      "worst": {
-        "cell": "0:-4",
-        "x": 145,
-        "z": -620,
-        "meshHeight": 67.882,
-        "analyticHeight": 69.727
-      },
-      "mechanism": "High-detail cell mesh uses meshClearancePad = 160 / 32 * sqrt(2) + 0.6 = 7.6711 m; analytic terrainHeight falls back to 0.8 m."
+      "mechanism": "High-detail cell mesh uses meshClearancePad 7.6711 m; analytic terrainHeight falls back to 0.8 m."
     }
   },
   {
@@ -120,25 +113,8 @@
       "status": "coplanar surface overlap reproduced from source geometry; pixel z-fighting not captured",
       "fixture": "haul-procedural-safe-1-3b5b5",
       "uniqueJunctions": 84,
-      "junctionsWithMultipleDecks": 84,
       "coplanarGroundLevelJunctions": 26,
-      "example": {
-        "x": 63.58,
-        "z": -320,
-        "edges": [
-          "endless:highway:1",
-          "endless:station:0:shortcut"
-        ],
-        "deckHeightsMeters": [
-          99.063,
-          99.063
-        ],
-        "widthsMeters": [
-          28,
-          28
-        ]
-      },
-      "mechanism": "roadRibbonData emits independent triangles per road segment; this path does not union or trim junction surfaces."
+      "mechanism": "roadRibbonData emits independent triangles per road segment; junction surfaces are not unioned or trimmed."
     }
   },
   {
@@ -171,7 +147,7 @@
         "cornerReliefRangeMeters": 2.817,
         "maxCornerDeviationFromCenterMeters": 1.815
       },
-      "mechanism": "connected-town-host places each building from one terrainHeight sample at the parcel center; no full-footprint foundation fit."
+      "mechanism": "connected-town-host positions each building from one terrainHeight sample at parcel center."
     }
   },
   {
@@ -445,42 +421,40 @@
           "longHaulRoadClasses",
           "longHaulTerrainPolicy"
         ],
-        "coreOwnership": "Core World manages identity/partition/cell lifecycle; Foundation resolves elevation, normals, slopes, material regions, surface continuity and ground-collision descriptors; World Features manages semantic identity/lifecycle/queries/compilation. Neither owns rendered meshes, GPU resources or a production physics solver.",
         "kitDispositions": [
-          "seeded-world-patch-controller-kit: candidate; game already uses Core createWorldPatchPreparationController.",
-          "spatial-interaction-kit, build-placement-kit, terrain-ground-contact-domain-kit, vegetation-placement-domain-kit, world-zone-domain-kit and spatial-index-kit: scaffold/placeholder.",
-          "surface-placement-kit: XR surface/anchor interaction, not terrain foundation fitting.",
-          "forest-placement-kit: official generic vegetation placement, not a direct replacement for regional GLB/LOD population.",
-          "three-physics-view-kit, physics-runtime-adapter-kit and Rapier provider: candidates, not qualified production replacements."
+          "seeded-world-patch-controller-kit candidate; Core patch controller already used",
+          "spatial-interaction/build-placement/terrain-ground-contact/vegetation-placement/world-zone/spatial-index scaffolds",
+          "surface-placement-kit is XR anchor placement, not terrain foundations",
+          "forest-placement-kit is generic placement, not direct GLB/LOD replacement",
+          "three-physics-view/physics-runtime-adapter/Rapier provider candidates, not qualified"
         ]
       }
     },
-    "decision": "M02 should activate and integrate pinned Core World Foundation and World Feature child domains through an explicit semantic feature contract, then derive analytic queries, near-cell meshes, road/shoulder geometry, object foundations and collision descriptors from one resolved surface. Do not assume optional candidate Kits are installable or switch the Engine pin. Preserve truck, freight, V1/V2 saves and terminal while migrating."
+    "decision": "M02 should activate pinned Core World Foundation and World Feature child domains through an explicit semantic feature contract, then derive analytic queries, cell meshes, road/shoulder geometry, building foundations and collision descriptors from one resolved surface. Do not switch Engine pin or assume candidate Kits are production-ready."
   },
   {
     "m01": {
       "name": "World System Reconciliation",
       "state": "Source recovery and deterministic geometry diagnosis complete; browser pixel capture and full-suite validation intentionally not performed; M02 baseline ready with visual qualification caveat.",
       "completed": [
-        "Canonical repository and exact main revision recovered",
-        "Complete 659-file tracked source snapshot recovered into sandbox; no Git history",
-        "Active course generators, terrain/road/population systems, runtime chunk order and world-related override chains inventoried",
-        "Terrain mesh versus analytic height divergence reproduced on 27 junction cells (5,188 vertex mismatches; 1.844 m maximum)",
-        "Coplanar ground-level road ribbon overlaps reproduced at 26 of 84 V3 junctions",
-        "Building footprint relief measured across 17 parcels; all 17 exceed 0.5 m corner relief; worst center-to-corner deviation 1.815 m",
-        "Pinned Nexus Engine World/Foundation/Feature capabilities checked by runtime composition probe",
-        "Offline repeatable diagnostic script and npm command added",
-        "Spine and diagnostic evidence updated"
+        "Complete 659-file source snapshot recovered",
+        "Active generators, population systems and override chains inventoried",
+        "Terrain mismatch reproduced: 5,188 vertices; 1.844 m maximum",
+        "Coplanar road overlaps reproduced: 26 of 84 junctions",
+        "Building footprint relief measured: 17 of 17 parcels; 1.815 m worst center deviation",
+        "Pinned Nexus Engine capabilities runtime-probed",
+        "Offline diagnostic script and npm command added",
+        "Spine updated"
       ],
       "remaining": [
-        "Actual browser/WebGL pixel reproduction remains blocked by local-navigation policy",
-        "No full game regression suite or target-device validation was run, per instruction",
-        "M02 must define and implement the canonical surface/foundation contract and revalidate affected gameplay paths"
+        "Browser/WebGL pixel reproduction blocked by local-navigation policy",
+        "No full regression suite or target-device validation run, per instruction",
+        "M02 must define and implement canonical surface/foundation contract"
       ],
       "blockers": [
-        "Chromium local navigation returns ERR_BLOCKED_BY_ADMINISTRATOR; no policy bypass attempted.",
-        "Source snapshot has all tracked files but no .git history; sandbox GitHub DNS unavailable.",
-        "Borg Starter/guide loaded; Borg Kit remains a review candidate and is not installed/runnable in this host."
+        "Chromium local navigation returns ERR_BLOCKED_BY_ADMINISTRATOR; no bypass attempted.",
+        "Sandbox snapshot has no .git history; GitHub DNS unavailable.",
+        "Borg Kit remains a review candidate, not installed/runnable in this host."
       ]
     }
   },
@@ -525,7 +499,7 @@
       ],
       "diagnosticCommand": "npm run diagnose:world",
       "diagnosticSource": "tools/world-architecture-diagnostic.mjs",
-      "diagnosticEvidence": ".agent/world-architecture-diagnostic.json",
+      "diagnosticEvidence": ".agent/world-architecture-diagnostic.json (regenerated by command)",
       "measuredResults": {
         "terrain": {
           "seed": "haul-procedural-safe-1-3b5b5",
@@ -550,7 +524,7 @@
     }
   },
   {
-    "continuation": "M01 source and geometry baseline is sufficient to begin M02. First enable pinned Core World Foundation and Feature child domains in an isolated composition; formalize semantic terrain/road/junction/parcel/population inputs; prove one canonical elevation/slope/material/ground-contact result across analytic queries and cell mesh vertices. Then derive road/junction geometry, building foundations and collision descriptors from that result. Keep visual clearance render-only; preserve V1/V2 saves, V3 route behavior, terminal, truck physics and gameplay. Browser pixel capture remains a later qualification gate.",
+    "continuation": "M01 baseline is sufficient to begin M02. Enable pinned Core World Foundation and Feature child domains in an isolated composition; define semantic terrain/road/junction/parcel/population inputs; prove one canonical elevation/slope/material/ground-contact result across analytic queries and cell mesh vertices. Derive road/junction geometry, building foundations and collision descriptors from that result. Keep visual clearance render-only; preserve V1/V2 saves, V3 route behavior, terminal, truck physics and gameplay. Browser pixel capture remains a later gate.",
     "milestones": [
       "M02 canonical terrain/spatial ownership",
       "M03 integrated roads/junctions",
@@ -575,7 +549,7 @@
       "docs/unified-world-menu-pass03.md",
       ".agent/START_HERE.md"
     ],
-    "maintenance": "Run npm run diagnose:world for the bounded deterministic M01 geometry probe. Update the spine after meaningful code/evidence changes; preserve source revisions and conflicting observations; do not claim pixel rendering or full-suite acceptance from this diagnostic."
+    "maintenance": "Run npm run diagnose:world for the bounded deterministic geometry probe. Update the spine after meaningful code/evidence changes; preserve source revisions and do not claim pixel or full-suite acceptance."
   },
   {
     "implementation": {
