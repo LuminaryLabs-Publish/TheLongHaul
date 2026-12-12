@@ -509,10 +509,9 @@
           "forest-placement-kit: official generic seeded placement capability, not a direct replacement for Long Haul regional GLB/LOD population.",
           "three-physics-view-kit, physics-runtime-adapter-kit and Rapier provider: candidates, not qualified production replacements."
         ]
-      },
-      "decision": "Do not enable Core World child domains in the live game yet. M02 must first repair the adapter portal-road sample contract (finite y/nx/nz/bank), verify actual V3 course compilation, and reconcile its base/road-grade elevation math against terrainHeight and roadV3TerrainHeight. Then derive cell meshes, road/junction geometry, building foundations and collision descriptors from one resolved foundation. Keep the junction mesh clearance as a separate render-only margin. Do not switch the Engine pin or assume optional Kits are qualified."
+      }
     },
-    "decision": "M02 should activate pinned Core World Foundation and World Feature child domains through an explicit semantic feature contract, then derive analytic queries, cell meshes, road/shoulder geometry, building foundations and collision descriptors from one resolved surface. Do not switch Engine pin or assume candidate Kits are production-ready."
+    "decision": "Do not enable Core World child domains in the live game yet. M02 must first repair the adapter portal-road sample contract (finite y/nx/nz/bank), verify actual V3 course compilation, and reconcile its base/road-grade elevation math against terrainHeight and roadV3TerrainHeight. Then derive cell meshes, road/junction geometry, building foundations and collision descriptors from one resolved foundation. Keep the junction mesh clearance as a separate render-only margin. Do not switch the Engine pin or assume optional Kits are qualified."
   },
   {
     "m01": {
