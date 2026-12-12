@@ -1,6 +1,6 @@
 import { CELL_SIZE, clone, clamp, hashText } from "./shared.mjs";
 import { generateMacroSector } from "./world-atlas-kit.mjs";
-import { nearestRoad, terrainNoise } from "./world-base.mjs";
+import { nearestRoad, terrainHeight, terrainNoise } from "./world-base.mjs";
 import { roadV3NaturalHeight } from "./landscape-style.mjs";
 import { ROAD_V3_VERSION } from "./road-v3-geometry.mjs";
 
@@ -58,7 +58,7 @@ function featureCellFromPoint(point, worldId = "long-haul-course") {
   };
 }
 
-function createBaseTerrainFeatureKit(N) {
+function createBaseTerrainFeatureKit(N, getCourse) {
   return N.createSemanticWorldFeatureKit({
     type: "long-haul-base-terrain",
     family: "landform",
@@ -76,7 +76,7 @@ function createBaseTerrainFeatureKit(N) {
     sample(feature, point) {
       const x=Number(point.x ?? 0),z=Number(point.z ?? 0),definition=feature.definition;
       return definition.generatorVersion === ROAD_V3_VERSION
-        ? roadV3NaturalHeight(definition.worldSeed,x,z)
+        ? terrainHeight(getCourse(), x, z)
         : terrainNoise(x,z,definition.worldSeed);
     },
     channels(feature) {
@@ -218,7 +218,7 @@ export function createLongHaulWorldFeatureAdapterKit(N, options = {}) {
         return feature;
       }
 
-      function registerRoad(edge, seed, prefix = "course") {
+      function registerRoad(edge, seed, prefix, generatorVersion) {
         const path = (edge.samples ?? []).map((point) => ({ x: Number(point.x), z: Number(point.z),
           y: Number(point.y),nx: Number(point.nx),nz: Number(point.nz),bank: Number(point.bank),
           structure: point.structure??null }));
@@ -244,6 +244,8 @@ export function createLongHaulWorldFeatureAdapterKit(N, options = {}) {
             junction: edge.type === "roundabout" ? "roundabout" : edge.type?.includes("ramp") ? edge.type : null
           }
         });
+        // V3 terrainHeight already resolves all road grades, bridges and terminal pads.
+        if (generatorVersion === ROAD_V3_VERSION) return;
         registerFeature({
           id: `${prefix}:road-grade:${edge.id}`,
           type: "long-haul-road-grade",
@@ -274,7 +276,7 @@ export function createLongHaulWorldFeatureAdapterKit(N, options = {}) {
       function loadCourse(course = {}) {
         requireCore();
         unregisterAll();
-        registerTypeOnce(createBaseTerrainFeatureKit(N));
+        registerTypeOnce(createBaseTerrainFeatureKit(N, () => read().course));
         registerTypeOnce(createRoadGradeFeatureKit(N));
         const profile = engine.n?.longHaulWorldProfile?.getState?.() ?? {};
         const root = profile.horizon?.rootBounds ?? { minX: -1000000, minZ: -1000000, maxX: 1000000, maxZ: 1000000 };
@@ -287,7 +289,7 @@ export function createLongHaulWorldFeatureAdapterKit(N, options = {}) {
           bounds: clone(root),
           definition: { bounds: clone(root), worldSeed: seed, generatorVersion:course.generatorVersion??"" }
         });
-        for (const edge of course.edges ?? []) registerRoad(edge, seed);
+        for (const edge of course.edges ?? []) registerRoad(edge, seed, "course", course.generatorVersion);
         for (const depot of course.depots ?? []) {
           registerFeature({
             id: `course:settlement:${depot.id}`,
@@ -328,7 +330,7 @@ export function createLongHaulWorldFeatureAdapterKit(N, options = {}) {
         const sector = generateMacroSector(profile, Math.floor(Number(x)), Math.floor(Number(z)), seed);
         if (state.ensuredSectorIds.includes(sector.id)) return clone(sector);
         const center = { x: (sector.bounds.minX + sector.bounds.maxX) * 0.5, z: (sector.bounds.minZ + sector.bounds.maxZ) * 0.5 };
-        registerFeature({
+        if (state.course?.generatorVersion !== ROAD_V3_VERSION) registerFeature({
           id: `${sector.id}:hill`,
           type: "hill",
           seed: `${seed}:${sector.id}:hill`,
@@ -368,14 +370,19 @@ export function createLongHaulWorldFeatureAdapterKit(N, options = {}) {
             metadata: { sectorId: sector.id, settlementId: settlement.id }
           });
         }
-        const portalEdges = sector.portals.map((portal, index) => ({
-          id: `${sector.id}:portal-road:${index}`,
-          branchId: sector.id,
-          type: "country-road",
-          width: 12,
-          samples: [center, { x: portal.x, z: portal.z }]
-        }));
-        for (const edge of portalEdges) registerRoad(edge, seed, sector.id);
+        // Atlas roads use the procedural country-road grade, not authored V3 decks.
+        for (const [index, portal] of sector.portals.entries()) {
+          const id = `${sector.id}:portal-road:${index}`;
+          const dx = portal.x - center.x, dz = portal.z - center.z;
+          const length = Math.hypot(dx, dz);
+          if (!Number.isFinite(length) || length === 0) throw new Error(`Invalid portal span: ${id}`);
+          const grade = { worldSeed: seed, edgeId: id, roadType: "country-road" };
+          const samples = [center, portal].map(({ x, z }, t) => ({
+            x, z, y: roadCenterElevation(grade, { x, z, segmentIndex: 0, t }),
+            nx: dz / length, nz: -dx / length, bank: 0
+          }));
+          registerRoad({ id, branchId: sector.id, type: grade.roadType, width: 12, samples }, seed, sector.id, state.course?.generatorVersion);
+        }
         const latest = read();
         write({ ...latest, ensuredSectorIds: [...latest.ensuredSectorIds, sector.id], revision: Number(latest.revision ?? 0) + 1 });
         return clone(sector);

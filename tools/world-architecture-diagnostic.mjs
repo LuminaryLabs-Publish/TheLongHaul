@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Deterministic M01 source/geometry diagnostics. Not a full test suite or pixel-render acceptance test.
+import { execFileSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import * as N from '../vendor/nexusengine.mjs';
 import { createLongHaulProductKits } from '../src/game/product-kits.mjs';
@@ -162,7 +163,30 @@ function nexusProbe() {
       sampleElevation={status:'failed',point:{x:145,z:-620},error:String(error?.message??error)};
     }
   } catch (error) { courseLoad=String(error?.message??error); }
-  return { actualAppComposition, childDomainsEnabled, actualCourseAdapter:{seed:course.seed,edgeCount:course.edges.length,
+  if (sampleElevation.status !== 'succeeded' || !Number.isFinite(sampleElevation.height)) {
+    throw new Error(sampleElevation.error ?? courseLoad);
+  }
+  const compare = (kind, graph, {x,z}) => {
+    const foundation = adapter.sampleElevationAt({x,z});
+    const terrain = terrainHeight(graph,x,z);
+    if (!Number.isFinite(foundation) || !Number.isFinite(terrain)) throw new Error(`Invalid height at ${kind}`);
+    if (Math.abs(foundation-terrain)>1e-6) throw new Error(`${kind} foundation mismatch: ${foundation} vs ${terrain}`);
+    return {kind,seed:graph.seed,x,z,foundation:r(foundation),terrain:r(terrain),deltaMeters:r(foundation-terrain,6)};
+  };
+  const road = course.edges.flatMap(e=>e.samples).find(p=>new Set(roadV3SurfacesAt(course,p,32).map(s=>s.edgeId)).size===1);
+  const offRoad = {x:4000,z:-620};
+  if (roadV3SurfacesAt(course,offRoad,160).length) throw new Error('Off-road fixture intersects corridor');
+  const comparisons = [
+    compare('road',course,road),
+    compare('junction',course,junctionRecords(course,1).junctions[0]),
+    compare('off-road',course,offRoad)
+  ];
+  const bridgeCourse = createPlayableRoadV3Course('probe-0',{progress:PROGRESS});
+  const bridge = bridgeCourse.edges.map(e=>e.samples.find((p,i,a)=>
+    p.structure==='bridge' && a[i+1]?.structure==='bridge' && a[i-1]?.structure==='bridge')).find(Boolean);
+  adapter.loadCourse(bridgeCourse);
+  comparisons.push(compare('bridge ground',bridgeCourse,bridge));
+  return { comparisons, actualAppComposition, childDomainsEnabled, actualCourseAdapter:{seed:course.seed,edgeCount:course.edges.length,
     courseLoad,registeredFeatures,sampleElevation} };
 }
 async function rendererCompatibilityProbe() {
@@ -182,9 +206,12 @@ async function rendererCompatibilityProbe() {
 const spine = JSON.parse(await readFile('.agent/spine.json','utf8'));
 const baseline = spine.find(x=>x.baseline)?.baseline || {};
 const vendor = JSON.parse(await readFile('vendor/manifest.json','utf8'));
-const result = { schema:'long-haul.world-architecture-diagnostic/1',sourceRevision:baseline.revision || null,
-  nexusEngineRevision:vendor.nexusEngineRevision,threeVersion:vendor.threeVersion,sourceSnapshot:baseline.snapshot || null,
-  purpose:'M01 source-backed architecture baseline; targeted diagnostics only, not full validation.',
+let sourceRevision = null;
+try { sourceRevision = execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim(); }
+catch { /* Exported source may have no Git metadata. */ }
+const result = { schema:'long-haul.world-architecture-diagnostic/2',sourceRevision,
+  nexusEngineRevision:vendor.nexusEngineRevision,threeVersion:vendor.threeVersion,historicalM01Snapshot:baseline.snapshot || null,
+  purpose:'M01 geometry and M02 isolated V3 foundation comparisons; targeted diagnostics only, not full validation.',
   fixtures:{junctions:SEED_ROADS,settlements:SEED_TOWNS,progress:PROGRESS},
   terrainMeshClearance:terrainProbe(),roadJunctionOverlaps:roadProbe(),buildingFootprints:await buildingProbe(),
   nexusComposition:nexusProbe(),rendererCompatibility:await rendererCompatibilityProbe(),
