@@ -705,6 +705,11 @@
     "limits": "Mesh count is not a frame time. Blender reference has approximate colors and no simulation grounding."
   },
   {
+    "finding": "M03 source geometry audit: 23 of 26 candidate neighborhoods have projected pavement areas within 1 mm on the first qualifying pair. One has crossing triangles at highway 1 and station 0 shortcut near (63.58,-320). Prioritize that merge.",
+    "evidence": "npm run diagnose:world twice identical. tests/junction-audit-regression.mjs covers reversed winding, shared boundary, separated decks, degeneracy and analytic crossing.",
+    "limits": "Candidates may share triangles. This is not 23 proven visual defects. The same ribbons feed driveSurface, so check wheel support before a live cutover."
+  },
+  {
     "continuation": "M02 in progress. Before live integration, expand isolated V3 checks to terminal pads, shoulders, sector and cell seams, LOD and streaming reloads. Confirm semantic portal corridors do not claim driving support. Keep live child domains disabled until qualified. Preserve render-only excavation, freight gameplay, truck physics, saves and engine pin.",
     "milestones": [
       "M02 canonical terrain/spatial ownership",

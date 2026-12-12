@@ -1,6 +1,6 @@
 {
   "schema": "long-haul.world-architecture-diagnostic/2",
-  "sourceRevision": "f8bb209ef5fb033bf3a270048fd2c8b94f3d285d",
+  "sourceRevision": "b3c0133cdb64e26675ceb806b24cb5f92107abc1",
   "nexusEngineRevision": "b941c9b2995e3449c6987908657753e2cf2df242",
   "threeVersion": "0.165.0",
   "historicalM01Snapshot": {
@@ -52,6 +52,299 @@
     "uniqueJunctions": 84,
     "junctionsWithMultipleDecks": 84,
     "coplanarGroundLevelJunctions": 26,
+    "triangleAudit": {
+      "candidates": [
+        {
+          "edgeIds": [
+            "endless:highway:1",
+            "endless:station:0:shortcut"
+          ],
+          "x": 63.580322265625,
+          "z": -320,
+          "projectedPairAreaM2": 567.99013,
+          "within1mmPairAreaM2": 9.50378,
+          "crossingTrianglePairs": 3
+        },
+        {
+          "edgeIds": [
+            "endless:highway:1",
+            "endless:highway:2"
+          ],
+          "x": 152.001953125,
+          "z": -640,
+          "projectedPairAreaM2": 0.1142,
+          "within1mmPairAreaM2": 0.05267,
+          "crossingTrianglePairs": 0
+        },
+        {
+          "edgeIds": [
+            "endless:highway:1",
+            "endless:highway:2"
+          ],
+          "x": 152.001953125,
+          "z": -640,
+          "projectedPairAreaM2": 0.1142,
+          "within1mmPairAreaM2": 0.05267,
+          "crossingTrianglePairs": 0
+        },
+        {
+          "edgeIds": [
+            "endless:highway:1",
+            "endless:highway:2"
+          ],
+          "x": 152.001953125,
+          "z": -640,
+          "projectedPairAreaM2": 0.1142,
+          "within1mmPairAreaM2": 0.05267,
+          "crossingTrianglePairs": 0
+        },
+        {
+          "edgeIds": [
+            "endless:highway:2",
+            "endless:highway:3"
+          ],
+          "x": 214.910888671875,
+          "z": -960,
+          "projectedPairAreaM2": 0.35913,
+          "within1mmPairAreaM2": 0.02346,
+          "crossingTrianglePairs": 0
+        },
+        {
+          "edgeIds": [
+            "endless:highway:3",
+            "endless:highway:4"
+          ],
+          "x": 217.765625,
+          "z": -1280,
+          "projectedPairAreaM2": 0.18174,
+          "within1mmPairAreaM2": 0.06737,
+          "crossingTrianglePairs": 0
+        },
+        {
+          "edgeIds": [
+            "endless:highway:3",
+            "endless:highway:4"
+          ],
+          "x": 217.765625,
+          "z": -1280,
+          "projectedPairAreaM2": 0.18174,
+          "within1mmPairAreaM2": 0.06737,
+          "crossingTrianglePairs": 0
+        },
+        {
+          "edgeIds": [
+            "endless:highway:3",
+            "endless:highway:4"
+          ],
+          "x": 217.765625,
+          "z": -1280,
+          "projectedPairAreaM2": 0.18174,
+          "within1mmPairAreaM2": 0.06737,
+          "crossingTrianglePairs": 0
+        },
+        {
+          "edgeIds": [
+            "endless:highway:4",
+            "endless:highway:5"
+          ],
+          "x": 181.980712890625,
+          "z": -1600,
+          "projectedPairAreaM2": 0.07482,
+          "within1mmPairAreaM2": 0.07482,
+          "crossingTrianglePairs": 0
+        },
+        {
+          "edgeIds": [
+            "endless:highway:4",
+            "endless:highway:5"
+          ],
+          "x": 181.980712890625,
+          "z": -1600,
+          "projectedPairAreaM2": 0.07482,
+          "within1mmPairAreaM2": 0.07482,
+          "crossingTrianglePairs": 0
+        },
+        {
+          "edgeIds": [
+            "endless:highway:4",
+            "endless:highway:5"
+          ],
+          "x": 181.980712890625,
+          "z": -1600,
+          "projectedPairAreaM2": 0.07482,
+          "within1mmPairAreaM2": 0.07482,
+          "crossingTrianglePairs": 0
+        },
+        {
+          "edgeIds": [
+            "endless:highway:5",
+            "endless:highway:6"
+          ],
+          "x": 130.216796875,
+          "z": -1920,
+          "projectedPairAreaM2": 0.0165,
+          "within1mmPairAreaM2": 0.0165,
+          "crossingTrianglePairs": 0
+        },
+        {
+          "edgeIds": [
+            "endless:highway:6",
+            "endless:highway:7"
+          ],
+          "x": 77.064453125,
+          "z": -2240,
+          "projectedPairAreaM2": 0.07443,
+          "within1mmPairAreaM2": 0.07443,
+          "crossingTrianglePairs": 0
+        },
+        {
+          "edgeIds": [
+            "endless:highway:6",
+            "endless:highway:7"
+          ],
+          "x": 77.064453125,
+          "z": -2240,
+          "projectedPairAreaM2": 0.07443,
+          "within1mmPairAreaM2": 0.07443,
+          "crossingTrianglePairs": 0
+        },
+        {
+          "edgeIds": [
+            "endless:highway:6",
+            "endless:highway:7"
+          ],
+          "x": 77.064453125,
+          "z": -2240,
+          "projectedPairAreaM2": 0.07443,
+          "within1mmPairAreaM2": 0.07443,
+          "crossingTrianglePairs": 0
+        },
+        {
+          "edgeIds": [
+            "endless:highway:7",
+            "endless:highway:8"
+          ],
+          "x": 11,
+          "z": -2560,
+          "projectedPairAreaM2": 0,
+          "within1mmPairAreaM2": 0,
+          "crossingTrianglePairs": 0
+        },
+        {
+          "edgeIds": [
+            "endless:highway:7",
+            "endless:highway:8"
+          ],
+          "x": 11.000000000000009,
+          "z": -2560,
+          "projectedPairAreaM2": 0,
+          "within1mmPairAreaM2": 0,
+          "crossingTrianglePairs": 0
+        },
+        {
+          "edgeIds": [
+            "endless:highway:7",
+            "endless:highway:8"
+          ],
+          "x": 11,
+          "z": -2560,
+          "projectedPairAreaM2": 0,
+          "within1mmPairAreaM2": 0,
+          "crossingTrianglePairs": 0
+        },
+        {
+          "edgeIds": [
+            "endless:highway:8",
+            "endless:highway:9"
+          ],
+          "x": -55.064453125,
+          "z": -2880,
+          "projectedPairAreaM2": 0.07443,
+          "within1mmPairAreaM2": 0.07443,
+          "crossingTrianglePairs": 0
+        },
+        {
+          "edgeIds": [
+            "endless:highway:9",
+            "endless:highway:10"
+          ],
+          "x": -106.86328125,
+          "z": -3200,
+          "projectedPairAreaM2": 0.0277,
+          "within1mmPairAreaM2": 0.0277,
+          "crossingTrianglePairs": 0
+        },
+        {
+          "edgeIds": [
+            "endless:highway:9",
+            "endless:highway:10"
+          ],
+          "x": -106.86328125,
+          "z": -3200,
+          "projectedPairAreaM2": 0.0277,
+          "within1mmPairAreaM2": 0.0277,
+          "crossingTrianglePairs": 0
+        },
+        {
+          "edgeIds": [
+            "endless:highway:9",
+            "endless:highway:10"
+          ],
+          "x": -106.86328125,
+          "z": -3200,
+          "projectedPairAreaM2": 0.0277,
+          "within1mmPairAreaM2": 0.0277,
+          "crossingTrianglePairs": 0
+        },
+        {
+          "edgeIds": [
+            "endless:highway:10",
+            "endless:highway:11"
+          ],
+          "x": -149.32177734375,
+          "z": -3520,
+          "projectedPairAreaM2": 0.04688,
+          "within1mmPairAreaM2": 0.04688,
+          "crossingTrianglePairs": 0
+        },
+        {
+          "edgeIds": [
+            "endless:highway:10",
+            "endless:highway:11"
+          ],
+          "x": -149.32177734375,
+          "z": -3520,
+          "projectedPairAreaM2": 0.04688,
+          "within1mmPairAreaM2": 0.04688,
+          "crossingTrianglePairs": 0
+        },
+        {
+          "edgeIds": [
+            "endless:highway:10",
+            "endless:highway:11"
+          ],
+          "x": -149.32177734375,
+          "z": -3520,
+          "projectedPairAreaM2": 0.04688,
+          "within1mmPairAreaM2": 0.04688,
+          "crossingTrianglePairs": 0
+        },
+        {
+          "edgeIds": [
+            "endless:highway:11",
+            "endless:highway:12"
+          ],
+          "x": -181.84375,
+          "z": -3840,
+          "projectedPairAreaM2": 0.06638,
+          "within1mmPairAreaM2": 0.06638,
+          "crossingTrianglePairs": 0
+        }
+      ],
+      "near": 23,
+      "crossing": 1,
+      "scope": "First qualifying pair at each candidate, local road segments. Areas sum triangle pairs and can overlap between records. No pixel claim."
+    },
     "sourceGeometry": "roadRibbonData emits separate triangles per road segment; this path does not union or trim junction surfaces.",
     "example": {
       "point": {

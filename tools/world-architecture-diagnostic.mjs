@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Deterministic M01 source/geometry diagnostics. Not a full test suite or pixel-render acceptance test.
+import { auditPair } from './junction-audit.mjs';
 import { execFileSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import * as N from '../vendor/nexusengine.mjs';
@@ -73,6 +74,7 @@ function terrainProbe() {
 function roadProbe() {
   const course = createPlayableRoadV3Course(SEED_ROADS, { progress: PROGRESS });
   const junctions = junctionRecords(course, 8).junctions;
+  const candidates=[];
   let multiple = 0, coplanar = 0, example = null;
   for (const j of junctions) {
     const surfaces = roadV3SurfacesAt(course, j, 32).filter(s => s.distance <= s.width / 2 + 0.01);
@@ -86,6 +88,7 @@ function roadProbe() {
     const match = pairs.find(p => p.dy < 0.01 && p.a.structure !== 'bridge' && p.b.structure !== 'bridge');
     if (match) {
       coplanar++;
+      candidates.push(auditPair(course,j,[match.a.edgeId,match.b.edgeId]));
       if (!example) example = { point: { x: r(j.x), z: r(j.z) }, edges: [match.a.edgeId, match.b.edgeId],
         deckHeights: [r(match.a.y), r(match.b.y)], widths: [r(match.a.width), r(match.b.width)],
         structures: [match.a.structure, match.b.structure] };
@@ -93,6 +96,9 @@ function roadProbe() {
   }
   return { seed: SEED_ROADS, generatorVersion: course.generatorVersion, uniqueJunctions: junctions.length,
     junctionsWithMultipleDecks: multiple, coplanarGroundLevelJunctions: coplanar,
+    triangleAudit:{candidates,near:candidates.filter(c=>c.within1mmPairAreaM2>0).length,
+      crossing:candidates.filter(c=>c.crossingTrianglePairs>0).length,
+      scope:'First qualifying pair at each candidate, local road segments. Areas sum triangle pairs and can overlap between records. No pixel claim.'},
     sourceGeometry: 'roadRibbonData emits separate triangles per road segment; this path does not union or trim junction surfaces.', example };
 }
 async function buildingProbe() {

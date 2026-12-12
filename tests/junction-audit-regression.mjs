@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {overlap} from '../tools/junction-audit.mjs';
+const a=[{x:0,z:0,y:0},{x:4,z:0,y:0},{x:0,z:4,y:0}];
+assert.equal(overlap(a,[...a].reverse()).near,8);
+assert.equal(overlap(a,a.map(p=>({...p,y:5}))).near,0);
+assert.equal(overlap(a,a.map(p=>({...p,x:p.x+4}))),null);
+assert.equal(overlap(a,[a[0],a[1],a[0]]),null);
+const crossing=overlap(a,a.map(p=>({...p,y:p.x-2})));
+assert.ok(crossing.crosses);
+assert.ok(Math.abs(crossing.near-.004)<1e-8);
