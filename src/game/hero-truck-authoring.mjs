@@ -240,7 +240,8 @@ export function createHeroTruckMesh({ THREE, materials, createTruckGrounding }) 
 
   // Wheel mesh, bolt heads and grouped lug rings remain anchored to exactly
   // the old six steering/spinning pivots; no replacement physics contacts.
-  const wheelGeometry=cylinder(1.06,1.06,.72,22);
+  const tireRadius=1.06,tireHalfWidth=.36;
+  const wheelGeometry=cylinder(tireRadius,tireRadius,tireHalfWidth*2,22);
   const sidewallGeometry=cylinder(.97,.97,.755,22);
   const hubGeometry=cylinder(.46,.46,.79,18);
   const ringGeometry=torus(.62,.055,24);
@@ -285,6 +286,29 @@ export function createHeroTruckMesh({ THREE, materials, createTruckGrounding }) 
   });
   const grounding=createTruckGrounding(THREE,body,{heroSupportOnly:true});
   const rig={root,body,leanPivot,wheels:wheelPivots,steering:steerPivots,crates,grounding};
+  // Simulation supports the highest wheel probe. The articulated mesh is
+  // already tilted, so applying that rise twice would float it on descents.
+  // Project the actual tire cylinders onto the current contact plane.
+  rig.settleOnDeck=function(state){
+    const n=state.groundNormal;
+    if(!state.grounded||state.tipped||!n||n.y<.8||!Number.isFinite(state.groundHeight))return;
+    let gap=Infinity;
+    for(const wheel of wheelPivots){
+      wheel.updateWorldMatrix(true,false);
+      const m=wheel.matrixWorld.elements;
+      const scale=Math.hypot(m[4],m[5],m[6]);
+      const axial=Math.min(1,Math.abs(n.x*m[4]+n.y*m[5]+n.z*m[6])/scale);
+      const extent=scale*(tireRadius*Math.sqrt(1-axial*axial)+tireHalfWidth*axial);
+      const distance=(m[12]-state.position.x)*n.x+(m[13]-state.groundHeight)*n.y+
+        (m[14]-state.position.z)*n.z;
+      gap=Math.min(gap,(distance-extent)/n.y);
+    }
+    // Never drag a launched truck down or move the physics owner.
+    if(Number.isFinite(gap)&&Math.abs(gap)<.48){
+      root.position.y+=.004-gap;
+      grounding.minimumClearance=.004;
+    }
+  };
   rig.heroAuthored=true;rig.heroSourceId=HERO_TRUCK_SOURCE.id;
   rig.heroStats={meshCount:visualParts.length,geometryCount:cache.size,materialCount:ownedMaterials.length,
     wheelCount:wheelPivots.length, toon:true};

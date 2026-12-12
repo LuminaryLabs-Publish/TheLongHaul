@@ -750,6 +750,11 @@
     "limits": "A test teleport initially exposed incomplete terrain coverage. Capture waits for streamed fork. Runtime streaming remains under review."
   },
   {
+    "finding": "F02 uphill endpoints acted as extended flat support. Bound V3 highway and shortcut contacts by actual end sections. Seat upright grounded hero tire cylinders on the sampled deck normal while retaining highest-probe suspension.",
+    "evidence": "F02 gaps previously -237 to +248 mm, now +4 to +29 mm across six tires at two stationary views. 101 real centerline checks within 1 mm. Bundle parity and airborne/tipped guards passed.",
+    "limits": "Contact selection changed. Physics solver, cargo and engine pin retained. Test ramps, high-speed travel and nonplanar joins separately."
+  },
+  {
     "continuation": "Read .agent/production-plan.md and .agent/visual-findings.json. Chromium 141 SwiftShader now renders F02. Recheck wheel heights and streaming before expanding the fixture set. Keep child domains disabled until live parity and cost are verified. No hardware performance or trailer acceptance yet.",
     "milestones": [
       "M02 canonical terrain/spatial ownership",

@@ -522,6 +522,9 @@
       }
       for(const wheel of rig.wheels)wheel.rotation.x=state.wheelTravel/.82;
       for(const pivot of rig.steering)pivot.rotation.y=state.steeringAngle;
+      if(course?.generatorVersion===ROAD_V3_VERSION && state.movementVersion==="v2" && state.surface==="road"){
+        rig.settleOnDeck?.(state);
+      }
       const cargo=meters.get("cargo-condition")?.value??100;for(let i=0;i<rig.crates.length;i++)rig.crates[i].rotation.z=Math.sin(skillVisualTime*2+i)*(100-cargo)*.00035;
       updateScrapeSparks(dt,state,rig);
       sky.position.set(state.position.x,0,state.position.z);cloudRoot.position.set(state.position.x,0,state.position.z);sun.position.set(state.position.x-150,230,state.position.z-110);sun.target.position.set(state.position.x,0,state.position.z);sun.target.updateMatrixWorld();

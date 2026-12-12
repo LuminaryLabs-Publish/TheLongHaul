@@ -50,7 +50,7 @@ with sync_playwright() as playwright:
         if(course.seed!=='haul-procedural-safe-1-3b5b5')throw Error(course.seed);
         const a=playableRoadV3Point(course,310);
         engine.n.longHaulTruck.teleport({x:a.x,y:a.y+readDynamics().suspension.travel,
-          z:a.z,heading:a.heading,speed:0,groundHeight:a.y});
+          z:a.z,heading:a.heading,speed:0,groundHeight:a.y,groundNormal:groundSample({...a,y:a.y+readDynamics().suspension.travel}).normal});
     }""")
     page.wait_for_function('Math.abs(camera.position.z+289)<4 && camera.position.y<116', timeout=180000)
     page.wait_for_function("""()=>{
@@ -69,7 +69,7 @@ with sync_playwright() as playwright:
             hud:getComputedStyle(document.querySelector('#journey-objective')).visibility,
             three:THREE.REVISION,webgl:renderer.getContext().getParameter(renderer.getContext().VERSION),
             performance:LongHaulPerformance.getState(),rotation:camera.quaternion,sun:sun.position,scene:currentScene(),camera:camera.position,
-            truck:readTruck().position,forest:LongHaulForest.getState(),cel:LongHaulCelShading.getState(),
+            truck:readTruck().position,height:readTruck().groundHeight,surface:readTruck().surface,normal:readTruck().groundNormal,grounded:readTruck().grounded,body:readTruck().reactiveBody?.quaternion,forest:LongHaulForest.getState(),cel:LongHaulCelShading.getState(),
             clipped:[...document.querySelectorAll('#freight-hud *,#skill-open *')]
               .filter(e=>e.clientWidth && e.scrollWidth>e.clientWidth+1).map(e=>e.id)})""")
         # Measure only after recording timing, so probing every tire vertex
@@ -97,4 +97,11 @@ with sync_playwright() as playwright:
             raise RuntimeError('Capture mode did not hide objective')
         if errors or data['cel']['errors'] or data['scene']!='driving':
             raise RuntimeError('Inspect capture report')
+        if '--pair' in sys.argv[2:] and not clean:
+            page.evaluate("document.body.classList.add('capture-clean')")
+            try:
+                page.wait_for_function("""getComputedStyle(document.querySelector('#journey-objective')).visibility==='hidden'""")
+                page.screenshot(path=OUT / f'clean-{width}.png',timeout=120000)
+            finally:
+                page.evaluate("document.body.classList.remove('capture-clean')")
     browser.close()

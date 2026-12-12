@@ -10,6 +10,14 @@ export function selectRoadDeckContact(position, segments, {travel=.92,reach=.5}=
     if(!a||!b||!edge)continue;
     const dx=b.x-a.x,dz=b.z-a.z,den=dx*dx+dz*dz;
     if(den<1e-10)continue;
+    // A wide elevated endpoint used to act like a semicircular platform.
+    // Test the same two cross-sections as the ribbon before ranking decks.
+    // Adjacent segments share the boundary, including through banked bends.
+    if(edge.modular && (edge.type==='endless-highway'||edge.type==='loading-shortcut')){
+      const start=a.nx*dz-a.nz*dx,end=b.nx*dz-b.nz*dx;
+      if((start>0||start<0) && Math.sign(start)*(a.nx*(position.z-a.z)-a.nz*(position.x-a.x)) < -1e-6)continue;
+      if((end>0||end<0) && Math.sign(end)*(b.nx*(position.z-b.z)-b.nz*(position.x-b.x)) > 1e-6)continue;
+    }
     const t=clamp(((position.x-a.x)*dx+(position.z-a.z)*dz)/den,0,1);
     const centerX=mix(a.x,b.x,t),centerZ=mix(a.z,b.z,t);
     const distance=Math.hypot(position.x-centerX,position.z-centerZ);
