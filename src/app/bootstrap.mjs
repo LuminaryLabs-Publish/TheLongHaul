@@ -37,7 +37,7 @@ import { createDrivingPickups, PICKUP_DEFINITIONS } from "../game/driving-pickup
 import { createArcadeScore } from "../game/arcade-score.mjs";
 import { freshCampaignSave, readCampaignSave } from "../campaign-policy.mjs";
 import { createEndlessHighway, advanceEndlessHighway, endlessHighwayPoint, endlessHighwayProgress, endlessHighwayStation, nextEndlessLoadingStation, endlessHorizonBounds, isEndlessLoadingZone } from "../game/endless-highway.mjs";
-import { createFreightJourney, freightDifficulty, prepareFreightSave } from "../game/freight-journey.mjs?v=tlh-parity-02";
+import { createFreightJourney, freightDifficulty, prepareFreightSave } from "../game/freight-journey.mjs?v=tlh-parity-03";
 import { CARGO_PROFILES, getCargoProfile, cargoDamageMultiplier } from "../game/cargo-profiles.mjs";
 import { pruneLongHaulContactLedger } from "../game/bounded-contact-ledger.mjs";
 import { buildArcadeRoutes, arcadePathPoint, arcadeRoadProgress, planArcadeEncounters } from "../game/arcade-encounters.mjs";
@@ -75,7 +75,7 @@ Object.assign(globalThis, { LIGHTING_SHADOW_PRESETS, LIGHTING_SOURCE, lightingPr
 Object.assign(globalThis, { ENV_TILE_METERS, ENV_CELL_METERS, ENV_TILE_VARIANTS, ENVIRONMENT_TILE_CATALOG, environmentCellPlanSteps, environmentRoadTileIndices, ENVIRONMENT_AUTHORING_SOURCE, createEnvironmentTileRenderer, ENVIRONMENT_RENDER_LIMITS, planRoadsideUtilitiesForCell, utilityCableVertices });
 Object.assign(globalThis,{PREBUILT_TREE_VERSION,TREE_SPECIES,parsePrebuiltTreeGlb,createPrebuiltTreeMeshes,speciesForTree,isTreeEnvironmentObject,selectVisibleTreeInstances});
 // One controller owns entry readiness. Keep mandatory host installation ordered.
-const RELEASE_TOKEN='tlh-parity-02';
+const RELEASE_TOKEN='tlh-parity-03';
 const releaseScript=name=>{
   const url=new URL(name,import.meta.url);
   url.searchParams.set('v',RELEASE_TOKEN);
@@ -84,7 +84,7 @@ const releaseScript=name=>{
 const startup = window.LongHaulStartup;
 if (!startup) throw new Error('Startup controller is unavailable');
 try {
-  const benchmark = window.parent && window.parent !== window && /^\?parity=(fork|yard)$/.test(location.search);
+  const benchmark = window.parent && window.parent !== window && /^\?parity=(fork|yard)(&v=2)?$/.test(location.search);
   if (benchmark) await startup.loadScript(releaseScript('./parity.js'));
   await startup.loadScript(releaseScript('../../vendor/app-runtime.js'));
   if (!window.__longHaulRuntimeReady) throw new Error('The local game runtime did not initialize');

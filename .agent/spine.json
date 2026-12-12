@@ -776,7 +776,7 @@
   },
   {
     "finding": "P1 comparison uses parity.html?fork and ?yard with private in-memory saves. Install the seed before menu attraction. Wind and sky randomness require independent control. The comparison wraps the existing Sobel and cel chain only in the test frame.",
-    "evidence": "Chromium 141 SwiftShader, 960x540, clear weather, real WebGL canvas before DOM HUD. Local fork and yard rendered. 17 targeted checks passed. Different scenes fail the pixel gate. Hosted 1750f3c passed P1 (fork MAE 3.10, yard 2.89), but upload and simulation timing left visible variation. P2 freezes simulation after placement, waits for workers and cell queues, then refreshes camera-dependent detail. Sandbox 81 cells on both, 4806 forest instances at fork, zero on legacy yard. P1 suite 219 passed, P2 targeted 17 passed.",
+    "evidence": "Chromium 141 SwiftShader, 960x540, clear weather, real WebGL canvas before DOM HUD. Local fork and yard rendered. 17 targeted checks passed. Different scenes fail the pixel gate. Hosted 1750f3c passed P1 (fork MAE 3.10, yard 2.89), but upload and simulation timing left visible variation. P2 freezes simulation after placement, waits for workers and cell queues, then refreshes camera-dependent detail. Sandbox 81 cells on both, 4806 forest instances at fork, zero on legacy yard. P1 suite 219 passed, P2 targeted 17 passed. After deployment 718 Chrome still ran P1 in cached frames. Version the parent and iframe URLs together and require the visible P2 marker.",
     "repeat": "CHROMIUM=/path/to/chromium python tools/capture-parity.py ../frames then python tools/compare-parity.py local.png hosted.png delta.png. Render CPU timing excludes GPU completion."
   },
   {

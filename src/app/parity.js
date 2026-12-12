@@ -6,7 +6,7 @@
     setItem:(key,value)=>store.set(key,String(value)),
     removeItem:key=>store.delete(key),clear:()=>store.clear()
   }});
-  const fork=location.search==='?parity=fork';
+  const fork=new URLSearchParams(location.search).get('parity')==='fork';
   const seed=fork?'haul-procedural-safe-1-3b5b5':'haul-legacy-yard-1-3b5b5';
   window.installParitySeed=()=>{newSeed=()=>seed;};
   window.runParity=async()=>{

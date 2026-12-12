@@ -6,11 +6,11 @@ iframe,img{display:block;border:none;width:960px;height:540px}
 main{padding:14px}a{color:#65ece7;margin-right:20px}pre{white-space:pre-wrap}
 </style>
 <iframe width="960" height="540" title="Isolated game view" inert></iframe>
-<main><a href="?fork">Highway fork</a><a href="?yard">Freight yard</a>
+<main><a href="?fork&amp;v=2">Highway fork</a><a href="?yard&amp;v=2">Freight yard</a>
 <pre id="report">Preparing game…</pre></main>
 <script>
 const view=document.querySelector('iframe'),report=document.querySelector('#report');
-const scene=location.search==='?yard'?'yard':'fork';
+const scene=new URLSearchParams(location.search).has('yard')?'yard':'fork';
 const timer=setTimeout(()=>report.textContent='Timed out. Reload to retry.',240000);
 window.showFrame=(url,details)=>{
   clearTimeout(timer);
@@ -22,5 +22,5 @@ window.showFrame=(url,details)=>{
   };
   image.src=url;
 };
-view.src='./index.html?parity='+scene;
+view.src='./index.html?parity='+scene+'&v=2';
 </script></html>
