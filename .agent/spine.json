@@ -700,6 +700,11 @@
     "limits": "Original V2 road graph hash mismatch also reproduced on 1f3771f. Preserve freeze hashes until provenance reconciled. forest-worker-node.mjs is a worker helper and cannot run directly."
   },
   {
+    "finding": "Hero truck static reference exports actual Three matrices to editable Blender geometry. Repeated guards and grille batched. Added mirror, visor and tail hardware. Visible mesh object count fell from 256 to 243. Release disposes instance buffers.",
+    "evidence": "tools/blender/README.md. Native render inspected, six wheel center markers exported. Seven targeted tests passed including truck movement and lighting.",
+    "limits": "Mesh count is not a frame time. Blender reference has approximate colors and no simulation grounding."
+  },
+  {
     "continuation": "M02 in progress. Before live integration, expand isolated V3 checks to terminal pads, shoulders, sector and cell seams, LOD and streaming reloads. Confirm semantic portal corridors do not claim driving support. Keep live child domains disabled until qualified. Preserve render-only excavation, freight gameplay, truck physics, saves and engine pin.",
     "milestones": [
       "M02 canonical terrain/spatial ownership",

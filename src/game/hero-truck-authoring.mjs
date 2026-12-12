@@ -88,6 +88,22 @@ export function createHeroTruckMesh({ THREE, materials, createTruckGrounding }) 
   function box(id,w,h,d,material,position,rotation,parent) {
     return part(id,roundBox(w,h,d),material,position,rotation,parent);
   }
+  // Body-fixed hardware shares one draw per shape. Moving parts and ground
+  // supports retain their independent pivots and object identities.
+  function hardware(id,w,h,d,material,locations) {
+    const group=new THREE.InstancedMesh(roundBox(w,h,d),material,locations.length);
+    group.name='LH_'+id;
+    const local=new THREE.Object3D();
+    locations.forEach((point,i)=>{
+      local.position.set(...point);
+      local.updateMatrix();
+      group.setMatrixAt(i,local.matrix);
+    });
+    group.computeBoundingSphere();
+    group.receiveShadow=true;
+    body.add(group);
+    visualParts.push(group);
+  }
   function support(mesh){mesh.userData.heroGroundingSupport=true;return mesh;}
   const addPair = (prefix,fn) => { for (const side of [-1,1]) fn(side,`${prefix}_${side<0?'L':'R'}`); };
 
@@ -120,7 +136,7 @@ export function createHeroTruckMesh({ THREE, materials, createTruckGrounding }) 
   box('grille_recess',2.38,1.29,.09,m.grille,[0,2.32,4.205]);
   box('grille_frame',2.58,1.48,.13,m.chrome,[0,2.3,4.26]);
   box('grille_black_inner',2.31,1.18,.055,m.grille,[0,2.31,4.338]);
-  for(let i=-3;i<=3;i++)box(`grille_slat_${i}`,2.17,.075,.07,m.chrome,[0,2.31+i*.16,4.4]);
+  hardware('grille_slats',2.17,.075,.07,m.chrome,Array.from({length:7},(_,i)=>[0,1.83+i*.16,4.4]));
   for(const x of [-.89,0,.89])box(`grille_bar_${x}`,.105,1.2,.09,m.chromeShadow,[x,2.31,4.43]);
   box('front_bumper',3.62,.35,.35,m.chrome,[0,1.45,4.21]);
   box('bumper_dark_inset',2.34,.17,.09,m.outline,[0,1.38,4.44]);
@@ -187,8 +203,18 @@ export function createHeroTruckMesh({ THREE, materials, createTruckGrounding }) 
     box(`${id}_mirror_glass`,.04,.6,.30,m.glassTint,[side*2.38,3.8,2.12]);
     part(`${id}_exhaust`,cylinder(.15,.17,2.93,14),m.chrome,[side*1.41,3.65,-.08]);
     part(`${id}_exhaust_tip`,cylinder(.19,.17,.38,14),m.steel,[side*1.41,5.19,-.08],[.22,0,0]);
-    for(let i=0;i<8;i++)box(`${id}_heat_guard_${i}`,.23,.12,.02,m.chromeShadow,[side*1.42,3.0+i*.25,.11]);
+    box(`${id}_mirror_back`,.15,.62,.06,m.outline,[side*2.24,3.79,1.9]);
+    box(`${id}_lower_arm`,.56,.055,.055,m.chromeShadow,[side*1.97,3.5,2.1]);
   });
+
+  hardware('heat_guards',.23,.12,.02,m.chromeShadow,[-1,1].flatMap(side=>
+    Array.from({length:8},(_,i)=>[side*1.42,3+i*.25,.11])));
+  hardware('visor_rivets',.065,.065,.035,m.bright,
+    Array.from({length:9},(_,i)=>[(i-4)*.37,4.55,3.218]));
+  hardware('tailgate_hinges',.42,.12,.12,m.steel,[-1.2,0,1.2].map(x=>[x,1.8,-4.34]));
+  hardware('tailgate_latches',.13,.41,.11,m.chrome,[-1.36,1.36].map(x=>[x,2.25,-4.34]));
+  hardware('bumper_reflectors',.32,.09,.04,m.cream,
+    [-1.43,-.75,.75,1.43].map(x=>[x,1.17,-4.601]));
 
   // Freight bed: modeled perimeter, planks, rails, uprights and bed greebles.
   support(box('freight_bed_base',3.43,.29,4.73,m.wood,[0,1.68,-1.79]));
@@ -263,6 +289,7 @@ export function createHeroTruckMesh({ THREE, materials, createTruckGrounding }) 
   rig.heroStats={meshCount:visualParts.length,geometryCount:cache.size,materialCount:ownedMaterials.length,
     wheelCount:wheelPivots.length, toon:true};
   rig.heroRelease=()=>{
+    for(const mesh of visualParts)if(mesh.isInstancedMesh)mesh.dispose();
     for(const geometry of cache.values())geometry.dispose();
     for(const material of ownedMaterials)material.dispose();
   };

@@ -56,7 +56,7 @@ const nodes=[];rig.root.traverseVisible(o=>{if(o.isMesh)nodes.push(o)});
 for(const key of ['cab_shell','hood_sculpt','grille_recess','windscreen_middle_mullion','fender_L','fender_R','fuel_L_tank','fuel_R_tank','rear_bumper','freight_bed_base','tail_gate','wheel_L_2.55_tire','wheel_R_2.55_tire']){
  assert.ok(nodes.some(n=>n.name===`LH_${key}`),`missing visual part ${key}`);
 }
-assert.equal(nodes.filter(x=>x instanceof InstancedMesh).length,12,'wheel bolt/tread details are batched');
+assert.equal(nodes.filter(x=>x instanceof InstancedMesh&&x.name.startsWith('LH_wheel_')).length,12,'wheel bolt/tread details are batched');
 assert.equal(nodes.filter(x=>x.name.includes('exhaust')).length,4);
 assert.equal(nodes.filter(x=>x.name.includes('windshield')&&x.name.includes('glass')).length,2);
 assert.equal(nodes.filter(x=>x.name.includes('side_cab')&&x.name.includes('window')).length,6);
@@ -90,4 +90,7 @@ const third=sandbox.buildTruck();
 assert.equal(third.heroAuthored,true);
 assert.equal(dynamicRoot.children.length,1);
 assert.ok(next.root.children.length>0);
-console.log(`PASS authored hero truck source/host: ${meshCount} meshes, ${rig.heroStats.geometryCount} shared geometries, six wheels, two steering slots, six cargo placeholders, twelve GPU instanced detail meshes.`);
+console.log(`PASS authored hero truck source/host: ${meshCount} meshes, ${rig.heroStats.geometryCount} shared geometries, six wheels, two steering slots, six cargo placeholders, twelve wheel batches and six body hardware batches.`);
+
+assert.equal(nodes.find(n=>n.name==='LH_heat_guards').count,16);
+assert.equal(nodes.find(n=>n.name==='LH_grille_slats').count,7);

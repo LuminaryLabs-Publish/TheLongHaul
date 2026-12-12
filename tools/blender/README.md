@@ -8,3 +8,16 @@ blender -b "$KIT/out/dock/dock.blend" --python-exit-code 1 -P tools/blender/fini
 ```
 
 The kit builds 29 objects. The Blender pass saves editable source.blend before applying origins for the static loader. It renders dock.png and imports dock.glb into an empty scene. The model faces positive game Z. The five meter source is fitted to the open warehouse bay at local X -90.7. Run blender -b -P tools/blender/yard_review.py from the repo root for an offline placement check. The current game parser uses base color and ignores roughness and metallic channels.
+
+## Hero reference
+
+Run these from the repository root with a separate output folder.
+
+```sh
+mkdir -p ../review
+node tools/blender/truck_reference.mjs > ../review/truck.json
+script="$PWD/tools/blender/truck_reference.py"
+(cd ../review && blender -b --python-exit-code 1 -P "$script")
+```
+
+The snapshot expands instance transforms with linked mesh data, converts Y up to Z up and marks all six wheel centers. Use it for fit and proportion checks. Blender diffuse materials approximate the illustrated game palette. This is an ungrounded static reference, not gameplay footage.
