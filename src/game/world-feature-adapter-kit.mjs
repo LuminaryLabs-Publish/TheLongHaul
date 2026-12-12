@@ -186,7 +186,6 @@ export function createLongHaulWorldFeatureAdapterKit(N, options = {}) {
       const read = () => world.getResource(WorldFeatureAdapterState) ?? clone(initial);
       const write = (next) => {
         world.setResource(WorldFeatureAdapterState, next);
-        return clone(next);
       };
 
       function requireCore() {

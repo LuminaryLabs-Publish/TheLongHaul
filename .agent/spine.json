@@ -18,7 +18,7 @@
   },
   {
     "direction": "World architecture overhaul",
-    "state": "accepted direction; implementation of world reconstruction not started",
+    "state": "M02 isolated adapter in progress. Live host unchanged.",
     "principle": "One seeded physical world; distinct visual resolutions and render/collision representations must derive from one authoritative spatial definition.",
     "pipeline": [
       "World definition and seed",
@@ -668,6 +668,11 @@
     "source": "6129cd6777a9c5017e57c0d4b165fac38e102740",
     "finding": "Finite atlas road endpoints use procedural grade, perpendicular unit normals and zero bank. With only this repair, foundation minus terrain at road, junction, off-road and bridge ground was -0.677661, +1.120667, -2.264998 and -9.658273 m respectively. V3 now samples terrainHeight from the loaded course and skips additive road grades and atlas hills. Semantic roads remain registered.",
     "evidence": "npm run diagnose:world → .agent/world-architecture-diagnostic.json. Two fresh runs identical. Original failing point (145,-620) returned 69.727 m. Four isolated comparisons within 1e-6 m across two seeds. No live cutover, visual proof or full regression run."
+  },
+  {
+    "finding": "M02 isolated adapter passed 48 comparisons at terminal start, excavation fixture and seams including negative coordinates. Course swaps and release/reverse reload covered. Internal state writes no longer return an unused deep copy.",
+    "evidence": "node tests/foundation-streaming-regression.mjs",
+    "limits": "No wheel, pixel or LOD proof. Fresh procedural sessions skip the authored terminal. Keep its fixture separate."
   },
   {
     "continuation": "M02 in progress. Before live integration, expand isolated V3 checks to terminal pads, shoulders, sector and cell seams, LOD and streaming reloads. Confirm semantic portal corridors do not claim driving support. Keep live child domains disabled until qualified. Preserve render-only excavation, freight gameplay, truck physics, saves and engine pin.",
