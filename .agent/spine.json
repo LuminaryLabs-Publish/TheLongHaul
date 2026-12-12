@@ -675,6 +675,11 @@
     "limits": "No wheel, pixel or LOD proof. Fresh procedural sessions skip the authored terminal. Keep its fixture separate."
   },
   {
+    "finding": "Blender Kit 0.1.0-rc.1 minimal job and 29-object dock built with Blender 4.3.2. Two GLBs parsed at 3132 triangles each. Bumper depth 0.19 to 0.16 m changed front extent by 0.03 m.",
+    "evidence": "tools/blender/README.md and assets/freight-terminal/dock.glb",
+    "limits": "Source prototype. No terminal placement or browser approval. Sandbox Chromium launcher points to a missing executable."
+  },
+  {
     "continuation": "M02 in progress. Before live integration, expand isolated V3 checks to terminal pads, shoulders, sector and cell seams, LOD and streaming reloads. Confirm semantic portal corridors do not claim driving support. Keep live child domains disabled until qualified. Preserve render-only excavation, freight gameplay, truck physics, saves and engine pin.",
     "milestones": [
       "M02 canonical terrain/spatial ownership",
