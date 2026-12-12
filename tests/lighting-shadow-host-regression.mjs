@@ -4,7 +4,7 @@ import {TOON_STYLE} from '../src/game/toon-style.mjs';
 import {readFileSync} from 'node:fs';
 import {lightingPreset,LIGHTING_SHADOW_PRESETS,LIGHTING_SOURCE,shadowAnchor,shouldRefresh,selectClosest,planarDistanceSquared,profileSummary} from '../src/game/lighting-shadow-policy.mjs';
 class V3 {constructor(x=0,y=0,z=0){this.set(x,y,z)}set(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z;return this}copy(v){return this.set(v.x,v.y,v.z)}}
-class Color {set(v){this.value=v;return this}}
+import {Color} from '../vendor/three.module.js';
 class Obj {
  constructor(){this.position=new V3();this.scale=new V3(1,1,1);this.rotation=new V3();this.children=[];this.parent=null;this.visible=true;this.name='';this.userData={}}
  add(...nodes){for(const n of nodes){n.parent=this;this.children.push(n)}return this}
@@ -22,7 +22,7 @@ class InstancedMesh extends Obj {constructor(geometry,material,count){super();th
 class BasicMaterial {constructor(options){Object.assign(this,options);this.isMeshBasicMaterial=true}}
 class Plane {rotateX(){return this}}
 class CanvasTexture {constructor(canvas){this.canvas=canvas}}
-const THREE={Vector3:V3,Object3D:Obj,InstancedMesh,MeshBasicMaterial:BasicMaterial,PlaneGeometry:Plane,CanvasTexture,DoubleSide:2,PCFSoftShadowMap:3};
+const THREE={Color,Vector3:V3,Object3D:Obj,InstancedMesh,MeshBasicMaterial:BasicMaterial,PlaneGeometry:Plane,CanvasTexture,DoubleSide:2,PCFSoftShadowMap:3};
 const gradient={addColorStop(){}}, canvas={width:0,height:0,getContext:()=>({createRadialGradient:()=>gradient,fillRect(){}})};
 const worldRoot=new Obj(),sun=new Obj(),fill=new Obj(),hemi={color:new Color(),groundColor:new Color(),intensity:1};
 sun.isDirectionalLight=true;sun.color=new Color();sun.castShadow=false;sun.target=new Obj();
@@ -85,3 +85,15 @@ assert.equal(worldRoot.getObjectByName('LH_BudgetedAmbientContact').visible,fals
 assert.equal(originalFrames,5);
 assert.ok(!/\.github\/workflows|spendTruckDamage|vehicle\.speed\s*=|engine\.tick|wallet/.test(source));
 console.log('PASS lighting host: 1024/512 maps, single sun, bounded casters and AO, lazy traffic and quality lifecycle');
+
+const clearSun=sun.color.clone();
+context.arcadeWeatherAmount=1;
+context.arcadeVisualFrame(210);
+assert.equal(sun.color.getHex(),0xc7d6e6);
+assert.equal(sun.intensity,TOON_STYLE.illumination.rain.sun);
+context.arcadeWeatherAmount=.5;
+context.arcadeVisualFrame(240);
+assert.ok(sun.color.equals(clearSun.clone().lerp(new Color(0xc7d6e6),.5)));
+context.arcadeWeatherAmount=0;
+context.arcadeVisualFrame(270);
+assert.ok(sun.color.equals(clearSun));

@@ -41,6 +41,8 @@ for(const unlit of [basic,sign,clouds,custom])assert.equal(unlit.material.onBefo
 function makeShader(material,name){
  const shader={uniforms:{},vertexShader:THREE.ShaderLib[name].vertexShader,fragmentShader:THREE.ShaderLib[name].fragmentShader};
  material.onBeforeCompile(shader,renderer);
+ assert.ok(shader.fragmentShader.includes('smoothstep(.12,1.05,lhEngineLight)'));
+ assert.ok(!shader.fragmentShader.includes('lhSpecular*lhShadowFactor'));
  assert.ok(shader.uniforms.uLHFourBandSun,'real sun uniform present');
  assert.ok(shader.fragmentShader.includes('reflectedLight.directDiffuse+reflectedLight.indirectDiffuse'),'bands follow real diffuse light and shadows');
  assert.ok(shader.fragmentShader.includes('lhCastVisibility'),'actual cast shadows are tracked separately');

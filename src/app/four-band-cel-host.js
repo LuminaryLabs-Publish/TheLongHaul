@@ -76,7 +76,10 @@
         // A true caster is darkened independently by lhCastVisibility.
         float lhFacing=max(dot(normal,normalize(uLHFourBandSun)),0.0);
         float lhForm=clamp(max(uLHShadeFloor,.60+.40*lhFacing)+uLHBandBias,0.0,1.0);
-        float lhLight=lhForm*(1.0-.10*uLHWeather);
+        // Let the real light field soften the bands without losing the
+        // illustrated silhouette or applying cast visibility twice.
+        float lhResponse=smoothstep(.12,1.05,lhEngineLight);
+        float lhLight=clamp(lhForm+.16*(lhResponse-.5)-.04*uLHWeather,0.,1.);
         float lhWidth=max(uLHSoftness,min(.04,fwidth(lhLight)));
         vec3 lhSteps=smoothstep(uLHThresholds-vec3(lhWidth),uLHThresholds+vec3(lhWidth),vec3(lhLight));
         float lhBand=uLHLevels.x+dot(lhSteps,uLHLevels.yzw-uLHLevels.xyz);
@@ -91,11 +94,13 @@
         lhSpecular*=uLHSpecular*smoothstep(.025,.075,lhSpecLuma);
         float lhRim=pow(1.0-clamp(abs(dot(normal,normalize(vViewPosition))),0.0,1.0),3.0);
         lhRim*=uLHRim*lhShadowFactor*smoothstep(.0,.7,dot(normal,uLHFourBandSun));
-        outgoingLight=max(lhToon*lhTint*lhShadowFactor+lhSpecular*lhShadowFactor+lhPigment*lhRim,vec3(0.0))+totalEmissiveRadiance;
+        // Reflected diffuse and specular terms already include Three shadows.
+        vec3 lhBody=mix(lhToon*lhTint*lhShadowFactor,lhDiffuse,.18);
+        outgoingLight=max(lhBody+lhSpecular+lhPigment*lhRim,vec3(0.0))+totalEmissiveRadiance;
         #include <opaque_fragment>`);
     };
     const priorKey=m.customProgramCacheKey?.bind(m);
-    m.customProgramCacheKey=()=>`${priorKey?priorKey():''}|${style.id}|${kind}`;
+    m.customProgramCacheKey=()=>`${priorKey?priorKey():''}|lit2|${style.id}|${kind}`;
     m.needsUpdate=true;patched.add(m);state.materials++;
   }
   const previousRender=renderer.render.bind(renderer);

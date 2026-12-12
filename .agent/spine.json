@@ -690,6 +690,11 @@
     "limits": "Offline render and host fixture only. Normal procedural routes do not load the dock."
   },
   {
+    "finding": "Illustrated shading now uses previously discarded measured light response and a bounded real diffuse contribution. Specular response no longer receives a second cast multiplier. Weather interpolates sun, fill and hemisphere colors in linear space.",
+    "evidence": "Five lighting, toon and presentation regressions passed, including clear/rain/clear and the four Three material families.",
+    "limits": "Source and host checks only. No browser shader compilation or pixel acceptance."
+  },
+  {
     "continuation": "M02 in progress. Before live integration, expand isolated V3 checks to terminal pads, shoulders, sector and cell seams, LOD and streaming reloads. Confirm semantic portal corridors do not claim driving support. Keep live child domains disabled until qualified. Preserve render-only excavation, freight gameplay, truck physics, saves and engine pin.",
     "milestones": [
       "M02 canonical terrain/spatial ownership",
