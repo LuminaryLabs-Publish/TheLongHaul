@@ -1,0 +1,32 @@
+{
+  "pin": "b941c9b2995e3449c6987908657753e2cf2df242",
+  "shippedExports": [
+    "createCoreCameraKit",
+    "createCoreDataKit",
+    "createCoreGraphicsKit",
+    "createCoreInputKit",
+    "createCoreSceneKit",
+    "createCoreSimulationKit",
+    "createCoreTransactionLedgerKit",
+    "createCoreWorldDomain",
+    "createCurvedHorizonSurface",
+    "createDataSchema",
+    "createEngine",
+    "createFlatWorldSurface",
+    "createQuadtreePartition",
+    "createSemanticWorldFeatureKit",
+    "createUniformGridPartition",
+    "createWorldPatchPreparationController",
+    "defineDomainServiceKit",
+    "defineEvent",
+    "defineResource",
+    "defineWorldEffectProvider"
+  ],
+  "worldChildrenDisabled": true,
+  "buildExports": [],
+  "decisions": [
+    "Keep Core World and patch preparation. Require real contact parity before enabling Foundation and Features.",
+    "Preserve vehicle simulation. No alternate physics provider qualified.",
+    "Verify external Build targets separately from the game pin."
+  ]
+}

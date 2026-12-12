@@ -765,7 +765,12 @@
     "limits": "CPU microbenchmarks only. V1/V2 and asset fallbacks retained. Verify F02 browser and remaining host wrappers separately."
   },
   {
-    "continuation": "Read .agent/production-plan.md, .agent/visual-review.json and .agent/visual-findings.json. F02 stationary review complete. Verify moving tire support, steep ramps and high-speed streaming next. Expand to the remaining fixtures. Keep Nexus child domains disabled until live parity and cost are verified. Performance and marketing acceptance remain open.",
+    "finding": "M30 traces the 15 requested areas. All 41 app scripts are represented. Legacy-audit records static matches, not confirmed dead code. Removed the unreachable legacy utility loop while keeping water towers.",
+    "evidence": "npm run audit:legacy checks pin, model hashes, ownership paths and audit drift. F02 at 266844f reviewed at 960 and 1280. No HUD overflow or shader errors. See visual-review.json. Final npm test with two workers and 2048 MiB Node heap passed 219/219 including the pretest audit and host bundle parity.",
+    "limits": "Snapshot covers the near-stationary fork. The external 0.0.5 Build source was inspected only. See platform-readiness.json."
+  },
+  {
+    "continuation": "Run npm run audit:legacy and read .agent/production-plan.md M30–M44. Classify the remaining wrappers by caller, confirm moving wheel and streaming behavior and profile frame costs on hardware. M32 requires a compatible webModuleLinker and Build provider. Preserve checkpoint, truck and tree fallbacks. XR and marketing remain open.",
     "milestones": [
       "M02 canonical terrain/spatial ownership",
       "M03 integrated roads/junctions",

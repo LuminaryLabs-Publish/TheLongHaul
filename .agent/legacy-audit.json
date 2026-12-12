@@ -1,0 +1,359 @@
+{
+  "scope": "Ordered runtime chunks and bootstrap script declarations. Static name matches include local helpers. A match is a review lead, never removal authority.",
+  "scripts": [
+    "src/app/async-loading-scene.js",
+    "src/app/startup-controller.js",
+    "src/app/settings-native-ui.js",
+    "src/app/bootstrap.mjs",
+    "src/app/app-chunk-1.js",
+    "src/app/app-chunk-2.js",
+    "src/app/app-chunk-3.js",
+    "src/app/app-chunk-4.js",
+    "src/app/app-chunk-5.js",
+    "src/app/app-chunk-6.js",
+    "src/app/app-chunk-7.js",
+    "src/app/app-chunk-8.js",
+    "src/app/app-chunk-9.js",
+    "src/app/app-chunk-10.js",
+    "src/app/app-chunk-12.js",
+    "src/app/app-chunk-13.js",
+    "src/app/app-chunk-14.js",
+    "src/app/app-chunk-15.js",
+    "src/app/app-chunk-16.js",
+    "src/app/app-chunk-17.js",
+    "src/app/app-chunk-18.js",
+    "src/app/app-chunk-19.js",
+    "src/app/app-chunk-20.js",
+    "src/app/app-chunk-21.js",
+    "src/app/app-chunk-22.js",
+    "src/app/app-chunk-11.js",
+    "src/app/endless-roads.js",
+    "src/app/freight-terminal-host.js",
+    "src/app/visual-presentation.js",
+    "src/app/hero-truck-host.js",
+    "src/app/traffic-vehicles-host.js",
+    "src/app/lighting-shadow-host.js",
+    "src/app/lighting-host.js",
+    "src/app/environment-tiles-host.js",
+    "src/app/guidance-v2.js",
+    "src/app/four-band-cel-host.js",
+    "src/app/sobel-outline-host.js",
+    "src/app/prebuilt-tree-host.js",
+    "src/app/forest-population-host.js",
+    "src/app/connected-town-host.js",
+    "src/app/menu-attract-host.js"
+  ],
+  "unclassified": [],
+  "collisions": {
+    "onAbort": [
+      "src/app/async-loading-scene.js",
+      "src/app/async-loading-scene.js"
+    ],
+    "finish": [
+      "src/app/async-loading-scene.js",
+      "src/app/startup-controller.js"
+    ],
+    "updateCloudLayers": [
+      "src/app/app-chunk-1.js",
+      "src/app/environment-tiles-host.js",
+      "src/app/prebuilt-tree-host.js",
+      "src/app/forest-population-host.js"
+    ],
+    "buildTruck": [
+      "src/app/app-chunk-3.js",
+      "src/app/app-chunk-18.js",
+      "src/app/hero-truck-host.js",
+      "src/app/lighting-shadow-host.js"
+    ],
+    "createTerrainMesh": [
+      "src/app/app-chunk-3.js",
+      "src/app/app-chunk-13.js"
+    ],
+    "ribbonGeometry": [
+      "src/app/app-chunk-4.js",
+      "src/app/app-chunk-14.js",
+      "src/app/endless-roads.js"
+    ],
+    "realizeCell": [
+      "src/app/app-chunk-5.js",
+      "src/app/app-chunk-14.js",
+      "src/app/app-chunk-17.js",
+      "src/app/endless-roads.js",
+      "src/app/freight-terminal-host.js",
+      "src/app/visual-presentation.js",
+      "src/app/lighting-shadow-host.js"
+    ],
+    "decorateCell": [
+      "src/app/app-chunk-5.js",
+      "src/app/lighting-shadow-host.js",
+      "src/app/environment-tiles-host.js",
+      "src/app/prebuilt-tree-host.js"
+    ],
+    "releaseCell": [
+      "src/app/app-chunk-5.js",
+      "src/app/environment-tiles-host.js",
+      "src/app/prebuilt-tree-host.js"
+    ],
+    "obstacleCandidates": [
+      "src/app/app-chunk-5.js",
+      "src/app/freight-terminal-host.js",
+      "src/app/connected-town-host.js"
+    ],
+    "startGeneration": [
+      "src/app/app-chunk-6.js",
+      "src/app/app-chunk-18.js",
+      "src/app/app-chunk-20.js",
+      "src/app/visual-presentation.js"
+    ],
+    "clearWorld": [
+      "src/app/app-chunk-6.js",
+      "src/app/app-chunk-20.js",
+      "src/app/prebuilt-tree-host.js",
+      "src/app/forest-population-host.js"
+    ],
+    "spendCargoDamage": [
+      "src/app/app-chunk-7.js",
+      "src/app/app-chunk-20.js",
+      "src/app/app-chunk-21.js"
+    ],
+    "spendTruckDamage": [
+      "src/app/app-chunk-7.js",
+      "src/app/app-chunk-19.js",
+      "src/app/app-chunk-20.js",
+      "src/app/app-chunk-21.js"
+    ],
+    "surfaceAt": [
+      "src/app/app-chunk-7.js",
+      "src/app/app-chunk-19.js"
+    ],
+    "groundSample": [
+      "src/app/app-chunk-7.js",
+      "src/app/app-chunk-19.js"
+    ],
+    "preTickDriving": [
+      "src/app/app-chunk-7.js",
+      "src/app/freight-terminal-host.js"
+    ],
+    "preTickIdle": [
+      "src/app/app-chunk-7.js",
+      "src/app/freight-terminal-host.js"
+    ],
+    "updateCameraTarget": [
+      "src/app/app-chunk-7.js",
+      "src/app/endless-roads.js"
+    ],
+    "handleInteraction": [
+      "src/app/app-chunk-7.js",
+      "src/app/app-chunk-17.js",
+      "src/app/app-chunk-18.js",
+      "src/app/app-chunk-20.js",
+      "src/app/app-chunk-21.js"
+    ],
+    "postTickGameplay": [
+      "src/app/app-chunk-8.js",
+      "src/app/app-chunk-17.js",
+      "src/app/app-chunk-18.js",
+      "src/app/app-chunk-20.js",
+      "src/app/endless-roads.js"
+    ],
+    "updateWorldStreaming": [
+      "src/app/app-chunk-8.js",
+      "src/app/app-chunk-20.js"
+    ],
+    "updateTruckVisual": [
+      "src/app/app-chunk-9.js",
+      "src/app/app-chunk-20.js"
+    ],
+    "interactionPrompt": [
+      "src/app/app-chunk-9.js",
+      "src/app/app-chunk-17.js",
+      "src/app/app-chunk-18.js",
+      "src/app/app-chunk-20.js",
+      "src/app/app-chunk-21.js"
+    ],
+    "updateHud": [
+      "src/app/app-chunk-9.js",
+      "src/app/app-chunk-20.js",
+      "src/app/visual-presentation.js",
+      "src/app/guidance-v2.js"
+    ],
+    "drawMap": [
+      "src/app/app-chunk-10.js",
+      "src/app/app-chunk-20.js"
+    ],
+    "toast": [
+      "src/app/app-chunk-10.js",
+      "src/app/guidance-v2.js"
+    ],
+    "pauseGame": [
+      "src/app/app-chunk-10.js",
+      "src/app/app-chunk-20.js"
+    ],
+    "goTitle": [
+      "src/app/app-chunk-10.js",
+      "src/app/app-chunk-20.js"
+    ],
+    "applySettings": [
+      "src/app/app-chunk-10.js",
+      "src/app/environment-tiles-host.js"
+    ],
+    "horizonDrop": [
+      "src/app/app-chunk-12.js",
+      "src/app/app-chunk-14.js"
+    ],
+    "buildHorizonPatch": [
+      "src/app/app-chunk-12.js",
+      "src/app/app-chunk-13.js",
+      "src/app/app-chunk-14.js",
+      "src/app/app-chunk-16.js",
+      "src/app/visual-presentation.js"
+    ],
+    "realizeHorizonCell": [
+      "src/app/app-chunk-12.js",
+      "src/app/app-chunk-14.js",
+      "src/app/app-chunk-16.js",
+      "src/app/endless-roads.js",
+      "src/app/visual-presentation.js"
+    ],
+    "releaseHorizonCell": [
+      "src/app/app-chunk-12.js",
+      "src/app/app-chunk-14.js",
+      "src/app/app-chunk-16.js"
+    ],
+    "reconcileHorizon": [
+      "src/app/app-chunk-12.js",
+      "src/app/app-chunk-14.js"
+    ],
+    "registerHorizonWorld": [
+      "src/app/app-chunk-12.js",
+      "src/app/app-chunk-20.js"
+    ],
+    "updateHorizonWorld": [
+      "src/app/app-chunk-12.js",
+      "src/app/app-chunk-20.js"
+    ],
+    "_lhColorAt": [
+      "src/app/app-chunk-14.js",
+      "src/app/visual-presentation.js"
+    ],
+    "_lhBuildHorizonGeometry": [
+      "src/app/app-chunk-14.js",
+      "src/app/app-chunk-16.js",
+      "src/app/visual-presentation.js"
+    ],
+    "_lhRoadLine": [
+      "src/app/app-chunk-17.js",
+      "src/app/endless-roads.js"
+    ],
+    "arcadeTrafficUpdate": [
+      "src/app/app-chunk-18.js",
+      "src/app/endless-roads.js",
+      "src/app/traffic-vehicles-host.js",
+      "src/app/lighting-shadow-host.js"
+    ],
+    "arcadeApplyUpgrades": [
+      "src/app/app-chunk-18.js",
+      "src/app/app-chunk-21.js"
+    ],
+    "arcadeGarageSite": [
+      "src/app/app-chunk-18.js",
+      "src/app/app-chunk-20.js",
+      "src/app/endless-roads.js"
+    ],
+    "arcadeShowGarage": [
+      "src/app/app-chunk-18.js",
+      "src/app/app-chunk-20.js"
+    ],
+    "arcadeVisualFrame": [
+      "src/app/app-chunk-18.js",
+      "src/app/app-chunk-20.js",
+      "src/app/visual-presentation.js",
+      "src/app/lighting-shadow-host.js",
+      "src/app/lighting-host.js",
+      "src/app/connected-town-host.js",
+      "src/app/menu-attract-host.js"
+    ],
+    "beginLaunchIntro": [
+      "src/app/app-chunk-19.js",
+      "src/app/app-chunk-20.js"
+    ],
+    "finishLaunchIntro": [
+      "src/app/app-chunk-19.js",
+      "src/app/app-chunk-20.js",
+      "src/app/app-chunk-21.js"
+    ],
+    "awardArcadeEvent": [
+      "src/app/app-chunk-19.js",
+      "src/app/app-chunk-20.js",
+      "src/app/app-chunk-21.js"
+    ],
+    "updateRiskHud": [
+      "src/app/app-chunk-19.js",
+      "src/app/visual-presentation.js"
+    ],
+    "ensureArcadeNetwork": [
+      "src/app/app-chunk-19.js",
+      "src/app/app-chunk-20.js"
+    ],
+    "resetArcadeOverhaul": [
+      "src/app/app-chunk-19.js",
+      "src/app/app-chunk-21.js",
+      "src/app/app-chunk-22.js"
+    ],
+    "freightProtectedProgress": [
+      "src/app/app-chunk-20.js",
+      "src/app/endless-roads.js"
+    ],
+    "generateEndlessCourse": [
+      "src/app/app-chunk-20.js",
+      "src/app/endless-roads.js",
+      "src/app/freight-terminal-host.js"
+    ],
+    "planFreightEncounters": [
+      "src/app/app-chunk-20.js",
+      "src/app/endless-roads.js"
+    ],
+    "updateSkillHud": [
+      "src/app/app-chunk-21.js",
+      "src/app/visual-presentation.js"
+    ],
+    "endlessHighwayProgress": [
+      "src/app/endless-roads.js",
+      "src/app/freight-terminal-host.js"
+    ],
+    "advanceEndlessHighway": [
+      "src/app/endless-roads.js",
+      "src/app/freight-terminal-host.js"
+    ],
+    "renderer.render": [
+      "src/app/four-band-cel-host.js",
+      "src/app/sobel-outline-host.js"
+    ],
+    "rebuild": [
+      "src/app/prebuilt-tree-host.js",
+      "src/app/forest-population-host.js"
+    ]
+  },
+  "identicalAssetGroups": [],
+  "tooling": [
+    "esbuild",
+    "playwright"
+  ],
+  "runtime": [],
+  "retired": [
+    "superseded signTexture",
+    "superseded createSign",
+    "superseded surfaceAt",
+    "per-query road neighborhood reconstruction",
+    "V3 full candidate score sort",
+    "unreachable chunk 14 pole loop (chunk 17 delegates with empty roads)"
+  ],
+  "retained": [
+    "V1/V2 checkpoint generation",
+    "arcade surface wrapper",
+    "procedural tree failure fallback",
+    "truck fallback",
+    "terminal resume path",
+    "campaign"
+  ]
+}

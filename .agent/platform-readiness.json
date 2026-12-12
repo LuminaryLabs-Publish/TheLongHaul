@@ -1,0 +1,44 @@
+{
+  "source": "vendor/manifest.json",
+  "profiles": [
+    {
+      "target": "desktop web",
+      "state": "sandbox only",
+      "evidence": "F02 Chromium SwiftShader. Hardware frame budget open."
+    },
+    {
+      "target": "mobile web",
+      "state": "unqualified",
+      "requires": "touch, lifecycle and sustained frame timings"
+    },
+    {
+      "target": "WebXR",
+      "state": "unqualified",
+      "requires": "session, stereo renderer, tracked input and headset smoke test"
+    },
+    {
+      "target": "PCVR",
+      "state": "unqualified",
+      "requires": "OpenXR provider and packaged runtime"
+    },
+    {
+      "target": "Quest",
+      "state": "unqualified",
+      "requires": "device-specific package, install, input, stereo and thermal tests"
+    },
+    {
+      "target": "PICO",
+      "state": "unqualified",
+      "requires": "device-specific package, install, input, stereo and thermal tests"
+    }
+  ],
+  "buildReview": {
+    "repository": "LuminaryLabs-Dev/NexusEngine",
+    "ref": "0.0.5",
+    "path": "src/core-domains/build/target/web-static/kits/web-static-target-kit/services.js",
+    "blob": "a865dd280949f07692c929c96319ddd4fbc70b14",
+    "status": "source inspected only",
+    "dependency": "webModuleLinker.link and a ready web-static target plan",
+    "qualification": "Compare a linked index.html launch, dynamic scripts, worker URLs, campaign, GLBs and offline dependency closure to the current pinned host before retiring build-runtime.mjs."
+  }
+}

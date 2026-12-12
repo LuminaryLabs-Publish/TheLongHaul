@@ -1,13 +1,171 @@
 {
-  "scope": "V3 freight opening and terminal",
+  "scope": "M30 gameplay architecture, including compatibility and startup",
   "owners": [
-    {"system":"world streaming","source":"src/app/app-chunk-8.js","contract":"Core World focus and prepared cells","extension":"src/app/app-chunk-20.js"},
-    {"system":"road elevation","source":"src/game/road-v3-playable-course.mjs","contract":"sampled course sections"},
-    {"system":"mesh and contact index","source":"src/app/app-chunk-17.js","contract":"index original deck and shoulder before visual clipping"},
-    {"system":"V3 ribbon and markings","source":"src/app/endless-roads.js","contract":"apply shoulder projection after contact indexing, flush batched paint"},
-    {"system":"material lighting","source":"src/app/four-band-cel-host.js","contract":"Three shader injection using presentation profile"},
-    {"system":"freight and experience layout","source":"src/app/visual-presentation.js","contract":"dock existing live controls on resize"},
-    {"system":"terminal apron","source":"src/app/freight-terminal-host.js","contract":"decorative static geometry only"}
+    {
+      "system": "world streaming",
+      "source": "src/app/app-chunk-8.js",
+      "contract": "Core World focus and prepared cells",
+      "extension": "src/app/app-chunk-20.js"
+    },
+    {
+      "system": "road elevation",
+      "source": "src/game/road-v3-playable-course.mjs",
+      "contract": "sampled course sections"
+    },
+    {
+      "system": "mesh and contact index",
+      "source": "src/app/app-chunk-17.js",
+      "contract": "index original deck and shoulder before visual clipping"
+    },
+    {
+      "system": "V3 ribbon and markings",
+      "source": "src/app/endless-roads.js",
+      "contract": "apply shoulder projection after contact indexing, flush batched paint"
+    },
+    {
+      "system": "material lighting",
+      "source": "src/app/four-band-cel-host.js",
+      "contract": "Three shader injection using presentation profile"
+    },
+    {
+      "system": "freight and experience layout",
+      "source": "src/app/visual-presentation.js",
+      "contract": "dock existing live controls on resize"
+    },
+    {
+      "system": "terminal apron",
+      "source": "src/app/freight-terminal-host.js",
+      "contract": "decorative static geometry only"
+    },
+    {
+      "system": "terrain",
+      "source": "src/game/world-base.mjs",
+      "contract": "V3 terrain and terminal dispatch. Preserve V1/V2 elevation for resumes.",
+      "related": [
+        "src/game/road-v3-geometry.mjs",
+        "src/game/cell-descriptor.mjs"
+      ]
+    },
+    {
+      "system": "roads",
+      "source": "src/game/road-surface.mjs",
+      "contract": "Ribbon geometry and section contract. Keep nonmodular path.",
+      "related": [
+        "src/app/endless-roads.js",
+        "src/game/road-v3-journey.mjs"
+      ]
+    },
+    {
+      "system": "buildings",
+      "source": "src/game/connected-settlements.mjs",
+      "contract": "Settlement layout and authored town projection. Confirm placeholder coverage before retiring.",
+      "related": [
+        "src/app/connected-town-host.js"
+      ]
+    },
+    {
+      "system": "vegetation",
+      "source": "src/app/forest-population-host.js",
+      "contract": "Safe procedural population. Retain prebuilt and load-failure paths.",
+      "related": [
+        "src/app/prebuilt-tree-host.js",
+        "src/game/forest-population.mjs"
+      ]
+    },
+    {
+      "system": "lighting",
+      "source": "src/app/lighting-host.js",
+      "contract": "Illumination policy. Shadow caster scheduling remains separate.",
+      "related": [
+        "src/app/lighting-shadow-host.js"
+      ]
+    },
+    {
+      "system": "materials",
+      "source": "src/app/visual-presentation.js",
+      "contract": "Palette and surface roles feed shader patching.",
+      "related": [
+        "src/app/four-band-cel-host.js"
+      ]
+    },
+    {
+      "system": "rendering",
+      "source": "src/app/app-chunk-11.js",
+      "contract": "Frame dispatch with cel and outline wrappers. Do not count wrapper names as duplicate draws.",
+      "related": [
+        "src/app/sobel-outline-host.js"
+      ]
+    },
+    {
+      "system": "streaming",
+      "source": "src/app/app-chunk-8.js",
+      "contract": "Cell planning, bounded preparation and reconciliation.",
+      "related": [
+        "src/app/app-chunk-5.js",
+        "src/app/environment-tiles-host.js"
+      ]
+    },
+    {
+      "system": "physics",
+      "source": "src/game/world-contact.mjs",
+      "contract": "Simulation and highest probe support. Mesh projection stays independent.",
+      "related": [
+        "src/game/road-deck-contact.mjs",
+        "src/game/hero-truck-authoring.mjs"
+      ]
+    },
+    {
+      "system": "camera",
+      "source": "src/long-haul-core.mjs",
+      "contract": "Core camera services and host smoothing. XR poses remain unqualified.",
+      "related": [
+        "src/app/app-chunk-9.js"
+      ]
+    },
+    {
+      "system": "input",
+      "source": "src/app/app-chunk-1.js",
+      "contract": "Core Input and shared driving actions. Preserve existing bindings.",
+      "related": [
+        "src/game/driving-controls.mjs"
+      ]
+    },
+    {
+      "system": "UI",
+      "source": "src/app/visual-presentation.js",
+      "contract": "Driving HUD and controls. Settings overlay has its own lifecycle.",
+      "related": [
+        "styles.css",
+        "src/app/settings-native-ui.js"
+      ]
+    },
+    {
+      "system": "assets",
+      "source": ".agent/asset-inventory.json",
+      "contract": "Tracked model hashes. Exact binary equality does not imply safe removal.",
+      "related": [
+        "src/app/hero-truck-host.js"
+      ]
+    },
+    {
+      "system": "dependencies",
+      "source": "vendor/manifest.json",
+      "contract": "Pinned Three and Nexus hashes. Build and browser dependencies remain development-only.",
+      "related": [
+        "package.json"
+      ]
+    },
+    {
+      "system": "build tooling",
+      "source": "tools/build-runtime.mjs",
+      "contract": "Generated host from 22 chunks and verified pinned vendor. No XR target qualified.",
+      "related": [
+        "src/app/bootstrap.mjs"
+      ]
+    }
   ],
-  "open": ["Do not enable child domains without live contact parity", "Check all horizon and town overrides before removal"]
+  "open": [
+    "Do not enable child domains without live contact parity",
+    "Check all horizon and town overrides before removal"
+  ]
 }
