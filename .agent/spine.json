@@ -1,7 +1,7 @@
 [
   {
     "entry": "The Long Haul — enter here. Read the ordered thoughts from the beginning. This is rolling project understanding, not a transcript, task tracker, or source of authority.",
-    "maintenance": "Preserve enduring intent and accepted constraints; insert new knowledge near its prerequisites, smooth genuine overlap, retain conflicting evidence and superseded source references, and never conflate proposal, implementation, tests and acceptance. Use a single ordered JSON array as the explicitly requested JSON adaptation of GUIDE-200; validate the complete JSON document and reconcile the current Git revision before changing it.",
+    "maintenance": "Maintain one ordered JSON array as the explicit JSON adaptation of GUIDE-200 JSONL. Read entry-first; preserve enduring principles and provenance; inject findings beside prerequisites; smooth overlap without erasing evidence or contradictions; keep source observation, diagnostic result, implementation, test and acceptance states distinct.",
     "authority": "Framework Master and Guide Tracker govern work; project tracker owns live task status; Git commits own source and history. Do not infer authorization from this spine."
   },
   {
@@ -39,17 +39,35 @@
   },
   {
     "baseline": {
-      "revision": "63fb0d03d36edcf455ca6c6155066c053909be7f",
-      "treeEntries": 752,
+      "revision": "d48ff2eb9ea466828311f699e4c5c2cc7e2eb512",
+      "treeEntries": 753,
       "treeTruncated": false,
-      "source": "main head: Repair procedural freight gate geometry and expand regression coverage",
+      "source": "LuminaryLabs-Publish/TheLongHaul main at exact source recovery revision.",
       "nexusEngineRevision": "b941c9b2995e3449c6987908657753e2cf2df242",
       "threeVersion": "0.165.0",
       "vendorManifest": "vendor/manifest.json",
       "currentUpstreamEngine": "ab9870ee5497183e70c8605f3baaa22d9db5b3c9",
-      "kitsRegistry": "d824620b77da9a30e1b7d8dd49304bc172da1d47"
+      "kitsRegistry": "d824620b77da9a30e1b7d8dd49304bc172da1d47",
+      "blobCount": 659,
+      "snapshot": {
+        "path": "/mnt/data/TheLongHaul",
+        "artifactId": "16487417142",
+        "recoveredTrackedFiles": 659,
+        "scope": "Complete tracked source snapshot at exact main revision; no .git history/objects.",
+        "recoveryNote": "Pages artifact supplied 658 files; .github/workflows/deploy-pages.yml restored from the same commit and blob-verified."
+      }
     },
-    "evidence": "Repository tree and selected files read via GitHub at the pinned revision; not a fresh executable checkout. Existing .agent/START_HERE.md is a historical July audit and must not be treated as the current baseline."
+    "evidence": "Non-truncated Git tree and exact current main source recovered from Pages artifact 16487417142. Local snapshot contains all 659 tracked blobs after restoring the exact workflow file; no Git history is present. Chromium local navigation returned ERR_BLOCKED_BY_ADMINISTRATOR; no policy bypass attempted."
+  },
+  {
+    "sourceRecovery": {
+      "status": "complete source snapshot recovered; no Git history",
+      "revision": "d48ff2eb9ea466828311f699e4c5c2cc7e2eb512",
+      "location": "/mnt/data/TheLongHaul",
+      "trackedFiles": 659,
+      "runtime": "Node v22.16.0; Python 3.11; pinned vendor included; diagnostic script uses no npm install or network.",
+      "visualCapture": "Local server started; Chromium navigation blocked with ERR_BLOCKED_BY_ADMINISTRATOR. Pixel reproduction remains unverified."
+    }
   },
   {
     "finding": "Terrain has multiple height realization paths",
@@ -64,7 +82,23 @@
       ]
     },
     "details": "The general terrainHeight function resolves V3/legacy road and terminal shaping; cell generation uses optional supplied sampling, local road selection and resolution-dependent mesh clearance. Near cells use 12/16 segments in the cited host; the separate horizon world uses visual curvature with a later override. This creates differing realization rules; exact visible intersections and their cause are not yet proven.",
-    "target": "Resolve authoritative elevation and engineered surfaces once, then tessellate compatible near/far views. Keep visual horizon curvature presentation-only and match shared boundaries."
+    "target": "Resolve authoritative elevation and engineered surfaces once, then tessellate compatible near/far views. Keep visual horizon curvature presentation-only and match shared boundaries.",
+    "diagnostic": {
+      "status": "deterministic geometry probe reproduced height divergence; browser pixels not captured",
+      "fixture": "haul-procedural-safe-1-3b5b5",
+      "junctionCells": 27,
+      "sampledVertices": 29403,
+      "mismatchVerticesOver1cm": 5188,
+      "maxAbsoluteHeightDeltaMeters": 1.844,
+      "worst": {
+        "cell": "0:-4",
+        "x": 145,
+        "z": -620,
+        "meshHeight": 67.882,
+        "analyticHeight": 69.727
+      },
+      "mechanism": "High-detail cell mesh uses meshClearancePad = 160 / 32 * sqrt(2) + 0.6 = 7.6711 m; analytic terrainHeight falls back to 0.8 m."
+    }
   },
   {
     "finding": "Road topology, grading, visible ribbon and contact are separate paths",
@@ -81,7 +115,31 @@
         "src/game/road-structure-contact.mjs"
       ]
     },
-    "target": "Reuse the road graph and accepted deck/grade/safety constraints; one resolved corridor and explicit stacked structure layers drive terrain cuts, shoulders, mesh, wheel support and navigation. Do not globally flatten bridges or re-enable unqualified structures."
+    "target": "Reuse the road graph and accepted deck/grade/safety constraints; one resolved corridor and explicit stacked structure layers drive terrain cuts, shoulders, mesh, wheel support and navigation. Do not globally flatten bridges or re-enable unqualified structures.",
+    "diagnostic": {
+      "status": "coplanar surface overlap reproduced from source geometry; pixel z-fighting not captured",
+      "fixture": "haul-procedural-safe-1-3b5b5",
+      "uniqueJunctions": 84,
+      "junctionsWithMultipleDecks": 84,
+      "coplanarGroundLevelJunctions": 26,
+      "example": {
+        "x": 63.58,
+        "z": -320,
+        "edges": [
+          "endless:highway:1",
+          "endless:station:0:shortcut"
+        ],
+        "deckHeightsMeters": [
+          99.063,
+          99.063
+        ],
+        "widthsMeters": [
+          28,
+          28
+        ]
+      },
+      "mechanism": "roadRibbonData emits independent triangles per road segment; this path does not union or trim junction surfaces."
+    }
   },
   {
     "finding": "Town placement does not resolve the full foundation footprint",
@@ -96,7 +154,25 @@
       ]
     },
     "details": "Town instance y and collision proxy y sample terrain at parcel center; render uses model minimum Y adjustment. Full-footprint grade and foundation contact are not established by these samples.",
-    "target": "Use shared parcel IDs, footprint constraints, grade/foundation geometry, street connectivity and matching obstacle proxies; preserve authored terminal and loading gate geometry."
+    "target": "Use shared parcel IDs, footprint constraints, grade/foundation geometry, street connectivity and matching obstacle proxies; preserve authored terminal and loading gate geometry.",
+    "diagnostic": {
+      "status": "deterministic footprint-relief probe; actual rendered contact not captured",
+      "fixture": "haul-terminal-cohesive-crossings-0",
+      "towns": 1,
+      "buildingParcelsMeasured": 17,
+      "footprintsOverHalfMeterRelief": 17,
+      "worst": {
+        "parcel": "town:8:building:4",
+        "asset": "Apartment_LowRise",
+        "footprintMeters": [
+          11.3,
+          10.125
+        ],
+        "cornerReliefRangeMeters": 2.817,
+        "maxCornerDeviationFromCenterMeters": 1.815
+      },
+      "mechanism": "connected-town-host places each building from one terrainHeight sample at the parcel center; no full-footprint foundation fit."
+    }
   },
   {
     "finding": "Population uses several concurrent planners and hosts",
@@ -134,6 +210,170 @@
       ]
     },
     "details": "Core World active cells, visual targets, realization/decor queues and horizon hosts are distinct state surfaces. Ground support samples actual patch triangles when available and otherwise falls back to analytic terrain. Maintain accepted surface identity across generation/activation/retirement; avoid physics changing with presentation LOD. Preserve stale worker rejection, title/gameplay world adoption and checkpoint recovery."
+  },
+  {
+    "worldSystemInventory": {
+      "courseGenerators": [
+        {
+          "id": "finite-course",
+          "role": "finite/campaign",
+          "source": "src/game/generator.mjs"
+        },
+        {
+          "id": "endless-v1-v2",
+          "role": "legacy saves and explicit ?road=v2 fallback",
+          "source": "src/game/endless-highway.mjs; src/game/road-chunks.mjs"
+        },
+        {
+          "id": "endless-v3",
+          "role": "fresh endless default; saved journeys retain original generator",
+          "source": "src/game/road-v3-playable-course.mjs; src/game/road-v3-terrain-route.mjs; src/game/road-v3-journey.mjs; src/app/endless-roads.js"
+        }
+      ],
+      "populationGenerators": [
+        "legacy cell scenery",
+        "environment tiles",
+        "forest population",
+        "prebuilt tree library",
+        "connected settlements",
+        "roadside utilities",
+        "far-horizon macro sectors"
+      ],
+      "runtimeOrder": {
+        "generatedChunkOrder": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          11
+        ],
+        "bootstrapHosts": [
+          "endless-roads.js",
+          "freight-terminal-host.js",
+          "visual-presentation.js",
+          "hero-truck-host.js",
+          "traffic-vehicles-host.js",
+          "lighting-shadow-host.js",
+          "lighting-host.js",
+          "environment-tiles-host.js",
+          "guidance-v2.js",
+          "four-band-cel-host.js",
+          "sobel-outline-host.js",
+          "prebuilt-tree-host.js (optional)",
+          "forest-population-host.js (optional)",
+          "connected-town-host.js (optional)",
+          "menu-attract-host.js (optional)"
+        ]
+      },
+      "activeOverrideChains": [
+        {
+          "symbol": "generateEndlessCourse",
+          "chain": [
+            "endless-roads.js",
+            "freight-terminal-host.js"
+          ],
+          "active": "V3 fresh-run default; saved generator preserved; V2 explicit fallback; terminal wrapper adds authored yard except procedural-safe seeds."
+        },
+        {
+          "symbol": "updateWorldStreaming",
+          "chain": [
+            "app-chunk-8.js",
+            "app-chunk-20.js"
+          ],
+          "active": "V3 road advancement wraps World/patch streaming and freight station update."
+        },
+        {
+          "symbol": "buildHorizonPatch",
+          "chain": [
+            "app-chunk-12.js",
+            "app-chunk-13.js",
+            "app-chunk-14.js",
+            "app-chunk-16.js",
+            "visual-presentation.js"
+          ],
+          "active": "Final V2/V3 wrapper resamples terrainHeight; earlier noise-only horizon definitions are superseded."
+        },
+        {
+          "symbol": "horizonDrop",
+          "chain": [
+            "app-chunk-12.js",
+            "app-chunk-14.js",
+            "visual-presentation.js"
+          ],
+          "active": "atmosphericRollOff presentation transform."
+        },
+        {
+          "symbol": "realizeHorizonCell",
+          "chain": [
+            "app-chunk-12.js",
+            "app-chunk-14.js",
+            "app-chunk-16.js",
+            "endless-roads.js",
+            "visual-presentation.js"
+          ],
+          "active": "Final visual wrapper decorates road/horizon host."
+        },
+        {
+          "symbol": "cell realization and decoration",
+          "chain": [
+            "app-chunk-5.js",
+            "app-chunk-17.js",
+            "app-chunk-20.js",
+            "endless-roads.js",
+            "freight-terminal-host.js",
+            "environment-tiles-host.js",
+            "prebuilt-tree-host.js",
+            "forest-population-host.js",
+            "lighting-shadow-host.js",
+            "visual-presentation.js"
+          ],
+          "active": "Layered wrappers add roads, terminal, environment tiles, trees, forests, lighting and materials."
+        },
+        {
+          "symbol": "obstacleCandidates",
+          "chain": [
+            "app-chunk-7.js",
+            "freight-terminal-host.js",
+            "connected-town-host.js"
+          ],
+          "active": "Terminal and town obstacle proxies append to base candidates."
+        },
+        {
+          "symbol": "clearWorld and host cleanup",
+          "chain": [
+            "app-chunk-20.js",
+            "prebuilt-tree-host.js",
+            "forest-population-host.js"
+          ],
+          "active": "Base cleanup extended by tree and forest hosts."
+        }
+      ],
+      "conflicts": [
+        "Core World uses a flat coordinate surface; physical terrain is separately generated/rendered by cell hosts.",
+        "Cell mesh junction clearance pad and analytic terrainHeight use different values.",
+        "Truck contact uses patch triangles then analytic fallback; object hosts mix analytic and patch sampling.",
+        "Road ribbons are independent segment triangles with coplanar overlaps at some junctions.",
+        "Buildings sample parcel center only; no full-footprint foundation fit.",
+        "World feature/foundation adapter is registered but dormant because childDomains:false and loadCourse is not called."
+      ]
+    }
   },
   {
     "capabilities": {
@@ -178,40 +418,75 @@
           "status": "scaffolded; realBehavior false",
           "blocker": "No validated source parity or package export."
         }
-      ]
+      ],
+      "runtimeProbe": {
+        "status": "executed against recovered pinned vendor runtime",
+        "actualAppComposition": {
+          "childDomains": false,
+          "coreWorld": true,
+          "worldFoundation": false,
+          "worldFeatures": false,
+          "longHaulWorldFeatures": true,
+          "adapterLoadCourse": "throws: Long Haul world features require Core World child domains."
+        },
+        "childDomainsEnabledProbe": {
+          "worldFoundation": true,
+          "worldFeatures": true,
+          "adapterLoadCourse": "succeeded"
+        },
+        "activeProductApis": [
+          "longHaulWorldProfile",
+          "longHaulHorizonLodPolicy",
+          "longHaulRoadV3"
+        ],
+        "registeredButNotCalled": [
+          "longHaulWorldFeatures",
+          "longHaulWorldAtlas",
+          "longHaulRoadClasses",
+          "longHaulTerrainPolicy"
+        ],
+        "coreOwnership": "Core World manages identity/partition/cell lifecycle; Foundation resolves elevation, normals, slopes, material regions, surface continuity and ground-collision descriptors; World Features manages semantic identity/lifecycle/queries/compilation. Neither owns rendered meshes, GPU resources or a production physics solver.",
+        "kitDispositions": [
+          "seeded-world-patch-controller-kit: candidate; game already uses Core createWorldPatchPreparationController.",
+          "spatial-interaction-kit, build-placement-kit, terrain-ground-contact-domain-kit, vegetation-placement-domain-kit, world-zone-domain-kit and spatial-index-kit: scaffold/placeholder.",
+          "surface-placement-kit: XR surface/anchor interaction, not terrain foundation fitting.",
+          "forest-placement-kit: official generic vegetation placement, not a direct replacement for regional GLB/LOD population.",
+          "three-physics-view-kit, physics-runtime-adapter-kit and Rapier provider: candidates, not qualified production replacements."
+        ]
+      }
     },
-    "decision": "Retain current pin and reuse supported World, feature and patch-controller seams. Current upstream spatial/terrain/assembly/physics contracts cannot be claimed installed or qualified from their names. Inspect ownership and missing public capabilities before requesting a Nexus milestone."
+    "decision": "M02 should activate and integrate pinned Core World Foundation and World Feature child domains through an explicit semantic feature contract, then derive analytic queries, near-cell meshes, road/shoulder geometry, object foundations and collision descriptors from one resolved surface. Do not assume optional candidate Kits are installable or switch the Engine pin. Preserve truck, freight, V1/V2 saves and terminal while migrating."
   },
   {
     "m01": {
       "name": "World System Reconciliation",
-      "state": "partial; source-backed audit and spine delivered; runtime gates open",
+      "state": "Source recovery and deterministic geometry diagnosis complete; browser pixel capture and full-suite validation intentionally not performed; M02 baseline ready with visual qualification caveat.",
       "completed": [
-        "Canonical repo and exact revision recovered",
-        "Nontruncated tree and targeted world source inventory inspected",
-        "Installed vendor manifest and product Kit declarations inspected",
-        "Two external Kit candidate/scaffold manifests checked",
-        "Existing tracker workstream TLH-001 / LUM-000154 and related TLH-002, TLH-008, TLH-009 identified",
-        "Proposed canonical ownership and reference scenario recorded"
+        "Canonical repository and exact main revision recovered",
+        "Complete 659-file tracked source snapshot recovered into sandbox; no Git history",
+        "Active course generators, terrain/road/population systems, runtime chunk order and world-related override chains inventoried",
+        "Terrain mesh versus analytic height divergence reproduced on 27 junction cells (5,188 vertex mismatches; 1.844 m maximum)",
+        "Coplanar ground-level road ribbon overlaps reproduced at 26 of 84 V3 junctions",
+        "Building footprint relief measured across 17 parcels; all 17 exceed 0.5 m corner relief; worst center-to-corner deviation 1.815 m",
+        "Pinned Nexus Engine World/Foundation/Feature capabilities checked by runtime composition probe",
+        "Offline repeatable diagnostic script and npm command added",
+        "Spine and diagnostic evidence updated"
       ],
       "remaining": [
-        "Complete generator/override and invocation graph including every host and worker; classify active versus legacy paths",
-        "Recover complete executable source at pinned revision and confirm exact vendor hashes",
-        "Reproduce original rendering symptoms in actual runtime",
-        "Run representative seed and existing regression tests",
-        "Confirm actual public API compatibility and qualify reusable Kit/provider gaps",
-        "Review and accept canonical surface contract before M02"
+        "Actual browser/WebGL pixel reproduction remains blocked by local-navigation policy",
+        "No full game regression suite or target-device validation was run, per instruction",
+        "M02 must define and implement the canonical surface/foundation contract and revalidate affected gameplay paths"
       ],
       "blockers": [
-        "Sandbox git ls-remote failed: Could not resolve host github.com; no fresh local source checkout, browser run or captured render in this pass.",
-        "Historical docs/recovery-pass-20261210.md reports Chromium local navigation policy blocker; do not bypass it or relabel historical tests as current.",
-        "Borg Starter, guide and pinned review-candidate entry inspected; scoped turn-gate logic adapted to connector host, not installed/qualified Borg runtime."
+        "Chromium local navigation returns ERR_BLOCKED_BY_ADMINISTRATOR; no policy bypass attempted.",
+        "Source snapshot has all tracked files but no .git history; sandbox GitHub DNS unavailable.",
+        "Borg Starter/guide loaded; Borg Kit remains a review candidate and is not installed/runnable in this host."
       ]
     }
   },
   {
     "referenceScenario": {
-      "status": "proposed; not executed",
+      "status": "Deterministic source/geometry fixtures executed; visual capture not run",
       "seed": "haul-procedural-safe-1-3b5b5",
       "seedEvidence": "docs/unified-world-menu-pass03.md",
       "sequence": [
@@ -247,11 +522,35 @@
         "npm run validate:roads",
         "npm run validate:visuals",
         "npm run validate:gameplay"
-      ]
+      ],
+      "diagnosticCommand": "npm run diagnose:world",
+      "diagnosticSource": "tools/world-architecture-diagnostic.mjs",
+      "diagnosticEvidence": ".agent/world-architecture-diagnostic.json",
+      "measuredResults": {
+        "terrain": {
+          "seed": "haul-procedural-safe-1-3b5b5",
+          "junctionCells": 27,
+          "sampledVertices": 29403,
+          "mismatchVerticesOver1cm": 5188,
+          "maxDeltaMeters": 1.844
+        },
+        "roads": {
+          "uniqueJunctions": 84,
+          "coplanarGroundLevelJunctions": 26
+        },
+        "buildings": {
+          "seed": "haul-terminal-cohesive-crossings-0",
+          "parcels": 17,
+          "overHalfMeterRelief": 17,
+          "worstCornerReliefMeters": 2.817,
+          "worstCenterDeviationMeters": 1.815
+        }
+      },
+      "validationBoundary": "Targeted deterministic diagnostics only. No full npm test, build, browser screenshot, hardware test or gameplay acceptance performed."
     }
   },
   {
-    "continuation": "Finish M01 runtime reproduction and qualification; M02 only after canonical terrain/surface ownership and reference scenario are accepted.",
+    "continuation": "M01 source and geometry baseline is sufficient to begin M02. First enable pinned Core World Foundation and Feature child domains in an isolated composition; formalize semantic terrain/road/junction/parcel/population inputs; prove one canonical elevation/slope/material/ground-contact result across analytic queries and cell mesh vertices. Then derive road/junction geometry, building foundations and collision descriptors from that result. Keep visual clearance render-only; preserve V1/V2 saves, V3 route behavior, terminal, truck physics and gameplay. Browser pixel capture remains a later qualification gate.",
     "milestones": [
       "M02 canonical terrain/spatial ownership",
       "M03 integrated roads/junctions",
@@ -276,6 +575,26 @@
       "docs/unified-world-menu-pass03.md",
       ".agent/START_HERE.md"
     ],
-    "maintenance": "On meaningful changes, reread current head and spine, inject/refine thoughts beside prerequisites, preserve historical revision and failure provenance, parse and read back the exact resulting file. Fresh-agent and live runtime qualification are outstanding."
+    "maintenance": "Run npm run diagnose:world for the bounded deterministic M01 geometry probe. Update the spine after meaningful code/evidence changes; preserve source revisions and conflicting observations; do not claim pixel rendering or full-suite acceptance from this diagnostic."
+  },
+  {
+    "implementation": {
+      "status": "diagnostic tooling added; game runtime behavior unchanged",
+      "changedFiles": [
+        "tools/world-architecture-diagnostic.mjs",
+        "package.json (diagnose:world script)",
+        ".agent/world-architecture-diagnostic.json",
+        ".agent/spine.json"
+      ],
+      "command": "npm run diagnose:world",
+      "evidence": ".agent/world-architecture-diagnostic.json",
+      "noChanges": [
+        "src/game runtime",
+        "src/app runtime",
+        "vendor engine pin",
+        "gameplay/save contracts",
+        ".github/workflows/deploy-pages.yml"
+      ]
+    }
   }
 ]

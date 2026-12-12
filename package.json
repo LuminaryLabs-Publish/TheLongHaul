@@ -26,7 +26,8 @@
     "validate:startup": "node tools/validate-menu-startup.mjs",
     "validate:profiles": "node tests/scene-profile-contract-regression.mjs",
     "test:procedural-safe": "node --test tests/procedural-safe-endless-regression.mjs",
-    "test:forest": "node --test tests/forest-population-regression.mjs"
+    "test:forest": "node --test tests/forest-population-regression.mjs",
+    "diagnose:world": "node tools/world-architecture-diagnostic.mjs --write"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

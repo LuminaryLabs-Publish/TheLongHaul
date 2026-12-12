@@ -1,0 +1,159 @@
+#!/usr/bin/env node
+// Deterministic M01 source/geometry diagnostics. Not a full test suite or pixel-render acceptance test.
+import { readFile, writeFile } from 'node:fs/promises';
+import * as N from '../vendor/nexusengine.mjs';
+import { createLongHaulProductKits } from '../src/game/product-kits.mjs';
+import { createPlayableRoadV3Course } from '../src/game/road-v3-playable-course.mjs';
+import { createCourseCellDescriptor } from '../src/game/cell-descriptor.mjs';
+import { terrainHeight } from '../src/game/world-base.mjs';
+import { sampleTerrainTriangle } from '../src/game/world-contact.mjs';
+import { roadJunctionsInCell } from '../src/game/road-junction-clearance.mjs';
+import { roadV3SurfacesAt } from '../src/game/road-v3-geometry.mjs';
+import { parseSettlementGlb } from '../src/game/settlement-glb.mjs';
+
+const CELL = 160, PROGRESS = 1700;
+const SEED_ROADS = 'haul-procedural-safe-1-3b5b5';
+const SEED_TOWNS = 'haul-terminal-cohesive-crossings-0';
+const r = (n, d = 3) => Number(Number(n).toFixed(d));
+const cellFor = (x, z) => {
+  const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
+  return { id: cx + ':' + cz, coordinates: [cx, cz], bounds: {
+    minX: cx * CELL, maxX: (cx + 1) * CELL, minZ: cz * CELL, maxZ: (cz + 1) * CELL
+  }};
+};
+function junctionRecords(course, maxPerCell) {
+  const visited = new Set(), cells = new Map(), records = new Map();
+  for (const edge of course.edges || []) for (const sample of edge.samples || []) {
+    const cell = cellFor(sample.x, sample.z);
+    if (visited.has(cell.id)) continue;
+    visited.add(cell.id);
+    const found = roadJunctionsInCell(course, cell.bounds, { maxResults: maxPerCell });
+    if (found.length) cells.set(cell.id, cell);
+    for (const j of found) {
+      const edges = [...(j.edges || [])].sort();
+      const key = Math.round(j.x * 10) + ':' + Math.round(j.z * 10) + ':' + edges.join('|');
+      if (!records.has(key)) records.set(key, { ...j, edges });
+    }
+  }
+  return { cells: [...cells.values()], junctions: [...records.values()] };
+}
+function terrainProbe() {
+  const course = createPlayableRoadV3Course(SEED_ROADS, { progress: PROGRESS });
+  const found = junctionRecords(course, 1);
+  let sampled = 0, mismatches = 0, max = 0, worst = null;
+  const pads = [], segmentCounts = [];
+  for (const cell of found.cells) {
+    const patch = createCourseCellDescriptor(course, cell, { terrainSegments: 16 });
+    const n = patch.terrain.segments;
+    segmentCounts.push(n);
+    pads.push(CELL / n * Math.SQRT2 + 0.6);
+    for (let iz = 0; iz <= n; iz++) for (let ix = 0; ix <= n; ix++) {
+      const x = cell.bounds.minX + ix / n * CELL;
+      const z = cell.bounds.minZ + iz / n * CELL;
+      const mesh = sampleTerrainTriangle(patch, x, z)?.height;
+      const analytic = terrainHeight(course, x, z);
+      if (!Number.isFinite(mesh) || !Number.isFinite(analytic)) continue;
+      sampled++;
+      const delta = mesh - analytic;
+      if (Math.abs(delta) > 0.01) mismatches++;
+      if (Math.abs(delta) > max) {
+        max = Math.abs(delta);
+        worst = { cell: cell.id, x: r(x), z: r(z), meshHeight: r(mesh), analyticHeight: r(analytic), delta: r(delta), segments: n };
+      }
+    }
+  }
+  return { seed: SEED_ROADS, generatorVersion: course.generatorVersion, edgeCount: course.edges.length,
+    junctionCells: found.cells.length, sampledVertices: sampled, mismatchVertices: mismatches,
+    maxAbsDeltaMeters: r(max), junctionMeshSegments: [...new Set(segmentCounts)],
+    meshClearancePadMeters: [...new Set(pads.map(x => r(x, 4)))], worst };
+}
+function roadProbe() {
+  const course = createPlayableRoadV3Course(SEED_ROADS, { progress: PROGRESS });
+  const junctions = junctionRecords(course, 8).junctions;
+  let multiple = 0, coplanar = 0, example = null;
+  for (const j of junctions) {
+    const surfaces = roadV3SurfacesAt(course, j, 32).filter(s => s.distance <= s.width / 2 + 0.01);
+    const pairs = [];
+    for (let i = 0; i < surfaces.length; i++) for (let k = i + 1; k < surfaces.length; k++) {
+      const a = surfaces[i], b = surfaces[k];
+      if (a.edgeId !== b.edgeId) pairs.push({ a, b, dy: Math.abs(a.y - b.y) });
+    }
+    if (!pairs.length) continue;
+    multiple++;
+    const match = pairs.find(p => p.dy < 0.01 && p.a.structure !== 'bridge' && p.b.structure !== 'bridge');
+    if (match) {
+      coplanar++;
+      if (!example) example = { point: { x: r(j.x), z: r(j.z) }, edges: [match.a.edgeId, match.b.edgeId],
+        deckHeights: [r(match.a.y), r(match.b.y)], widths: [r(match.a.width), r(match.b.width)],
+        structures: [match.a.structure, match.b.structure] };
+    }
+  }
+  return { seed: SEED_ROADS, generatorVersion: course.generatorVersion, uniqueJunctions: junctions.length,
+    junctionsWithMultipleDecks: multiple, coplanarGroundLevelJunctions: coplanar,
+    sourceGeometry: 'roadRibbonData emits separate triangles per road segment; this path does not union or trim junction surfaces.', example };
+}
+async function buildingProbe() {
+  const course = createPlayableRoadV3Course(SEED_TOWNS, { progress: PROGRESS });
+  const root = 'assets/settlements/low-poly-neighborhood/';
+  const manifest = JSON.parse(await readFile(root + 'manifest.json', 'utf8'));
+  const models = new Map();
+  for (const b of manifest.buildings || []) {
+    const bytes = await readFile(root + b.file);
+    const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+    models.set(b.id, parseSettlementGlb(buffer).bounds);
+  }
+  let measured = 0, steep = 0, worst = null;
+  for (const town of course.towns || []) for (const parcel of [...(town.parcels || []), ...(town.outlyingParcels || [])]) {
+    const b = models.get(parcel.assetId);
+    if (!b) continue;
+    const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
+    const center = terrainHeight(course, parcel.x, parcel.z);
+    const h = Number(parcel.heading) || 0, co = Math.cos(h), si = Math.sin(h);
+    const corners = [[b.minX,b.minZ],[b.minX,b.maxZ],[b.maxX,b.minZ],[b.maxX,b.maxZ]].map(([x,z]) => {
+      const lx=x-cx, lz=z-cz;
+      return { x:parcel.x+lx*co+lz*si, z:parcel.z-lx*si+lz*co };
+    });
+    const heights = corners.map(p => terrainHeight(course,p.x,p.z));
+    const range = Math.max(...heights)-Math.min(...heights);
+    const deviation = Math.max(...heights.map(v => Math.abs(v-center)));
+    measured++;
+    if (range > 0.5) steep++;
+    if (!worst || deviation > worst.maxDeviationMeters) worst = {
+      town:town.id, parcel:parcel.id, asset:parcel.assetId,
+      footprintMeters:{width:r(b.maxX-b.minX),depth:r(b.maxZ-b.minZ)},centerHeight:r(center),
+      cornerHeights:heights.map(v=>r(v)),cornerReliefRangeMeters:r(range),maxDeviationMeters:r(deviation)
+    };
+  }
+  return { seed:SEED_TOWNS,generatorVersion:course.generatorVersion,townCount:(course.towns||[]).length,
+    parcelsMeasured:measured,footprintsOverHalfMeterRelief:steep,worst,
+    sourcePlacement:'connected-town-host.js positions each building from terrainHeight at the parcel center; no footprint grading/foundation fit is applied.' };
+}
+function nexusProbe() {
+  const product = createLongHaulProductKits(N);
+  const inspect = childDomains => {
+    const engine = N.createEngine({ kits:[N.createCoreWorldDomain({childDomains}),...product.kits] });
+    const api = engine.n;
+    let loadCourse;
+    try { api.longHaulWorldFeatures.loadCourse({seed:'world-architecture-probe',edges:[]}); loadCourse='succeeded'; }
+    catch (e) { loadCourse=e.message; }
+    return { childDomains,coreWorld:!!api.coreWorld,worldFoundation:!!api.worldFoundation,worldFeatures:!!api.worldFeatures,
+      longHaulWorldFeatures:!!api.longHaulWorldFeatures,longHaulWorldProfile:!!api.longHaulWorldProfile,
+      longHaulWorldAtlas:!!api.longHaulWorldAtlas,longHaulHorizonLodPolicy:!!api.longHaulHorizonLodPolicy,
+      longHaulRoadClasses:!!api.longHaulRoadClasses,longHaulTerrainPolicy:!!api.longHaulTerrainPolicy,
+      longHaulRoadV3:!!api.longHaulRoadV3,featureAdapterLoadCourse:loadCourse };
+  };
+  return { actualAppComposition:inspect(false),childDomainsEnabled:inspect(true) };
+}
+const spine = JSON.parse(await readFile('.agent/spine.json','utf8'));
+const baseline = spine.find(x=>x.baseline)?.baseline || {};
+const vendor = JSON.parse(await readFile('vendor/manifest.json','utf8'));
+const result = { schema:'long-haul.world-architecture-diagnostic/1',sourceRevision:baseline.revision || null,
+  nexusEngineRevision:vendor.nexusEngineRevision,threeVersion:vendor.threeVersion,sourceSnapshot:baseline.snapshot || null,
+  purpose:'M01 source-backed architecture baseline; targeted diagnostics only, not full validation.',
+  fixtures:{junctions:SEED_ROADS,settlements:SEED_TOWNS,progress:PROGRESS},
+  terrainMeshParity:terrainProbe(),roadJunctionOverlaps:roadProbe(),buildingFootprints:await buildingProbe(),
+  nexusComposition:nexusProbe(),validationBoundary:{fullTestSuiteRun:false,browserPixelCapture:false,
+    reason:'Deterministic source/geometry diagnostics only. Browser rendering is a separate evidence surface.'} };
+const output=JSON.stringify(result,null,2)+'\n';
+if(process.argv.includes('--write')) await writeFile('.agent/world-architecture-diagnostic.json',output);
+process.stdout.write(output);
