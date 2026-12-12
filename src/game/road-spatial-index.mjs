@@ -20,7 +20,7 @@ export function roadIndex(course){
     const k=key(x,z);if(!cells.has(k))cells.set(k,[]);cells.get(k).push(id);
   }
  }
- const index={edges:course.edges,edgeCount:course.edges?.length??0,cells,segments,terrainCells:new Map()};
+ const index={edges:course.edges,edgeCount:course.edges?.length??0,cells,segments,terrainCells:new Map(),neighborhoods:new Map()};
  cache.set(course,index);return index;
 }
 export function roadSegmentsNear(course,bounds){
@@ -31,14 +31,37 @@ export function roadSegmentsNear(course,bounds){
  for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)for(const id of index.cells.get(key(x,z))||[])ids.add(id);
  return [...ids].map(id=>index.segments[id]);
 }
-export function candidateRoadSegments(course,point){
- const index=roadIndex(course);if(!index)return [];
- const x=Math.floor(point.x/size),z=Math.floor(point.z/size),ids=new Set();
- for(let radius=0;radius<=3;radius++){
-  for(let dx=-radius;dx<=radius;dx++)for(let dz=-radius;dz<=radius;dz++)for(const id of index.cells.get(key(x+dx,z+dz))||[])ids.add(id);
-  if(ids.size&&radius>=1){const list=[...ids].map(id=>index.segments[id]); const near=list.some(({a,b})=>{const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((point.x-a.x)*dx+(point.z-a.z)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(point.x-a.x-t*dx,point.z-a.z-t*dz)<size*radius;});if(near)return list;}
+// Cache only topology. Distance and deck selection still depend on the exact
+// query. Preserve center-first insertion order for ties at junctions.
+function neighborhood(index,x,z,radius){
+ const id=key(x,z)+":"+radius;
+ const cached=index.neighborhoods.get(id);
+ if(cached)return cached;
+ const ids=new Set();
+ for(let r=0;r<=radius;r++){
+  for(let dx=-r;dx<=r;dx++)for(let dz=-r;dz<=r;dz++){
+   if(Math.max(Math.abs(dx),Math.abs(dz))!==r)continue;
+   const cell=index.cells.get(key(x+dx,z+dz));
+   if(cell)for(const segment of cell)ids.add(segment);
+  }
  }
- return index.segments; // preserves exact nearest semantics beyond populated cells
+ const list=Object.freeze(Array.from(ids,i=>index.segments[i]));
+ if(index.neighborhoods.size>=64)index.neighborhoods.delete(index.neighborhoods.keys().next().value);
+ index.neighborhoods.set(id,list);
+ return list;
+}
+export function candidateRoadSegments(course,point){
+ const index=roadIndex(course);if(!index)return noSegments;
+ const x=Math.floor(point.x/size),z=Math.floor(point.z/size);
+ for(let radius=1;radius<=3;radius++){
+  const list=neighborhood(index,x,z,radius);
+  for(const {a,b} of list){
+   const dx=b.x-a.x,dz=b.z-a.z;
+   const t=Math.max(0,Math.min(1,((point.x-a.x)*dx+(point.z-a.z)*dz)/(dx*dx+dz*dz||1)));
+   if(Math.hypot(point.x-a.x-t*dx,point.z-a.z-t*dz)<size*radius)return list;
+  }
+ }
+ return index.segments;
 }
 
 // Bounded terrain influence: the index already pads every road by >=48 metres.

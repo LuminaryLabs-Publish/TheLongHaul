@@ -99,5 +99,27 @@
       "geometries": 252,
       "forestTriangles": 162204
     }
-  ]
+  ],
+  "M31": {
+    "base": "72d6fef",
+    "scope": "Node CPU samples in sandbox. No FPS inference.",
+    "neighborhood": {
+      "queries": 1024,
+      "medianMs": [
+        8.076342,
+        0.50323
+      ],
+      "checksum": 1531392,
+      "repeat": "npm run profile:roads"
+    },
+    "projection": {
+      "queries": 2048,
+      "medianMs": [
+        24.58591,
+        14.787407
+      ],
+      "equalResults": 4096,
+      "comparison": "old score array and stable sort versus streaming minimum, same index, with and without progress hints"
+    }
+  }
 }

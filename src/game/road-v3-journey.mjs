@@ -218,7 +218,7 @@ export function roadV3PointAt(graph,progress,lateral=0) {
 
 export function roadV3Project(graph,position,{hint=null,radius=65}={}) {
   if(!graph?.edges?.length||![position?.x,position?.z].every(Number.isFinite))return null;
-  const hits=[];
+  let best=null;
   for(const {a,b,edge,segmentIndex} of candidateRoadSegments(graph,position)) {
     const dx=b.x-a.x,dz=b.z-a.z;
     const t=clamp(((position.x-a.x)*dx+(position.z-a.z)*dz)/(dx*dx+dz*dz||1),0,1);
@@ -230,19 +230,16 @@ export function roadV3Project(graph,position,{hint=null,radius=65}={}) {
     const nx=mix(a.nx,b.nx,t),nz=mix(a.nz,b.nz,t),normalLength=Math.hypot(nx,nz)||1;
     const lateral=((position.x-x)*nx+(position.z-z)*nz)/normalLength;
     const bank=mix(a.bank??0,b.bank??0,t);
-    hits.push({edgeId:edge.id,segmentIndex,x,z,y:mix(a.y,b.y,t)+bank*lateral,
-      distance:horizontal,lateral,bank,
-      progress:mix(a.progress,b.progress,t),structure:a.structure==='bridge'||b.structure==='bridge'?'bridge':null});
+    const y=mix(a.y,b.y,t)+bank*lateral,progress=mix(a.progress,b.progress,t);
+    const vertical=Number.isFinite(position.y)?Math.abs(y-position.y):0;
+    const continuity=Number.isFinite(hint)?Math.min(300,Math.abs(progress-hint))*.07:0;
+    const score=horizontal+vertical*2.5+continuity;
+    // Strict comparison retains the first candidate on equal scores.
+    if(!best||score<best.score)best={edgeId:edge.id,segmentIndex,x,z,y,
+      distance:horizontal,lateral,bank,progress,
+      structure:a.structure==='bridge'||b.structure==='bridge'?'bridge':null,score};
   }
-  if(!hits.length)return null;
-  // Both elevation and the last accepted road progress break X/Z crossing ties.
-  // Do not prefer another deck merely because its X/Z distance is smaller.
-  const scored=hits.map(hit=>{
-    const vertical=Number.isFinite(position.y)?Math.abs(hit.y-position.y):0;
-    const continuity=Number.isFinite(hint)?Math.min(300,Math.abs(hit.progress-hint))*.07:0;
-    return {...hit,score:hit.distance+vertical*2.5+continuity};
-  }).sort((a,b)=>a.score-b.score);
-  return scored[0];
+  return best;
 }
 
 export function roadV3WorldStreaming(graph,position,{cellSize=CELL_SIZE,radius=1,visualRadius=4}={}) {

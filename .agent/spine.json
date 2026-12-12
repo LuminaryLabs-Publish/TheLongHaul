@@ -760,6 +760,11 @@
     "limits": "Four-worker reruns failed at endless-highway and a 768 MB cap exhausted heap. Software frame timings cannot qualify target hardware. F02 only. Remaining production milestones and marketing video are open."
   },
   {
+    "finding": "M30 and M31. Removed overwritten sign and surface implementations. Reuse bounded center-first road neighborhoods per spatial index. Select V3 projection in one pass.",
+    "evidence": "219 tests passed with 2 workers. 492 ordered spatial checks and 4096 projection comparisons. See performance-baseline.json M31.",
+    "limits": "CPU microbenchmarks only. V1/V2 and asset fallbacks retained. Verify F02 browser and remaining host wrappers separately."
+  },
+  {
     "continuation": "Read .agent/production-plan.md, .agent/visual-review.json and .agent/visual-findings.json. F02 stationary review complete. Verify moving tire support, steep ramps and high-speed streaming next. Expand to the remaining fixtures. Keep Nexus child domains disabled until live parity and cost are verified. Performance and marketing acceptance remain open.",
     "milestones": [
       "M02 canonical terrain/spatial ownership",
