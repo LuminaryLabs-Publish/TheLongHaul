@@ -196,7 +196,10 @@
   });
   // Everything needed at a glance floats above the world.
   material(riskHud, transparentSurface);
-  material($('#drive-box'), transparentSurface);
+  material($('#drive-box'), {
+    ...transparentSurface, background:'linear-gradient(105deg,rgba(8,20,34,.84),rgba(8,20,34,.58))',
+    'border-left':'3px solid rgba(80,237,240,.85)', 'border-radius':'0 5px 5px 0'
+  });
   material(skillHud, { background: 'transparent', 'box-shadow': 'none' });
   material($('#skill-open'), {
     background: 'rgba(10,22,34,0.20)', border: '0',
@@ -280,6 +283,16 @@
       top:'auto',bottom,width:side,'max-width':side,
       'box-sizing':'border-box','flex-wrap':'nowrap','overflow':'hidden'
     });
+    dock($('#drive-box'), {gap:'8px',padding:mobile?'4px':'6px 12px'});
+    dock($('#drive-box .speed-readout'), {
+      flex:'1 1 auto','min-width':'0','flex-direction':'column','align-items':'center',gap:'4px'
+    });
+    dock($('#speed'), {'font-size':mobile?'28px':compact?'40px':'52px','min-width':'0'});
+    dock($('#drive-box .unit'), {'font-size':mobile?'9px':'11px','letter-spacing':'.16em'});
+    dock($('#condition-box'), {flex:mobile?'0 0 46%':'0 0 48%',padding:'0'});
+    for(const label of $('#condition-box').querySelectorAll('.meter-label')){
+      dock(label,{'font-size':compact?'9px':'11px','letter-spacing':'0'});
+    }
     dock(skillHud, {
       position:'absolute',left:'auto',right:edge+'px',
       top:'auto',bottom,width:side,'max-width':side,
@@ -289,7 +302,7 @@
     // Center strip remains below the ability art, not in the Q/E grid.
     const centerGap = Math.max(0,width - 2*(sideWidth+edge+12));
     const xpWidth = mobile ? Math.min(188,width-24) :
-      Math.min(240,Math.max(105,centerGap-8));
+      Math.min(284,Math.max(105,centerGap-8));
     dock(xpButton, {
       position:'absolute',left:'50%',right:'auto',top:'auto',
       bottom:mobile&&touch?'calc(52px + env(safe-area-inset-bottom))':bottom,
@@ -304,7 +317,7 @@
       'font-variant-numeric':'tabular-nums'
     });
     for(const [node,basis] of [
-      [$('#skill-level'),'52px'],[$('#skill-xp'),'86px'],[$('#skill-points'),'70px']
+      [$('#skill-level'),'52px'],[$('#skill-xp'),'86px'],[$('#skill-points'),'100px']
     ]) dock(node,{
       display:'block',position:'static',flex:'0 1 '+basis,
       'min-width':'0',overflow:'hidden','text-overflow':'ellipsis',
@@ -373,7 +386,9 @@
     // the freight advice mentions the wide/express options.
     const route = LongHaulGuidance.relevantRouteChoice(course, course?.generatorVersion === ROAD_V3_VERSION
       ? endlessHighwayProgress(course, readTruck().position) : -readTruck().position.z, 270);
-    const visibleFork = !model.transition && !f.onboard && route?.kind === 'loading-route' &&
+    const inYard = course?.freightTerminal && Math.hypot(
+      readTruck().position.x-course.origin.x, readTruck().position.z-course.origin.z) < 70;
+    const visibleFork = !inYard && !model.transition && !f.onboard && route?.kind === 'loading-route' &&
       route.consistent && route.leadMeters < 270 &&
       ['left','right'].includes(route.sides.safe) &&
       ['left','right'].includes(route.sides.express) &&
@@ -470,7 +485,7 @@
   realizeHorizonCell = function(patch) { originalHorizonRealize(patch); const entry = horizonHosts.get(patch.cellId); if (entry) applyMaterials(entry.group); };
   // Road reads as a cool blue-gray corridor against greener earthwork and
   // mountain terrain *before* either cel shading or Sobel edges are applied.
-  _lhAsphaltMaterial.color.set(0x3d596b); _lhPavedShoulderMaterial.color.set(0xa69b80);
+  _lhAsphaltMaterial.color.set(0x49525a); _lhPavedShoulderMaterial.color.set(0x908679);
   _lhAsphaltMaterial.userData.lhCelKind='road';
   _lhPavedShoulderMaterial.userData.lhCelKind='road';
   materials.road.userData.lhCelKind='road';
@@ -541,7 +556,7 @@
     fragmentShader:`uniform vec3 topColor,horizonColor,groundColor,sunColor,sunDirection;varying vec3 ray;
       void main(){vec3 n=normalize(ray);float h=n.y;
       vec3 color=mix(groundColor,horizonColor,smoothstep(-.2,.035,h));
-      color=mix(color,topColor,smoothstep(.025,.72,h));
+      color=mix(color,topColor,smoothstep(-.055,.36,h));
       float light=dot(n,normalize(sunDirection));
       color=mix(color,sunColor,smoothstep(.995,.9985,light)*.92);
       color+=sunColor*pow(max(0.,light),28.)*.06;
@@ -568,7 +583,7 @@
     cloudShadow:{value:new THREE.Color(0x8799ae)},
     sunColor:{value:new THREE.Color(0xffebcd)},
     sunDirection:{value:new THREE.Vector3(-.45,.82,-.34).normalize()},
-    weather:{value:0},extinction:{value:2.2}
+    weather:{value:0},extinction:{value:1.45}
   };
   const cloudRainShadow=new THREE.Color(0x5e6c83);
   const cloudMaterial=new THREE.ShaderMaterial({
@@ -584,6 +599,7 @@
   // Presentation-only seed: every generated run gets a new sky, including
   // retries of the exact same course. It never enters gameplay/save state.
   const makeCloudRunSeed=()=>{
+    if(window.runParity)return "1-3b5b5";
     if(globalThis.crypto?.getRandomValues){
       const bits=new Uint32Array(2);globalThis.crypto.getRandomValues(bits);
       return bits[0].toString(36)+'-'+bits[1].toString(36);
@@ -627,6 +643,7 @@
     cloudSeed=nextSeed;cloudLayoutUpdates++;cloudLastUpdate=-Infinity;
   }
   function positionClouds(state,seconds){
+    if(window.runParity)seconds=0;
     // A slow, repeating approach lets the truck drive beneath nearby banks.
     // Drift stays independent of camera or steering; the sky never billboards.
     cloudForwardProgress=course?.generatorVersion===ROAD_V3_VERSION
@@ -651,9 +668,9 @@
       cloudDummy.position.set(x,cloudHeight,z);
       cloudDummy.rotation.set(0,bank.variation*Math.PI*2,0);
       // Broad banks at varied depths, without raising their existing crowns.
-      const widthScale=[.91,1.13,1.32][layer];
+      const widthScale=[.78,.92,1.02][layer];
       const depthScale=[.61,.48,.42][layer];
-      const heightScale=bank.type==='cumulonimbus'?.67:.74;
+      const heightScale=bank.type==='cumulonimbus'?.48:.52;
       cloudDummy.scale.set(bank.width*widthScale,bank.height*heightScale,
         bank.width*depthScale);
       cloudDummy.updateMatrix();
@@ -665,9 +682,9 @@
   ensureCloudLayout(activeCloudSeed());
   scene.fog=new THREE.Fog(0xf1cca4,profile.clearNear,profile.clearFar);
   const fill=new THREE.DirectionalLight(0xb6d9ff,.65);worldRoot.add(fill,fill.target);
-  const colors={clearTop:new THREE.Color(0x697fae),rainTop:new THREE.Color(0x586d89),
-    clearHorizon:new THREE.Color(0xffd29b),rainHorizon:new THREE.Color(0xb9c7cf),
-    clearFog:new THREE.Color(0xebc8a4),rainFog:new THREE.Color(0xafc0c9),
+  const colors={clearTop:new THREE.Color(0x428cc9),rainTop:new THREE.Color(0x586d89),
+    clearHorizon:new THREE.Color(0xffecd2),rainHorizon:new THREE.Color(0xb9c7cf),
+    clearFog:new THREE.Color(0xd2dedf),rainFog:new THREE.Color(0xafc0c9),
     clearCloud:new THREE.Color(0xf8f8f4),rainCloud:new THREE.Color(0xc9d0de)};
   // The lighting host owns light colors and intensities; this host owns atmosphere and fog.
   function atmosphereFrame(state, milliseconds) {

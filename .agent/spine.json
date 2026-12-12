@@ -770,6 +770,16 @@
     "limits": "Snapshot covers the near-stationary fork. The external 0.0.5 Build source was inspected only. See platform-readiness.json."
   },
   {
+    "finding": "Sandbox visual pass on adc21b6. Legacy terminal spawn showed a blank board behind the route overlay. Label the yard and defer fork advice within 70 m of the terminal spawn. Use shared asphalt and preserve road contact geometry.",
+    "evidence": "Chromium 141 SwiftShader, haul-legacy-yard-1-3b5b5 at 960x540. Speed unit and both gauge labels fit after stacking. Hosted level 7 and local fixture are separate runs.",
+    "remaining": "Parking area still differs in shade from the ramp. Check the underlying terminal mesh before changing geometry. Recheck an earned skill point balance and mobile sizing."
+  },
+  {
+    "finding": "P1 comparison uses parity.html?fork and ?yard with private in-memory saves. Install the seed before menu attraction. Wind and sky randomness require independent control. The comparison wraps the existing Sobel and cel chain only in the test frame.",
+    "evidence": "Chromium 141 SwiftShader, 960x540, clear weather, real WebGL canvas before DOM HUD. Local fork and yard rendered. 17 targeted checks passed. Different scenes fail the pixel gate. Hosted readback pending.",
+    "repeat": "CHROMIUM=/path/to/chromium python tools/capture-parity.py ../frames then python tools/compare-parity.py local.png hosted.png delta.png. Render CPU timing excludes GPU completion."
+  },
+  {
     "continuation": "Run npm run audit:legacy and read .agent/production-plan.md M30–M44. Classify the remaining wrappers by caller, confirm moving wheel and streaming behavior and profile frame costs on hardware. M32 requires a compatible webModuleLinker and Build provider. Preserve checkpoint, truck and tree fallbacks. XR and marketing remain open.",
     "milestones": [
       "M02 canonical terrain/spatial ownership",

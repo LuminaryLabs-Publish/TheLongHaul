@@ -27,6 +27,7 @@
     "src/app/app-chunk-21.js",
     "src/app/app-chunk-22.js",
     "src/app/app-chunk-11.js",
+    "src/app/parity.js",
     "src/app/endless-roads.js",
     "src/app/freight-terminal-host.js",
     "src/app/visual-presentation.js",
@@ -317,6 +318,11 @@
       "src/app/app-chunk-21.js",
       "src/app/visual-presentation.js"
     ],
+    "renderer.render": [
+      "src/app/parity.js",
+      "src/app/four-band-cel-host.js",
+      "src/app/sobel-outline-host.js"
+    ],
     "endlessHighwayProgress": [
       "src/app/endless-roads.js",
       "src/app/freight-terminal-host.js"
@@ -324,10 +330,6 @@
     "advanceEndlessHighway": [
       "src/app/endless-roads.js",
       "src/app/freight-terminal-host.js"
-    ],
-    "renderer.render": [
-      "src/app/four-band-cel-host.js",
-      "src/app/sobel-outline-host.js"
     ],
     "rebuild": [
       "src/app/prebuilt-tree-host.js",

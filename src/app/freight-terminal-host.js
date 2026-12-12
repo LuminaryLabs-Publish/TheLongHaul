@@ -96,12 +96,30 @@
   };
   function buildParkingApron(){
     const apron=new THREE.Mesh(new THREE.BoxGeometry(81,.14,101),
-      new THREE.MeshStandardMaterial({color:0x41484e,roughness:.91}));
+      _lhAsphaltMaterial);
     apron.name='TLH_FREIGHT_PLAYER_PARKING_APRON';apron.position.set(8.5,.055,-157);
     apron.receiveShadow=true;art.add(apron);
     const paint=new THREE.MeshBasicMaterial({color:0xe9e0c4,depthWrite:false});
     const bar=(x,z,w,d)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,.025,d),paint);
       m.position.set(x,.16,z);art.add(m);return m;};
+    // The board faces the parking aisle. Keep the legend valid for both exits.
+    if(typeof document.createElement==='function'){
+      const canvas=document.createElement('canvas');
+      canvas.width=1536;canvas.height=256;
+      const ctx=canvas.getContext('2d');
+      if(ctx){
+        ctx.fillStyle='#00564e';ctx.fillRect(0,0,1536,256);
+        ctx.strokeStyle='#f7fffa';ctx.lineWidth=9;ctx.strokeRect(12,12,1512,232);
+        ctx.fillStyle='#ffbf38';ctx.fillRect(40,40,208,176);
+        ctx.textAlign='center';ctx.font='bold 144px sans-serif';
+        ctx.fillStyle='#172537';ctx.fillText('01',144,180);
+        ctx.fillStyle='white';ctx.fillText('FREIGHT YARD',880,180,1180);
+        const map=new THREE.CanvasTexture(canvas);
+        map.colorSpace=THREE.SRGBColorSpace;
+        const face=new THREE.Mesh(new THREE.PlaneGeometry(25.2,4.05),new THREE.MeshBasicMaterial({map}));
+        face.position.set(0,8.35,-198.4);art.add(face);
+      }
+    }
     // Actual player parking spot at x=0, z=-132 with an aisle to the ramp.
     for(const x of [-20,-10,0,10,20]){
       bar(x-4.2,-130,.16,22);bar(x+4.2,-130,.16,22);

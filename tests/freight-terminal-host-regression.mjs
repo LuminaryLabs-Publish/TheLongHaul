@@ -14,6 +14,7 @@ const bytes=readFileSync(new URL('../assets/freight-terminal/terminal-yard.glb',
 const asset=bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);
 const group=new THREE.Group(),hosts=new Map();let refresh=0,driving=0;
 const c={
+  _lhAsphaltMaterial:new THREE.MeshStandardMaterial(),
   THREE,URL,console,worldRoot:group,createTrafficVehicleFactory,
   evaluateFreightTerminalTraffic,terminalTrafficCollisionProxies,FREIGHT_TERMINAL_TRAFFIC,
   simulationFrozen:()=>false,
@@ -34,6 +35,7 @@ const c={
 vm.runInNewContext(readFileSync(new URL('../src/app/freight-terminal-host.js',import.meta.url),'utf8'),c,{timeout:2000});
 assert.equal(await c.LongHaulFreightTerminal.readyPromise,true,'actual static GLB loads');
 assert.equal(c.LongHaulFreightTerminal.getState().ready,true);
+assert.equal(group.getObjectByName('TLH_FREIGHT_PLAYER_PARKING_APRON').material,c._lhAsphaltMaterial);
 assert.ok(group.children[0].children.length>=30,'terminal material batches render without duplicate highway/terrain');
 const fresh=c.generateEndlessCourse('real-host-new');
 assert.equal(fresh.freightTerminal.id,FREIGHT_TERMINAL_VERSION);

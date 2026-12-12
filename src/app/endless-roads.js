@@ -69,11 +69,11 @@
       const edgeLine = five && Math.abs(offset) > 8;
       const outer = five && Math.abs(Math.abs(offset) - 5.1) < .1 && dashed;
       const lateral = edgeLine ? Math.sign(offset) * p.laneFactor * 1.7 : offset;
-      const paintWidth = outer ? width * taper : width;
+      const paintWidth = width * 1.7 * (outer ? taper : 1);
       for (const side of [-1, 1]) {
         // Existing markings use the opposite lateral normal to highway points.
         const v = -lateral + side * paintWidth / 2;
-        vertices.push(p.x + p.nx * v, p.y + .145 + p.bank * v, p.z + p.nz * v);
+        vertices.push(p.x + p.nx * v, p.y + .155 + p.bank * v, p.z + p.nz * v);
       }
     }
     const queue = group.userData.roadPaint ??= new Map();

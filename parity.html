@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<title>The Long Haul · Render comparison</title>
+<style>
+body{margin:0;background:#101c28;color:#ecf4fb;font:15px system-ui}
+iframe,img{display:block;border:none;width:960px;height:540px}
+main{padding:14px}a{color:#65ece7;margin-right:20px}pre{white-space:pre-wrap}
+</style>
+<iframe width="960" height="540" title="Isolated game view" inert></iframe>
+<main><a href="?fork">Highway fork</a><a href="?yard">Freight yard</a>
+<pre id="report">Preparing game…</pre></main>
+<script>
+const view=document.querySelector('iframe'),report=document.querySelector('#report');
+const scene=location.search==='?yard'?'yard':'fork';
+const timer=setTimeout(()=>report.textContent='Timed out. Reload to retry.',240000);
+window.showFrame=(url,details)=>{
+  clearTimeout(timer);
+  const image=new Image();
+  image.alt=scene+' benchmark';
+  image.onload=()=>{
+    view.replaceWith(image);
+    report.textContent=details;
+  };
+  image.src=url;
+};
+view.src='./index.html?parity='+scene;
+</script></html>
