@@ -1,0 +1,9 @@
+{
+  "fixture": "haul-procedural-safe-1-3b5b5",
+  "findings": [
+    {"id":"F02-01","symptom":"Tan wedge cuts across the paved fork","owner":"src/app/endless-roads.js","action":"Clip the opposing ground deck from each visual shoulder after contact indexing","geometry":"First five spans, near overlap within 2 m. Shortcut shoulder 713.148 to 0 square metres, highway shoulder 709.640 to 0. Includes hidden surfaces. Do not sum as visible area.","remaining":"Other crossings and wheel height parity are open."},
+    {"id":"F02-02","symptom":"Freight text and U prompt clipped","owner":"src/app/visual-presentation.js","action":"Separate objective width from speed rail and rebalance skill button","remaining":"Earned points and portrait sizes are open."},
+    {"id":"F02-03","symptom":"Abrupt test teleport can expose unfinished road streaming","owner":"src/app/app-chunk-8.js","action":"Wait for destination cell and actual shortcut in evidence fixture","remaining":"Runtime transition remains open. Reproduce during normal high-speed driving before modifying streaming."},
+    {"id":"F02-04","symptom":"Truck contact shadow appears detached and paint thins at distance","owner":"src/app/visual-presentation.js","action":"Open","remaining":"Inspect wheel-level suspension and paint depth in motion."}
+  ]
+}

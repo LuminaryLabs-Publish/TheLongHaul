@@ -88,3 +88,25 @@ assert.ok(clipped.indices.every(i=>clipped.positions[i*3]>=5-1e-8));
 assert.ok(clipped.uvs.every(Number.isFinite));
 for(const sample of mainRoad.samples)sample.structure='bridge';
 assert.deepEqual(projectFreightShoulders({edges:[mainRoad]},[shortcut],raw),raw);
+
+// Measure both shoulder directions across the first 25 m of the real fork.
+// Use the actual host datum (-.12 on samples, +.055 for shoulders).
+for(const [id,decks] of [['endless:station:0:shortcut',owners],['endless:highway:1',branch]]){
+  const edge=course.edges.find(e=>e.id===id);
+  const points=edge.samples.slice(0,6).map(p=>({...p,y:p.y-.12}));
+  const spans=points.slice(1).map((b,i)=>({type:edge.type,a:points[i],b}));
+  const data=roadRibbonData(spans,1.36,.055);
+  const visible=projectFreightShoulders(course,spans,data);
+  function sharedArea({positions,indices}){
+    let sum=0;
+    for(let i=0;i<indices.length;i+=3){
+      const face=indices.slice(i,i+3).map(j=>({x:positions[3*j],y:positions[3*j+1],z:positions[3*j+2]}));
+      for(const deck of decks)sum+=overlap(face,deck,2)?.near??0;
+    }
+    return sum;
+  }
+  const beforeArea=sharedArea(data),afterArea=sharedArea(visible);
+  console.log({id,beforeArea,afterArea});
+  assert.ok(beforeArea>1 && afterArea<.0001);
+  assert.ok(visible.positions.every(Number.isFinite));
+}

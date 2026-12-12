@@ -1,0 +1,13 @@
+{
+  "scope": "V3 freight opening and terminal",
+  "owners": [
+    {"system":"world streaming","source":"src/app/app-chunk-8.js","contract":"Core World focus and prepared cells","extension":"src/app/app-chunk-20.js"},
+    {"system":"road elevation","source":"src/game/road-v3-playable-course.mjs","contract":"sampled course sections"},
+    {"system":"mesh and contact index","source":"src/app/app-chunk-17.js","contract":"index original deck and shoulder before visual clipping"},
+    {"system":"V3 ribbon and markings","source":"src/app/endless-roads.js","contract":"apply shoulder projection after contact indexing, flush batched paint"},
+    {"system":"material lighting","source":"src/app/four-band-cel-host.js","contract":"Three shader injection using presentation profile"},
+    {"system":"freight and experience layout","source":"src/app/visual-presentation.js","contract":"dock existing live controls on resize"},
+    {"system":"terminal apron","source":"src/app/freight-terminal-host.js","contract":"decorative static geometry only"}
+  ],
+  "open": ["Do not enable child domains without live contact parity", "Check all horizon and town overrides before removal"]
+}

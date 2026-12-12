@@ -745,7 +745,12 @@
     "limits": "Software rendering gives no hardware performance qualification. Earned skill points, narrow phones and moving routes remain unverified."
   },
   {
-    "continuation": "M02 isolated terrain, course reload and LOD checks passed. Keep child domains disabled until real-host wheel, portal and shoulder parity and cost are verified. Review safe-V3 first shortcut, steep town entrances, truck shading and forest reentry in the pinned browser. Use separate terminal and procedural fixtures. Blender is operational. Chromium binary absent and Xorg could not create a display. Browser capture and YouTube edit remain open.",
+    "finding": "F02 matched route harness and first five-span overlap checks added.",
+    "evidence": "See .agent/visual-findings.json, .agent/asset-inventory.json, .agent/system-ownership.json and .agent/production-plan.md.",
+    "limits": "A test teleport initially exposed incomplete terrain coverage. Capture waits for streamed fork. Runtime streaming remains under review."
+  },
+  {
+    "continuation": "Read .agent/production-plan.md and .agent/visual-findings.json. Chromium 141 SwiftShader now renders F02. Recheck wheel heights and streaming before expanding the fixture set. Keep child domains disabled until live parity and cost are verified. No hardware performance or trailer acceptance yet.",
     "milestones": [
       "M02 canonical terrain/spatial ownership",
       "M03 integrated roads/junctions",

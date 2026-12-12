@@ -1,0 +1,225 @@
+{
+  "scope": "Tracked glTF files under assets. Runtime generated meshes excluded.",
+  "models": [
+    {
+      "path": "assets/freight-terminal/dock.glb",
+      "bytes": 148788,
+      "sha256": "44d34c5066ae52abcbec7f3776a05536b1a2c366ad9d85bf87fb4a8e8b9bcb1d"
+    },
+    {
+      "path": "assets/freight-terminal/terminal-yard.glb",
+      "bytes": 5140344,
+      "sha256": "7beb14ed2ed97cd596d27b9399a68f2838c3e26d5fca33f9958af4c46e24d380"
+    },
+    {
+      "path": "assets/neighborhood/Tree_Maple.glb",
+      "bytes": 7160,
+      "sha256": "51a0968cde25cdc0d95515c407903fa73592f356d5a470d6a8c29e3e596c4fbb"
+    },
+    {
+      "path": "assets/settlements/low-poly-neighborhood/Apartment_LowRise.glb",
+      "bytes": 53152,
+      "sha256": "38f471e48321229ccbc807f191ab8d7dc7248612870be81a5623494a1a80a155"
+    },
+    {
+      "path": "assets/settlements/low-poly-neighborhood/Garage_Detached.glb",
+      "bytes": 9008,
+      "sha256": "abedf6c3415c20213672bc1dec9a499e749611b3625b463e05d2eaafc163543d"
+    },
+    {
+      "path": "assets/settlements/low-poly-neighborhood/Gazebo_Park.glb",
+      "bytes": 11812,
+      "sha256": "d4d51207f5a4336346123741cf2a8f2cbd53541f728e897db8240ab805d502fd"
+    },
+    {
+      "path": "assets/settlements/low-poly-neighborhood/House_Bungalow.glb",
+      "bytes": 19468,
+      "sha256": "df507cdbec0adf27363a1951b3abaa3688556f9ca9331883d766d4f01186c032"
+    },
+    {
+      "path": "assets/settlements/low-poly-neighborhood/House_Cottage.glb",
+      "bytes": 18140,
+      "sha256": "14c4791b4b251c95ab31ba7f735e15c2ccfb9cff2c3c79503abd28460351bf80"
+    },
+    {
+      "path": "assets/settlements/low-poly-neighborhood/House_Craftsman.glb",
+      "bytes": 18544,
+      "sha256": "7e606f9512ae1c321370cf52fb98ee2c34fc7ad601e8df587f31256fb1787cdb"
+    },
+    {
+      "path": "assets/settlements/low-poly-neighborhood/House_Duplex.glb",
+      "bytes": 22680,
+      "sha256": "686b25134c1de60e2836faaac13b285933de38becd15f4ac806a41eb3a095d87"
+    },
+    {
+      "path": "assets/settlements/low-poly-neighborhood/House_Modern.glb",
+      "bytes": 16952,
+      "sha256": "937ac87e2b651e7f698a8c279c872bfee08f995da8574319d9b15eb2ecbd6148"
+    },
+    {
+      "path": "assets/settlements/low-poly-neighborhood/House_Ranch.glb",
+      "bytes": 14288,
+      "sha256": "13fecb789322344fc2727ee2fdf818ed9b54fce28e69173531fe6a33998b6ff2"
+    },
+    {
+      "path": "assets/settlements/low-poly-neighborhood/House_SplitLevel.glb",
+      "bytes": 15564,
+      "sha256": "8d9538834165d61ae4bd3e96027d08bb698101ab8e7cba8189cdb34660efc9f1"
+    },
+    {
+      "path": "assets/settlements/low-poly-neighborhood/House_Townhouse.glb",
+      "bytes": 21796,
+      "sha256": "7aa9449071bd2dc18f678cad0213b806e8578c00b9b0b02f91f740f836dbf9fb"
+    },
+    {
+      "path": "assets/settlements/low-poly-neighborhood/House_TwoStory.glb",
+      "bytes": 21220,
+      "sha256": "48a65c058a9263fc3a2c69f99e04d4c19539fee5a6fb74bfb12c7f0c2078e5cc"
+    },
+    {
+      "path": "assets/settlements/low-poly-neighborhood/House_Victorian.glb",
+      "bytes": 29692,
+      "sha256": "b75294fac930dab3f46f2b405b1c86829504677dce2c395f842ed5df4c608c12"
+    },
+    {
+      "path": "assets/settlements/low-poly-neighborhood/Shed_Garden.glb",
+      "bytes": 11184,
+      "sha256": "69aeec60844b10c40b9bb943b0544c39a214a95299b0a9a0f89f5ac7cbb8c714"
+    },
+    {
+      "path": "assets/settlements/low-poly-neighborhood/Shop_Bookstore.glb",
+      "bytes": 14336,
+      "sha256": "87c094c608fd0def192fd6167dc3d2a1ee5c5d6768492eb1bc902fffa25fd2e2"
+    },
+    {
+      "path": "assets/settlements/low-poly-neighborhood/Shop_Cafe.glb",
+      "bytes": 20896,
+      "sha256": "d030cee483043d7fa23991d9c26ff9e255d016c1f424d48f4e64e105e466212e"
+    },
+    {
+      "path": "assets/settlements/low-poly-neighborhood/Shop_CornerMarket.glb",
+      "bytes": 14508,
+      "sha256": "29cabd7fca164a0f7a27a067f7fe29a34d80242c39c4a6ea581f236769c76712"
+    },
+    {
+      "path": "assets/trees/forest/conifer_LOD0.glb",
+      "bytes": 218516,
+      "sha256": "01931693babacb43ecd0aa068951a7a121bfecc2186386d7daa506cbd1ad5f64"
+    },
+    {
+      "path": "assets/trees/forest/conifer_LOD1.glb",
+      "bytes": 190508,
+      "sha256": "54b6cdb00422d7ae7e1113c440ac5fa24e71d591bea965f06bb9b1e91cfc8ece"
+    },
+    {
+      "path": "assets/trees/forest/conifer_LOD2.glb",
+      "bytes": 141776,
+      "sha256": "f292259d95c0e9c4b0661665c13510f7b72c8098c7ca2e0fec545940621ccfa4"
+    },
+    {
+      "path": "assets/trees/forest/conifer_LOD3.glb",
+      "bytes": 189592,
+      "sha256": "dc5c38fe2689841f68a3fa46a0c7ab5ff64c1f748bc3e54af150dacee7d01582"
+    },
+    {
+      "path": "assets/trees/forest/conifer_LOD4.glb",
+      "bytes": 189128,
+      "sha256": "b20e6475fd6ac244093947dda8f450b64149ac18aa243aaa25c385ceac5216e8"
+    },
+    {
+      "path": "assets/trees/forest/oak_LOD0.glb",
+      "bytes": 154472,
+      "sha256": "f151e9d3d6f10639be5ab1c4c26120384b757690dbc0474af1a7d69d926d5abf"
+    },
+    {
+      "path": "assets/trees/forest/oak_LOD1.glb",
+      "bytes": 91736,
+      "sha256": "8dd8fd0afa012394ff7dc7eac97c4300e562c7e98a6522fca520e3dac073233e"
+    },
+    {
+      "path": "assets/trees/forest/oak_LOD2.glb",
+      "bytes": 82496,
+      "sha256": "b650b7025f828786c59accd8511b5cc07bd9650eb0fca354b4c0ecb6936d8ea6"
+    },
+    {
+      "path": "assets/trees/forest/oak_LOD3.glb",
+      "bytes": 215420,
+      "sha256": "263f20855fa80168bb8425b9514b8ee334b7f2f9a93d632ebb963281b7e15f01"
+    },
+    {
+      "path": "assets/trees/forest/oak_LOD4.glb",
+      "bytes": 214960,
+      "sha256": "74410638e469ba577e38dc6076be5ec13d7aee26e626c30f59f2a60dbb437eca"
+    },
+    {
+      "path": "assets/trees/forest/palm_LOD0.glb",
+      "bytes": 80856,
+      "sha256": "48a10ee6a87da98351364b4101cb01da35f1ef75957c8050c787da32c065ed3e"
+    },
+    {
+      "path": "assets/trees/forest/palm_LOD1.glb",
+      "bytes": 44732,
+      "sha256": "4e8aafc5857d5de26e507d2eabd3afff87038649415f540f7ebad4d9eb2c4470"
+    },
+    {
+      "path": "assets/trees/forest/palm_LOD2.glb",
+      "bytes": 39264,
+      "sha256": "7e759ba344c991abd65f0374e57967c3618070fd5bc3068aec65890bc90a4b1c"
+    },
+    {
+      "path": "assets/trees/forest/palm_LOD3.glb",
+      "bytes": 164676,
+      "sha256": "1d67cd11962c49666b0bde784a89ab65158ac2a93b24e4c51af830cae00c70d2"
+    },
+    {
+      "path": "assets/trees/forest/palm_LOD4.glb",
+      "bytes": 164212,
+      "sha256": "a6811b99832fbd547a0e2a251ddbbcad8b86030fb911da634fc0c0ad984fad10"
+    },
+    {
+      "path": "assets/trees/paper_birch_LOD0.glb",
+      "bytes": 1548188,
+      "sha256": "423c573ea9fea26a277de1e6965d9ef129e0686c1442f2202ca7a28fab51b123"
+    },
+    {
+      "path": "assets/trees/paper_birch_LOD1.glb",
+      "bytes": 1144992,
+      "sha256": "899b0ab0f88f969f0e560bc9d7a7469f1f2c2c937aa424dff397784e50fbc666"
+    },
+    {
+      "path": "assets/trees/paper_birch_LOD2.glb",
+      "bytes": 936672,
+      "sha256": "a4ad3aab87076d04cc87d7ad46fc8ed61d586c7accf9724a5bcc0cf8f5d56a02"
+    },
+    {
+      "path": "assets/trees/red_maple_LOD0.glb",
+      "bytes": 1660588,
+      "sha256": "b6fcc5aa9f28ad8b8ec9d685f83ff91eaba26548099f0a56b307a7f355b34f5d"
+    },
+    {
+      "path": "assets/trees/red_maple_LOD1.glb",
+      "bytes": 1177024,
+      "sha256": "2e5b97ac94177205041f19a2e917aee22bc4f0750fdc245fef6149768b5fea56"
+    },
+    {
+      "path": "assets/trees/red_maple_LOD2.glb",
+      "bytes": 862680,
+      "sha256": "214d9a5f30b16d5e48ad626d2b7de315e7903002daff6f89dbfe9b6f28d4f292"
+    },
+    {
+      "path": "assets/trees/weeping_willow_LOD0.glb",
+      "bytes": 1919092,
+      "sha256": "aea128a8ca43de925aa9ed30b0814a80ac68cdced6698a2a63c48044d85895b1"
+    },
+    {
+      "path": "assets/trees/weeping_willow_LOD1.glb",
+      "bytes": 1355752,
+      "sha256": "6b21b79a92a300110ffc1f64c2fd525934733d18e468ba05bdb4dc7c8dd4f5ec"
+    },
+    {
+      "path": "assets/trees/weeping_willow_LOD2.glb",
+      "bytes": 986036,
+      "sha256": "c254d7d77f8a399297e3cd863d48edee85404222e491b12b18e076fe459a9917"
+    }
+  ]
+}
