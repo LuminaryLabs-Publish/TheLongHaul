@@ -695,6 +695,11 @@
     "limits": "Source and host checks only. No browser shader compilation or pixel acceptance."
   },
   {
+    "finding": "Traversal check now distinguishes 13 trunk nodes from bounded district topology, verifies unique identities at every window change and uses the existing road-chunks bounds. No gameplay change.",
+    "evidence": "node tests/road-traversal-regression.mjs passed 36000 ticks, 42 updates, max 24 edges, 14 deliveries and zero lost loads.",
+    "limits": "Original V2 road graph hash mismatch also reproduced on 1f3771f. Preserve freeze hashes until provenance reconciled. forest-worker-node.mjs is a worker helper and cannot run directly."
+  },
+  {
     "continuation": "M02 in progress. Before live integration, expand isolated V3 checks to terminal pads, shoulders, sector and cell seams, LOD and streaming reloads. Confirm semantic portal corridors do not claim driving support. Keep live child domains disabled until qualified. Preserve render-only excavation, freight gameplay, truck physics, saves and engine pin.",
     "milestones": [
       "M02 canonical terrain/spatial ownership",

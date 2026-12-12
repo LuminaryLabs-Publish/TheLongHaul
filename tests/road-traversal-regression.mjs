@@ -15,6 +15,14 @@ const truck=engine.n.longHaulTruck,p=endlessHighwayPoint(course,0),journey=creat
 truck.reset({x:p.x,y:p.y+.92,z:p.z,heading:p.heading});engine.tick(0);
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 let maxOffset=0,maxEdges=0,maxRoll=0,updates=0,pickups=0,deliveries=0,previousCargo=null;
+// The trunk window is fixed. Connected district nodes are separate.
+function checkWindow(){
+  assert.equal(course.nodes.filter(n=>n.branchId==='trunk').length,13);
+  assert.ok(course.edges.length<=24+8 && course.nodes.length<=16+6);
+  assert.equal(new Set(course.edges.map(e=>e.id)).size,course.edges.length);
+  assert.equal(new Set(course.nodes.map(n=>n.id)).size,course.nodes.length);
+}
+checkWindow();
 const seen=new Set(),loads=new Set();
 for(let tick=0;tick<600*60;tick++) {
   const state=truck.getState(),s=-state.position.z,road=nearestRoad(course,state.position),chunk=roadChunkAt(seed,s);
@@ -32,11 +40,11 @@ for(let tick=0;tick<600*60;tick++) {
   for(const event of events){if(event.type==='cargo-picked-up')pickups++;if(event.type==='cargo-delivered')deliveries++;}
   const freight=journey.getState(),cargoKey=freight.cargo?.id??null;
   if(cargoKey!==previousCargo){truck.setCargo(freight.cargo);previousCargo=cargoKey;if(cargoKey)loads.add(cargoKey);}
-  if(advanceEndlessHighway(course,after.position).changed)updates++;
+  if(advanceEndlessHighway(course,after.position).changed){updates++;checkWindow();}
 }
 const final=journey.getState(),state=truck.getState();
 assert.ok(deliveries>=5 && pickups>=deliveries,'repeated physical gate crossings settle freight');
 assert.ok(seen.size>=9,'sustained run visits varied road features');
-assert.ok(maxEdges<=20 && course.nodes.length===13,'retained road data stays bounded');
+checkWindow();
 assert.equal(final.lost,0,'normal safe-route traversal preserves cargo');
 console.log(JSON.stringify({status:'PASS',scope:'600 seconds of actual engine/product simulation with analog test driver; no browser or video',simulationSeconds:600,ticks:36000,metres:-state.position.z,features:[...seen],cargoProfiles:[...loads],pickups,deliveries,lost:final.lost,earnedCash:final.earnedCash,maxOffset,maxRoll,maxEdges,updates}));
