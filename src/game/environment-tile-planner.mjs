@@ -1,4 +1,5 @@
 // Deterministic tile placement overlay: never changes road/topology/collisions.
+import {locate,value} from './environment-profiles.mjs';
 import {hashText} from './shared.mjs';
 import {roadSegmentsNear} from './road-spatial-index.mjs';
 import {ROAD_V3_VERSION} from './road-v3-geometry.mjs';
@@ -39,7 +40,7 @@ const decorate=(kind,pose,id,scale,role='roadside',templateId=null,variantId=nul
 const mainTypes=['tree','rock','shelter','rock','tree','fence','culvert','barrier','depot','diner'];
 const supports=['shrub','grass','tree','rock','fence','shrub','shrub','rock','shrub','tree'];
 const roadMarkTypes=['edge-studs','rumble','patch','guide-arrows','seam','road-studs','drain-hatch','patch','guide-arrows','rumble'];
-const footprint={tree:5,shrub:3,grass:2,rock:7,shelter:8,pole:3,fence:3,culvert:8,barrier:3,depot:9,diner:9};
+const footprint={boulder:8,redrock:7,willow:6,fir:5,oak:5,tree:5,shrub:3,grass:2,rock:7,shelter:8,pole:3,fence:3,culvert:8,barrier:3,depot:9,diner:9};
 // Road paint only. No collision authority, road deck, obstacles, or payments.
 export function planEnvironmentTile(seed,index,{terrainHeight:height,quality=true,roadSafety=null,roadPoint=null}={}){
   const identity=environmentTileIdentity(seed,index),t=identity.template,v=identity.variant;
@@ -50,8 +51,33 @@ export function planEnvironmentTile(seed,index,{terrainHeight:height,quality=tru
   for(let j=0;j<limit;j++){
     const s=i0+13+(j+.5)*(173/limit)+(u(seed,`${index}:distance:${j}`)-.5)*Math.min(4,50/limit);
     const side=u(seed,`${index}:side:${j}`)<.5?-1:1;
-    const prop=j%8===0?primary:j%5===0?support:j%3===0?'rock':t.region.primary==='cactus'?'cactus':t.region.primary==='reeds'?'reeds':t.region.primary==='grass'?'grass':t.region.primary==='crop'?'crop':t.region.primary==='willow'?'willow':t.region.primary==='juniper'?'juniper':t.region.primary==='fir'?'fir':t.region.primary==='maple'?'maple':t.region.primary==='oak'?'oak':'pine';
+    let prop=j%8===0?primary:j%5===0?support:j%3===0?'rock':t.region.primary==='cactus'?'cactus':t.region.primary==='reeds'?'reeds':t.region.primary==='grass'?'grass':t.region.primary==='crop'?'crop':t.region.primary==='willow'?'willow':t.region.primary==='juniper'?'juniper':t.region.primary==='fir'?'fir':t.region.primary==='maple'?'maple':t.region.primary==='oak'?'oak':'pine';
     const p=roadPoint?.(s)??roadChunkSample(seed,s);
+    if(roadPoint && seed.startsWith('haul-procedural-safe-')){
+      const region=locate(seed,p.x,p.z);
+      const roll=u(seed,index+':district:'+j);
+      const building=Math.max(value(region,'architecture.warehouse'),value(region,'architecture.station'),value(region,'architecture.factory'));
+      if(j%8===0 && roll<building*.72)prop='depot';
+      else if(j%8===0 && roll<Math.max(value(region,'architecture.farm'),value(region,'infrastructure.fence')))prop='fence';
+      else if(j%8===0 && u(seed,index+':shop:'+j)<Math.max(value(region,'architecture.diner'),value(region,'architecture.retail')*.6))prop='diner';
+      else if(j%8===0 && u(seed,index+':drain:'+j)<Math.max(value(region,'infrastructure.culvert'),value(region,'water.runoff'),value(region,'water.ditch'),value(region,'roads.drainage')))prop='culvert';
+      else if(j%8===0 && u(seed,index+':barrier:'+j)<value(region,'infrastructure.guardrail'))prop='barrier';
+      else if(j%8!==0){
+        const dry=value(region,'ground.dust'),cover=value(region,'vegetation.trees');
+        if(roll<value(region,'vegetation.cactus')*Math.max(0,dry-.4))prop='cactus';
+        else if(roll<dry*.67)prop=value(region,'geology.sandstone')>.55?'redrock':'rock';
+        else if(roll>cover){
+          const patch=u(seed,index+':patch:'+j);
+          const wet=Math.max(value(region,'water.marsh'),value(region,'water.wetland'),value(region,'vegetation.reeds'));
+          if(wet>.58)prop=patch<value(region,'vegetation.willow')*.4?'willow':'reeds';
+          else if(patch<value(region,'vegetation.crop')*.45)prop='crop';
+          else if(patch<Math.max(value(region,'vegetation.sage'),value(region,'vegetation.shrubs')))prop='shrub';
+          else if(patch>1-.26*value(region,'geology.boulders'))prop='boulder';
+          else prop='grass';
+        }
+        else prop=u(seed,index+':leaf:'+j)<value(region,'vegetation.pine')?'fir':'oak';
+      }
+    }
     // All 3D roadside props stay outside the canonical road envelope and its
     // 8m operational shoulder; footprint is included in the clearance.
     const minLateral=Math.max(24,p.width*.5+8+(footprint[prop]??5));

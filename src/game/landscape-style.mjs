@@ -1,5 +1,7 @@
 // Product-owned art direction. The same functions feed worker terrain and
 // distant terrain; the driving surface remains owned by the road generator.
+import {locate,value,regionalRelief} from './environment-profiles.mjs';
+const sample={};
 import { hashText } from './shared.mjs';
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const mix = (a, b, t) => a + (b - a) * t;
@@ -9,7 +11,7 @@ function noise(seed, x, z, salt) {
   const h = (a, b) => (hashText(`${seed}:land:${salt}:${a}:${b}`) >>> 0) / 4294967295;
   return mix(mix(h(ix, iz), h(ix + 1, iz), u), mix(h(ix, iz + 1), h(ix + 1, iz + 1), u), v);
 }
-export const ATMOSPHERE_PROFILE = Object.freeze({ clearNear: 240, clearFar: 1600,
+export const ATMOSPHERE_PROFILE = Object.freeze({ clearNear: 125, clearFar: 1310,
   rainNear: 200, rainFar: 1280, rollStart: 1000, rollEnd: 2800, visualRadius: 68000,
   cloudBanks: 24, cloudLayers: 3, cloudBanksPerLayer: 8, shadowLift: .07 });
 
@@ -43,11 +45,24 @@ export function roadV3NaturalHeight(seed, x, z) {
   const detail = noise(seed, x / 195, z / 230, 'v3-detail');
   const warped = (noise(seed, x / 2300, z / 2600, 'v3-warp') - .5) * 950;
   const mountainBelt = Math.pow(Math.max(0, Math.sin((x * .62 + z * .78 + warped) / 900)), 3);
-  return -24 + mountainBelt * (45 + 105 * province) + (35 + 145 * province) * ridge + (shoulder - .5) * 55
-    - 32 * Math.pow(valley, 2) + (foothills - .5) * 17 + (detail - .5) * 3.5;
+  return regionalRelief(seed,x,z,-24 + mountainBelt * (45 + 105 * province) + (35 + 145 * province) * ridge + (shoulder - .5) * 55
+    - 32 * Math.pow(valley, 2) + (foothills - .5) * 17 + (detail - .5) * 3.5);
 }
 
 export function landscapeTint(seed, x, z, height = 0) {
+  if(String(seed).startsWith('haul-procedural-safe-')){
+    const r=locate(seed,x,z,sample);
+    const field=noise(seed,x/180,z/210,'field')-.5;
+    const shade=.95+field*(.16+.36*value(r,'ground.mineral'))-.12*value(r,'ground.moisture');
+    const erosion=value(r,'terrain.erosion')+.45*value(r,'terrain.talus');
+    const rock=Math.min(1,smoothRange(60,165,height)*value(r,'terrain.relief')+
+      Math.max(0,field)*erosion*.65);
+    const snow=value(r,'ground.snow');
+    const clay=value(r,'geology.clay')-.2;
+    const a=r.a.palette,b=r.b.palette;
+    const channel=i=>mix(mix(mix(a.soil[i],b.soil[i],r.t)*shade,mix(a.stone[i],b.stone[i],r.t),rock),.85,snow);
+    return [channel(0)+.14*clay,channel(1),channel(2)];
+  }
   const region = noise(seed, x / 2800, z / 3100, 'palette');
   const field = noise(seed, x / 230, z / 230, 'field');
   const ridge = smoothRange(75, 170, height);

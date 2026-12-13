@@ -32,7 +32,10 @@
         if(!v.active||!slot.root.visible)continue;
         if(v.id!==slot.lastId){
           const serial=Number(String(v.id??'').split(':').pop())||0;
-          const profile=trafficVariantForClass(v.kind,i,serial);
+          const climate=globalThis.LongHaulEnvironment;
+          const profile=climate&&v.kind===2?
+            (hashText(String(v.id)+':fleet')/4294967296<climate.settings['traffic.van']?'van':'pickup'):
+            trafficVariantForClass(v.kind,i,serial);
           try{select(slot,profile)}catch(error){
             if(slot.selected)slot.visuals.get(slot.selected)?.root.removeFromParent();
             slot.legacy.visible=true;slot.root.add(slot.legacy);slot.selected='legacy';

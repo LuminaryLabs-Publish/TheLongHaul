@@ -17,6 +17,10 @@ import {FREIGHT_TERMINAL_VERSION,attachFreightTerminalStart,freightTerminalGroun
 import {parseFreightTerminalGlb,createFreightTerminalThreeObject} from '../game/freight-terminal-glb.mjs?v=tlh-yard-crop-02';
 import {FREIGHT_TERMINAL_TRAFFIC,evaluateFreightTerminalTraffic,terminalTrafficCollisionProxies} from '../game/freight-terminal-activity.mjs';
 import {PREBUILT_TREE_VERSION,TREE_SPECIES,parsePrebuiltTreeGlb,createPrebuiltTreeMeshes,speciesForTree,isTreeEnvironmentObject,selectVisibleTreeInstances} from '../game/prebuilt-tree-library.mjs';
+import {addRegionalLamps} from './regional-lamp-host.mjs';
+globalThis.addRegionalLamps=addRegionalLamps;
+import * as LongHaulRegions from '../game/environment-profiles.mjs';
+globalThis.LongHaulRegions=LongHaulRegions;
 import * as LongHaulArt from '../game/landscape-style.mjs';
 import * as LongHaulGuidance from '../game/navigation-guidance.mjs';
 import { resolveRoadStructureContact } from "../game/road-structure-contact.mjs";

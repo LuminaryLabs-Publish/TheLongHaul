@@ -7,6 +7,17 @@
   <title>THE LONG HAUL</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./styles.css">
+  <script>
+    // The region viewer must never resume or overwrite the regular campaign.
+    if(new URLSearchParams(location.search).get('preview')==='regional'){
+      const memory=new Map();
+      Object.defineProperty(window,'localStorage',{value:{
+        get length(){return memory.size},key(i){return Array.from(memory.keys())[i]??null},
+        getItem(k){return memory.get(String(k))??null},setItem(k,v){memory.set(String(k),String(v))},
+        removeItem(k){memory.delete(String(k))},clear(){memory.clear()}
+      }});
+    }
+  </script>
   <script type="importmap">
     {"imports":{"three":"./vendor/three.module.js","nexusengine":"./vendor/nexusengine.mjs"}}
   </script>

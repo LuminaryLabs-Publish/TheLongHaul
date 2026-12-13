@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regional routes • The Long Haul</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101d26;color:#ecf2ed;font:16px/1.5 system-ui}main{max-width:980px;margin:auto;padding:5vw 4vw}
+header,section,footer{display:flex;justify-content:space-between;align-items:baseline;gap:1em;flex-wrap:wrap}
+header{border-bottom:1px solid #57717d;padding-bottom:1em;font-weight:bold;letter-spacing:.15em;color:#8ed4cc;font-size:.8rem}
+h1{font-size:clamp(32px,6vw,65px);letter-spacing:-.055em;line-height:1.03;margin:.65em 0 .28em}
+p,small{color:#bed1d6;max-width:72ch}nav{display:flex;gap:.6em;flex-wrap:wrap;margin:2em 0}
+button,select{color:inherit;font:inherit;cursor:pointer;background:#1b3240;border:1px solid #466272;border-radius:5px;padding:.65em}
+button:hover,button[aria-pressed=true]{border-color:#89d9cc;background:#254c56}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1.2em}
+label{color:#b0c7cc;text-transform:uppercase;font-size:.77em;letter-spacing:.12em}
+select{display:block;font-size:1rem;width:100%;margin-top:.45em;color:#fff}footer{margin:1.6em 0}
+#drive{background:#ffbf69;color:#182531;font-weight:750;padding:.8em 1.8em}
+summary{cursor:pointer;font-size:1.05em}details{border-top:1px solid #3a5260;padding:.65em 0}dl{display:grid;grid-template-columns:1fr 1fr;gap:.2em}dd{text-align:right;font-variant-numeric:tabular-nums}
+</style>
+<main>
+<header><span>THE LONG HAUL</span><span>ROUTE PREVIEW &nbsp; / &nbsp; 100 REGIONS</span></header>
+<h1 id="title">Choose a starting region</h1>
+<p>Choose a starting landscape and conditions. The highway changes as you drive. Preview runs use temporary browser storage and leave your regular campaign alone.</p>
+<nav id="presets" aria-label="Featured drives"></nav>
+<form id="options"></form>
+<footer><small>Start Endless Drive from the title screen. Return here with Back.</small><button id="drive" form="options">Open game →</button></footer>
+<details><summary>Regional settings · 180 values</summary><p>These are the underlying profile values before seasonal and weather adjustments. Some are reserved for future systems.</p><div id="controls"></div></details>
+</main>
+<script type="module">
+import {catalog,layers,schema} from './src/game/environment-profiles.mjs';
+const el=id=>document.getElementById(id),form=el('options');
+const pretty=k=>k.replace(/([A-Z])/g,' $1').replace(/^./,l=>l.toUpperCase());
+const choices={region:catalog.map(p=>p.id),...layers};
+for(const [name,values] of Object.entries(choices)){
+ const label=document.createElement('label'),select=document.createElement('select');
+ label.textContent=name;select.name=name;
+ for(const [i,value] of values.entries())select.add(new Option(name==='region'?catalog[i].name:pretty(value),value));
+ label.append(select);form.append(label);
+}
+const featured=[
+ ['Great Plains','plains-0','summer','clear','morning','rural','maintained'],
+ ['Pacific Northwest','forest-0','spring','rain','afternoon','wild','wet'],
+ ['Arizona desert','desert-0','summer','clear','sunset','wild','worn'],
+ ['Appalachia','east-0','autumn','clear','afternoon','rural','patched'],
+ ['Freight interchange','industrial-0','summer','partlyCloudy','blueHour','industrial','maintained']
+];
+function update(){
+ const p=catalog.find(p=>p.id===form.elements.region.value);
+ el('title').textContent=p.name;el('controls').replaceChildren();
+ for(const [name,fields] of Object.entries(schema)){
+  const d=document.createElement('details'),s=document.createElement('summary'),list=document.createElement('dl');
+  s.textContent=pretty(name);
+  for(const k of fields){
+   const dt=document.createElement('dt'),dd=document.createElement('dd');
+   dt.textContent=pretty(k);dd.textContent=p.settings[name+'.'+k].toFixed(3);list.append(dt,dd);
+  }
+  d.append(s,list);el('controls').append(d);
+ }
+ for(const [i,b] of [...el('presets').children].entries())b.setAttribute('aria-pressed',Object.keys(choices).every((k,j)=>form.elements[k].value===featured[i][j+1]));
+}
+for(const [label,...values] of featured){
+ const b=document.createElement('button');b.textContent=label;
+ b.onclick=()=>{Object.keys(choices).forEach((k,i)=>form.elements[k].value=values[i]);update()};el('presets').append(b);
+}
+form.onchange=update;form.onsubmit=e=>{e.preventDefault();location.href='index.html?preview=regional&'+new URLSearchParams(new FormData(form))};
+el('presets').lastChild.click();
+</script>
+</html>

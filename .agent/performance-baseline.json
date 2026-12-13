@@ -121,5 +121,30 @@
       "equalResults": 4096,
       "comparison": "old score array and stable sort versus streaming minimum, same index, with and without progress hints"
     }
+  },
+  "P05Preview": {
+    "fixture": "fork, 81 cells, 4806 trees, 960x540, SwiftShader",
+    "medianCpuSubmissionMs10Frames": {
+      "P00": 6.5,
+      "firstMaterials": 7.1,
+      "finalConcurrent": 20,
+      "finalIsolated": 15.8
+    },
+    "status": "Possible regression. No FPS or GPU qualification. Reprofile matched idle runs."
+  },
+  "regions": {
+    "earlyForkCpuMedianMs": 10.7,
+    "visibleTrees": 3053,
+    "comparableToP05": false,
+    "limits": "Early iteration. Population changed from 4806 trees. Software rasterization only. Later revisions changed shaders and palettes.",
+    "resolver": {
+      "cases": 1152000,
+      "filteredSnow": 223200,
+      "filteredDust": 67200,
+      "matrixMs": 2268.051863,
+      "meanMicrosecondsPerResolverCall": 33.1589929,
+      "checksum": 5242.602664143944,
+      "scope": "Effective parameter combinations and CPU resolver only. No graphics, map or physics claims."
+    }
   }
 }

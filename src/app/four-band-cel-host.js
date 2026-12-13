@@ -11,7 +11,7 @@
   const direction=new THREE.Vector3(),viewSun=new THREE.Vector3(.4,.7,.5);
   const sunUniform={value:viewSun};
   const supported=m=>m&&(m.isMeshStandardMaterial||m.isMeshPhysicalMaterial||m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshToonMaterial);
-  const shared={uLHWeather:{value:0},uLHCastShade:{value:style.illumination.shadowedSunFactor},
+  const shared={uLHRoad:{value:new THREE.Vector4(1,1,1,1)},uLHSeason:{value:new THREE.Vector3(1,1,1)},uLHClimate:{value:new THREE.Vector4(1,0,.3,0)},uLHWeather:{value:0},uLHCastShade:{value:style.illumination.shadowedSunFactor},
     uLHLevels:{value:new THREE.Vector4(...style.levels)},uLHThresholds:{value:new THREE.Vector3(...style.thresholds)},
     uLHSoftness:{value:style.softness},uLHShadow:{value:new THREE.Vector3(...style.shadowTint)},
     uLHMid:{value:new THREE.Vector3(...style.midTint)},uLHHighlight:{value:new THREE.Vector3(...style.highlightTint)}};
@@ -28,14 +28,42 @@
       return mix(mix(lhHash(i),lhHash(i+vec2(1,0)),f.x),
                  mix(lhHash(i+vec2(0,1)),lhHash(i+vec2(1,1)),f.x),f.y)-.5;
     }`;
+  const detail={};
+  if(typeof document!=='undefined'&&document.currentScript?.src){
+    const base=new URL('../../assets/surfaces/',document.currentScript.src);
+    for(const [kind,file] of [['road','asphalt.png'],['terrain','grass.png']]){
+      const ready={value:0};
+      const map=new THREE.TextureLoader().load(new URL(file,base).href,()=>{ready.value=1});
+      map.wrapS=map.wrapT=THREE.RepeatWrapping;
+      map.anisotropy=4;
+      detail[kind]={uLHGrain:{value:map},uLHReady:ready};
+    }
+  }
   const groundFinish={
     terrain:`
       float meadow=lhNoise(lhXZ*.039+lhNoise(lhXZ*.12)*.38);
       float tuft=lhNoise(lhXZ*.61)*(1.0-smoothstep(.4,2.5,lhPixel));
-      lhBody*=vec3(.91,1.02,.84)+vec3(.57,.33,.12)*meadow+.21*tuft;`,
+      vec3 cover=texture2D(uLHGrain,lhXZ/13.).rgb-.5;
+      float mixField=lhNoise(lhXZ*.011+meadow*.36);
+      float bank=1.-abs((normal*mat3(viewMatrix)).y);
+      float soil=smoothstep(.18,.52,bank+meadow*.24+mixField*.36);
+      vec3 pasture=mix(vec3(.65,.88,.68),vec3(1.41,1.18,.69),smoothstep(-.32,.28,mixField+meadow*.5));
+      lhBody=mix(lhBody*uLHSeason,vec3(.78,.84,.9),uLHClimate.y);
+      lhBody*=mix(pasture,vec3(1.36,.86,.71),soil);
+      lhBody*=max(.32,1.+.27*tuft+.24*meadow+dot(cover,vec3(.91,.51,-.18))*uLHReady);`,
     road:`
       float aggregate=lhNoise(lhXZ*6.0)*(1.0-smoothstep(.04,.2,lhPixel));
-      lhBody*=1.0+.14*lhNoise(lhXZ*.27)+.24*aggregate;`
+      vec3 detailSample=texture2D(uLHGrain,lhXZ/8.).rgb-.5;
+      float wear=dot(detailSample,vec3(.87,.32,-.17))*uLHReady;
+      float across=abs(vLHPaving.x-.5)*2.;
+      float edge=smoothstep(.85,.998,across);
+      float tracks=sin(across*31.416);
+      float dry=1.-uLHWeather*.6;
+      lhBody*=max(.48,1.+.19*lhNoise(lhXZ*.27)+.23*uLHRoad.x*aggregate+wear*(.55+1.45*uLHClimate.z)-.09*uLHRoad.y*tracks*tracks);
+      lhBody+=vec3(.034,.024,.014)*edge*dry*uLHRoad.z*(1.+wear);
+      lhBody*=1.-.19*uLHWeather*uLHRoad.w;
+      lhBody=mix(lhBody,vec3(.64,.7,.74),uLHClimate.y*.36);
+      lhBody+=uLHClimate.w*vec3(.14,.068,.022)*pow(max(0.,cos(lhXZ.y*.09817477)),8.)*smoothstep(.2,.94,across);`
   };
   function role(m){return m.userData?.lhCelKind||(m.alphaTest>0?'foliage':m.metalness>.4?'metal':'structure');}
   function eligible(m,obj){
@@ -58,6 +86,14 @@
     const previous=m.onBeforeCompile;
     m.onBeforeCompile=function sharedToonLighting(shader,context){
       previous?.call(this,shader,context);
+      if(finish){
+        Object.assign(shader.uniforms,detail[kind]??{uLHGrain:{value:null},uLHReady:{value:0}});
+        shader.fragmentShader='uniform sampler2D uLHGrain; uniform float uLHReady;\n'+shader.fragmentShader;
+        if(kind==='road'){
+          shader.vertexShader='varying vec2 vLHPaving;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vLHPaving=uv;');
+          shader.fragmentShader='varying vec2 vLHPaving;\n'+shader.fragmentShader;
+        }
+      }
       if(!shader.fragmentShader.includes('#include <normal_fragment_begin>')||!shader.fragmentShader.includes('#include <opaque_fragment>')){
         state.errors++;throw Error(`Unsupported toon shader chunks: ${this.type}`);
       }
@@ -79,7 +115,7 @@
         'float lhCastVisibility=1.0;\n'+lightChunk.replace(sourceShadow,trackedShadow));
       shader.fragmentShader=`${finish?groundNoise:""}\nuniform vec3 uLHFourBandSun,uLHThresholds,uLHShadow,uLHMid,uLHHighlight;
         uniform vec4 uLHLevels;
-        uniform float uLHBandBias,uLHSoftness,uLHSpecular,uLHRim,uLHShadeFloor,uLHCastShade,uLHWeather;\n`+
+        uniform vec4 uLHRoad; uniform vec3 uLHSeason; uniform vec4 uLHClimate; uniform float uLHBandBias,uLHSoftness,uLHSpecular,uLHRim,uLHShadeFloor,uLHCastShade,uLHWeather;\n`+
         shader.fragmentShader.replace('#include <opaque_fragment>',`
         vec3 lhPigment=clamp(diffuseColor.rgb,0.0,1.0);
         vec3 lhLumaWeights=vec3(.2126,.7152,.0722);
@@ -123,6 +159,7 @@
           vec2 lhXZ=(cameraPosition-vViewPosition*mat3(viewMatrix)).xz;
           float lhPixel=length(fwidth(lhXZ));
           ${finish}`:""}
+        lhBody*=mix(vec3(.06,.115,.22),vec3(1.),uLHClimate.x);
         outgoingLight=max(lhBody+lhSpecular+lhPigment*lhRim,vec3(0.0))+totalEmissiveRadiance;
         #include <opaque_fragment>`);
     };
@@ -143,6 +180,19 @@
       camera.updateMatrixWorld();direction.copy(sun.position).sub(sun.target.position).normalize();
       viewSun.copy(direction).transformDirection(camera.matrixWorldInverse);
       shared.uLHWeather.value=Math.max(0,Math.min(1,typeof arcadeWeatherAmount==='number'?arcadeWeatherAmount:0));
+      const env=globalThis.LongHaulEnvironment;
+      if(env)shared.uLHSeason.value.fromArray(env.seasonTint);
+      else shared.uLHSeason.value.set(1,1,1);
+      if(env){
+        const s=env.settings;
+        shared.uLHRoad.value.set(.56+s['roads.aggregate']+.28*s['roads.gravel'],
+          .55+.66*s['roads.grooves']+.22*s['roads.stains'],
+          .45+.7*s['roads.dust']+.43*s['roads.shoulder'],.5+s['roads.reflectivity']);
+        const damage=.5*env.wear+.2*s['roads.cracks']+.15*s['roads.tar']+.15*s['roads.age'];
+        shared.uLHClimate.value.set(env.daylight*(.9+.2*s['lighting.exposure']),env.snow,damage,
+          (1-env.daylight)*s['infrastructure.lamp']*(.6+env.dev)*s['lighting.lampIntensity']);
+        if(env.precipitationOverride||env.wet>0)shared.uLHWeather.value=env.wet;
+      }else {shared.uLHClimate.value.set(1,0,.3,0);shared.uLHRoad.value.set(1,1,1,1);}
       state.frames++;
     }
     return previousRender(renderScene,renderCamera);

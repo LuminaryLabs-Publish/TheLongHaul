@@ -4,6 +4,7 @@
  const base=new URL('../../assets/trees/forest/',document.currentScript.src),root=new THREE.Group(),batches=new Map(),previous=new Map(),dummy=new THREE.Object3D();root.name='LH_STREAMED_FOREST';
  const state={status:'loading',ready:false,population:0,visible:0,triangles:0,batches:0,levels:[0,0,0,0,0],cells:0,errors:[],workers:0};
  const exposed=window.LongHaulForest={ready:false,getState:()=>({...state,levels:[...state.levels],errors:[...state.errors]})};
+ const tint=new THREE.Color();
  const cap=[512,1500,3500,9000,20000],previousBatches=new Map();
  async function load(){const staged=[];try{
   for(const species of FOREST_SPECIES){const parsed=await Promise.all(Array.from({length:5},async(_,lod)=>{const response=await fetch(new URL(`${species.id}_LOD${lod}.glb`,base));if(!response.ok)throw Error('Forest asset HTTP '+response.status);return parsePrebuiltTreeGlb(await response.arrayBuffer())}));
@@ -49,7 +50,16 @@
      dummy.rotation.set(0,lod===4?Math.atan2(observer.x-tree.x,observer.z-tree.z):tree.rotation,0);
      dummy.scale.set(s*tree.width,s,s*tree.width);
      dummy.updateMatrix();
-     for(const part of model.parts)part.forestMesh.setMatrixAt(i,dummy.matrix);
+     // Stable across LOD transitions and batch reordering.
+     const grove=Math.sin(tree.x*.024+tree.z*.019)*.5+.5;
+     const leaf=Math.sin(tree.rotation*31.2+tree.height)*.5+.5;
+     const fall=tree.species==='oak'?Math.max(tree.autumn??0,globalThis.LongHaulEnvironment?.chosen.season==='autumn'?1:0):0;
+     tint.setRGB(.74+.43*grove+.11*leaf,.85+.2*leaf+.08*grove,1.03-.29*grove);
+     if(fall){tint.r*=1+fall*2.5;tint.g*=1-.55*fall;tint.b*=1-.77*fall;}
+     for(const part of model.parts){
+       part.forestMesh.setMatrixAt(i,dummy.matrix);
+       part.forestMesh.setColorAt(i,tint);
+     }
    }
    for(const part of model.parts){
      const mesh=part.forestMesh;mesh.count=list.length;if(list.length)drawBatches++;
@@ -57,6 +67,8 @@
        // BufferAttribute ranges accumulate safely if an upload is deferred.
        mesh.instanceMatrix.addUpdateRange(dirty[0]*16,(dirty.at(-1)-dirty[0]+1)*16);
        mesh.instanceMatrix.needsUpdate=true;
+       mesh.instanceColor.addUpdateRange(dirty[0]*3,(dirty.at(-1)-dirty[0]+1)*3);
+       mesh.instanceColor.needsUpdate=true;
      }
    }
    if(list.length)previousBatches.set(key,{list,x:observer.x,z:observer.z});

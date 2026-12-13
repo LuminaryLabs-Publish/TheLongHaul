@@ -24,7 +24,8 @@ const hosts=[...new Set([...bootstrap.matchAll(/'\.\/([\w-]+\.js)'/g)].map(m=>'s
 const chunks=[...read('vendor/app-runtime.js').matchAll(/^\/\/ app-chunk-(\d+)\.js$/gm)].map(m=>'src/app/app-chunk-'+m[1]+'.js');
 ok(chunks.length===22&&hosts.length>=10);
 const entry=Array.from(read('index.html').matchAll(/<script[^>]+src="\.\/(src\/app\/[\w-]+\.m?js)/g),m=>m[1]);
-const scripts=[...entry,...chunks,...hosts];
+const modules=Array.from(bootstrap.matchAll(/from ['"]\.\/([\w-]+\.mjs)['"]/g),m=>'src/app/'+m[1]);
+const scripts=[...new Set([...entry,...chunks,...hosts,...modules])];
 const allScripts=readdirSync('src/app').filter(n=>/\.m?js$/.test(n)).map(n=>'src/app/'+n);
 const unclassified=allScripts.filter(path=>!scripts.includes(path));
 const hooks=Object.create(null);

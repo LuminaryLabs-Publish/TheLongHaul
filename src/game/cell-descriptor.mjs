@@ -1,4 +1,5 @@
-import {planForestCell} from './forest-population.mjs';
+import {regionalLamps} from './regional-roadside.mjs';
+import {planForestCell,planHighwayVerge} from './forest-population.mjs';
 import { freightTerminalGroundHeight, terminalLocalPoint } from './freight-terminal-start.mjs';
 import {ROAD_V3_VERSION,roadV3TerrainHeight} from './road-v3-geometry.mjs';
 import { landscapeTint } from './landscape-style.mjs';
@@ -100,14 +101,16 @@ export function createCourseCellDescriptor(course, cell, options = {}) {
       const z = bounds.minZ + (iz / terrainSegments) * CELL_SIZE;
       const y = localHeight(x, z);
       heights.push(y);
+      if(course.generatorVersion==='long-haul-endless-v2'||course.generatorVersion===ROAD_V3_VERSION){
+        const [r,g,b]=landscapeTint(course.seed,x,z,y);
+        colors.push({r,g,b});
+        continue;
+      }
       const surface = localSurface(x, z);
       const moisture = (hashText(`${course.seed}:moisture:${Math.floor(x / 24)}:${Math.floor(z / 24)}`) & 0xffff) / 0xffff;
       const elevation = clamp((y + 18) / 46, 0, 1);
       const roadTint = surface?.surface === "road" ? 0.045 : surface?.surface === "shoulder" ? 0.02 : 0;
-      // V2 and terrain-aware V3 must use the same near/far world palette.
-      if (course.generatorVersion === 'long-haul-endless-v2' || course.generatorVersion === ROAD_V3_VERSION) {
-        const [r, g, b] = landscapeTint(course.seed, x, z, y); colors.push({r, g, b});
-      } else colors.push({ r: 0.19 + moisture * 0.1 + elevation * 0.09 + roadTint, g: 0.32 + moisture * 0.19 - elevation * 0.035 - roadTint * 0.7, b: 0.15 + moisture * 0.07 + elevation * 0.07 - roadTint * 0.5 });
+      colors.push({ r: 0.19 + moisture * 0.1 + elevation * 0.09 + roadTint, g: 0.32 + moisture * 0.19 - elevation * 0.035 - roadTint * 0.7, b: 0.15 + moisture * 0.07 + elevation * 0.07 - roadTint * 0.5 });
     }
   }
 
@@ -223,6 +226,10 @@ export function createCourseCellDescriptor(course, cell, options = {}) {
 
   const patch = { schema: "long-haul.course-cell/4", cellId: cell.id, coordinates: [cx, cz], bounds: clone(bounds), foundationRevision: Number(options.foundationRevision ?? 0), terrain: { segments: terrainSegments, heights, colors }, roads, roundabouts, depots: clone(depots), signs: clone(signs), vegetation, grass, rocks, scenery };
   // Product overlay, no change to route geometry, save identity or original tree placement.
-  if(String(course.seed).startsWith("haul-procedural-safe-") && options.forest!==false) patch.forestTrees=planForestCell(course,patch);
+  if(String(course.seed).startsWith("haul-procedural-safe-") && options.forest!==false){
+    patch.forestTrees=planForestCell(course,patch);
+    if(!course.freightTerminal)patch.lamps=regionalLamps(course,patch,terrainRoadSegments,blockedByRoad);
+    patch.verge=planHighwayVerge(course,patch,blockedByRoad);
+  }
   return patch;
 }

@@ -53,6 +53,7 @@
       // A retry deliberately starts a new contract identity, with fresh roads.
       return freightStartGenerationBase(seed,course?.geography?reuse:false,exit);
     };
+    let bestRouteMeters=0;
     const freightBeginIntroBase=beginLaunchIntro;
     beginLaunchIntro=function(){
       if(course?.endless){
@@ -60,7 +61,12 @@
         freightInitialType=saved?.initialType??selectedContract;
         freightJourney=createFreightJourney({seed:course.seed,sessionId:saved?.journey.sessionId??(globalThis.crypto?.randomUUID?.()??`haul-${Date.now()}-${runSerial}`),initialType:freightInitialType,snapshot:saved?.journey??null,generatorVersion:course.generatorVersion,roadGraph:course.generatorVersion===ROAD_V3_VERSION?()=>course:null});
         freightState=freightJourney.getState();freightStorageStatus="";freightStorageConflict=false;freightDamageRevision=0;
-        try{freightRevision=JSON.parse(localStorage.getItem("longhaul-campaign-v1")||"null")?.freightJourney?.revision??0}catch{freightRevision=0}
+        bestRouteMeters=0;
+        try{
+          const campaign=JSON.parse(localStorage.getItem("longhaul-campaign-v1")||"null");
+          freightRevision=campaign?.freightJourney?.revision??0;
+          bestRouteMeters=globalThis.LongHaulRegions?.routeRecord(campaign?.freightReceipts)??0;
+        }catch{freightRevision=0}
         if(saved){engine.n.longHaulTruck.loadSnapshot(saved.truck);arcadeScore.restoreBanked(saved.bankedPoints??0,saved.bestMultiplier??1)}
         engine.n.longHaulTruck.setCargo(freightState.cargo);arcadeScore.beginLeg(freightState.ordinal);syncArcadeCash();
         freightLastPenalty=saved?.run?.penaltyTotal??0;freightLandingSequence=readTruck().landingSequence??0;
@@ -173,7 +179,8 @@
     postTickGameplay=function(surface,dt){
       freightPostTickBase(surface,dt);if(!isContinuousFreight())return;
       updateFreightJourney(dt);
-      if(readRun().status==="failed"&&!lossTransitioned){lossTransitioned=true;saveFreightCheckpoint(true);releaseDrivingInput();mapOpen=false;updateMapPanel();transition("fail");$("#loss-reason").textContent=readRun().failureReason;audio.wrong()}
+      if(readRun().status==="failed"&&!lossTransitioned){lossTransitioned=true;saveFreightCheckpoint(true);releaseDrivingInput();mapOpen=false;updateMapPanel();transition("fail");const metersReached=Math.floor(freightState.highWaterProgress);
+        $("#loss-reason").textContent=readRun().failureReason+" · "+metersReached.toLocaleString()+" m reached · Best "+Math.max(metersReached,Math.floor(bestRouteMeters)).toLocaleString()+" m";audio.wrong()}
     };
 
     function planFreightEncounters(){

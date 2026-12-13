@@ -4,6 +4,8 @@
   'use strict';
   const { ATMOSPHERE_PROFILE: profile, cloudBankDescriptors, wrapCloudOffset, atmosphericRollOff,
     landscapeTint, freightHudModel } = LongHaulArt;
+  const distanceStrip=document.createElement('div');
+  distanceStrip.id='regional-progress';
   const stage = document.querySelector('#game-stage');
   document.body.classList.add('visual-refresh');
   // Opt-in recording view. Leave simulation, pause and menu navigation intact.
@@ -18,6 +20,7 @@
   objective.append(freightHud, $('#run-box'), $('#timer-box'));
   riskHud.append($('#arcade-flash'));
   stage.append(objective);
+  objective.append(distanceStrip);
   const cargoRow = $('#cargo-meter').closest('.meter-row');
   cargoRow.id = 'objective-cargo-meter'; freightHud.append(cargoRow);
   $('#drive-box').append($('#condition-box'));
@@ -373,6 +376,13 @@
     $('#truck-num').textContent = `${Math.round(truckCondition)}%`;
     $('#condition-box').classList.toggle('critical', truckCondition < 30 || (meters.get('fuel')?.value ?? 0) < 15);
     const run = readRun(); session.textContent = `${formatTime(run.rawTime)} ON THE ROAD`;
+    const activeRegion=globalThis.LongHaulEnvironment;
+    distanceStrip.hidden=!isContinuousFreight()||!activeRegion?.current;
+    if(!distanceStrip.hidden){
+      const reached=Math.floor(freightState.highWaterProgress);
+      const text=activeRegion.current.name+' · '+reached.toLocaleString()+' m · Best '+Math.max(reached,Math.floor(bestRouteMeters)).toLocaleString()+' m';
+      if(distanceStrip.textContent!==text)distanceStrip.textContent=text;
+    }
     if (!isContinuousFreight()) { receipt.hidden = true; return; }
     const f = freightState, model = freightHudModel(f, course?.generatorVersion===ROAD_V3_VERSION
       ?{progress:endlessHighwayProgress(course,readTruck().position)}:readTruck().position,
@@ -556,10 +566,10 @@
     fragmentShader:`uniform vec3 topColor,horizonColor,groundColor,sunColor,sunDirection;varying vec3 ray;
       void main(){vec3 n=normalize(ray);float h=n.y;
       vec3 color=mix(groundColor,horizonColor,smoothstep(-.2,.035,h));
-      color=mix(color,topColor,smoothstep(-.055,.36,h));
+      color=mix(color,topColor,smoothstep(-.035,.26,h));
       float light=dot(n,normalize(sunDirection));
       color=mix(color,sunColor,smoothstep(.995,.9985,light)*.92);
-      color+=sunColor*pow(max(0.,light),28.)*.06;
+      color+=sunColor*pow(max(0.,light),18.)*.14;
       gl_FragColor=vec4(color,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -655,23 +665,25 @@
       const base=cloudBankSlots[layer][slot];
       const jitterX=(bank.variation-.5)*155;
       const jitterZ=(bank.variation-.5)*175;
-      const wind=seconds*bank.wind+[.0025,.001,.00035][layer]*cloudForwardProgress;
+      const air=globalThis.LongHaulEnvironment?.settings;
+      const breeze=air?.['weather.wind']??.4;
+      const wind=seconds*bank.wind*(.75+.625*breeze)+[.0025,.001,.00035][layer]*cloudForwardProgress;
       const span=cloudLoopDepth[layer];
       const advance=cloudForwardProgress*cloudDriftDepth[layer];
       // Recycle banks behind the truck into the distant forward sky.
       const z=((base[1]+jitterZ+advance+span*.5)%span+span)%span-span*.5;
       const x=base[0]+jitterX+wind;
       const nearBank=layer===0;
-      const cloudHeight=bank.altitude*.66
+      const cloudHeight=bank.altitude*(.62+.2*(air?.['atmosphere.ceiling']??.2))
         +(nearBank?60:0)
         -(bank.type==='cumulonimbus'?bank.height*.22:0);
       cloudDummy.position.set(x,cloudHeight,z);
       cloudDummy.rotation.set(0,bank.variation*Math.PI*2,0);
       // Broad banks at varied depths, without raising their existing crowns.
-      const widthScale=[.78,.92,1.02][layer];
+      const widthScale=[.78,.92,1.02][layer]*(.94+.3*(air?.['atmosphere.cirrus']??.2));
       const depthScale=[.61,.48,.42][layer];
-      const heightScale=bank.type==='cumulonimbus'?.48:.52;
-      cloudDummy.scale.set(bank.width*widthScale,bank.height*heightScale,
+      const heightScale=bank.type==='cumulonimbus'?.28:.36;
+      cloudDummy.scale.set(bank.width*widthScale,bank.height*heightScale*(.94+.3*(air?.['atmosphere.cumulus']??.2)),
         bank.width*depthScale);
       cloudDummy.updateMatrix();
       cloudMesh.setMatrixAt(bank.id,cloudDummy.matrix);
@@ -682,13 +694,25 @@
   ensureCloudLayout(activeCloudSeed());
   scene.fog=new THREE.Fog(0xf1cca4,profile.clearNear,profile.clearFar);
   const fill=new THREE.DirectionalLight(0xb6d9ff,.65);worldRoot.add(fill,fill.target);
-  const colors={clearTop:new THREE.Color(0x428cc9),rainTop:new THREE.Color(0x586d89),
-    clearHorizon:new THREE.Color(0xffecd2),rainHorizon:new THREE.Color(0xb9c7cf),
-    clearFog:new THREE.Color(0xd2dedf),rainFog:new THREE.Color(0xafc0c9),
+  const colors={clearTop:new THREE.Color(0x357ebc),rainTop:new THREE.Color(0x586d89),
+    clearHorizon:new THREE.Color(0xffdfad),rainHorizon:new THREE.Color(0xb9c7cf),
+    clearFog:new THREE.Color(0xc3d4df),rainFog:new THREE.Color(0xafc0c9),
     clearCloud:new THREE.Color(0xf8f8f4),rainCloud:new THREE.Color(0xc9d0de)};
   // The lighting host owns light colors and intensities; this host owns atmosphere and fog.
+  const layers=globalThis.LongHaulRegions?.layerOptions(window.location.search)??{};
+  const twilight=new THREE.Color(0x14326a),evening=new THREE.Color(0xf08b68),haze=new THREE.Color(0x536791);
+  let lastRegion=null,lastX=Infinity,lastZ=Infinity;
   function atmosphereFrame(state, milliseconds) {
-    const weather=clamp(arcadeWeatherAmount,0,1),seconds=milliseconds/1000;
+    const p=state.position;
+    if(globalThis.LongHaulRegions && course?.seed?.startsWith('haul-procedural-safe-')){
+      if(lastRegion!==course.seed||Math.abs(p.x-lastX)+Math.abs(p.z-lastZ)>.5){
+        lastRegion=course.seed;lastX=p.x;lastZ=p.z;
+        globalThis.LongHaulEnvironment=LongHaulRegions.resolve(course.seed,p.x,p.z,layers);
+      }
+    }else{lastRegion=null;globalThis.LongHaulEnvironment=null;}
+    const env=globalThis.LongHaulEnvironment;
+
+    const weather=clamp(env&&layers.weather?env.cloud:arcadeWeatherAmount,0,1),seconds=milliseconds/1000;
     ensureCloudLayout(activeCloudSeed());
     atmosphere.position.set(state.position.x,0,state.position.z);dome.position.y=state.position.y;
     clouds.rotation.y=0;
@@ -705,6 +729,25 @@
     cloudUniforms.sunColor.value.copy(sun.color);
     skyUniforms.sunDirection.value.copy(cloudUniforms.sunDirection.value);
     skyUniforms.sunColor.value.copy(sun.color);
+    if(env){
+      const night=1-env.daylight;
+      const warmth=env.settings['lighting.warmth']-.46;
+      skyUniforms.horizonColor.value.b*=1-.45*warmth;
+      skyUniforms.horizonColor.value.g*=1-.24*warmth;
+      skyUniforms.topColor.value.lerp(twilight,Math.min(1,night*1.25)).multiplyScalar(env.daylight+.055);
+      skyUniforms.horizonColor.value.lerp(evening,night).multiplyScalar(env.daylight*(1-env.dust*.38));
+      scene.fog.color.lerp(haze,night).multiplyScalar(env.daylight);
+      const s=env.settings;
+      skyUniforms.topColor.value.b*=.9+.2*s['atmosphere.blue'];
+      skyUniforms.horizonColor.value.r*=.94+.3*s['atmosphere.sunset'];
+      scene.fog.far*=(1.16-.74*env.fog)*(.88+.32*s['atmosphere.visibility']+.28*s['atmosphere.distance']);
+      scene.fog.near*=1-.65*env.fog;
+      skyUniforms.groundColor.value.copy(scene.fog.color);
+      cloudUniforms.cloudColor.value.multiplyScalar(env.daylight**1.7*(1.08-.28*s['atmosphere.cloud']-.12*s['atmosphere.overcast']));
+      cloudUniforms.cloudShadow.value.multiplyScalar(env.daylight**1.5);
+      skyUniforms.sunColor.value.multiplyScalar(env.daylight**3);
+    }
+    if(env)cloudUniforms.sunColor.value.multiplyScalar(env.daylight**2);
     cloudUniforms.weather.value=weather;
     fill.position.set(state.position.x+80,state.position.y+75,state.position.z+110);
     fill.target.position.set(state.position.x,state.position.y,state.position.z);fill.target.updateMatrixWorld();

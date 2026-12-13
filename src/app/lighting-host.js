@@ -35,6 +35,12 @@
     if(fill)fill.intensity=mix(base.fill,rain.fill,weather);
     const focus=(typeof worldPresentationActive==='function'?worldPresentationActive():currentScene()==='driving'&&course)
       ?window.__longHaulShadowFocus??(typeof worldObserver==='function'?worldObserver():readTruck()).position:null;
+    const region=globalThis.LongHaulEnvironment;
+    if(region){
+      sun.intensity*=region.daylight*(.86+.18*region.settings['lighting.sun']);
+      hemi.intensity*=(.28+.72*region.daylight)*(.85+.27*region.settings['lighting.sky']);
+      if(fill)fill.intensity*=region.daylight*(.75+.5*region.settings['lighting.fill']);
+    }
     if(focus){
       sun.position.set(focus.x-112,focus.y+165,focus.z-98);
       sun.target.position.set(focus.x,focus.y,focus.z);

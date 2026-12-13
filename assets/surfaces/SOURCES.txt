@@ -1,0 +1,2 @@
+grass.png | BlenderKit Grass Rock | CC0 | author 275024 | asset 098aa9e3-3da3-4d5a-9187-39efd6da88e0 | https://www.blenderkit.com/asset-gallery-detail/d1b0fd89-6fae-4750-9382-028e023cb5c2/ | resolution_1K | Blender 4.3.2 tools/bake-highway.py
+asphalt.png | BlenderKit Aerial Asphalt 01 | CC0 | author 118455 | asset 9a84e723-3fb8-46bc-9d8f-51c15b494aac | https://www.blenderkit.com/asset-gallery-detail/b03af8df-ff8d-444a-b0f1-e957ec9bc420/ | resolution_1K | Blender 4.3.2 tools/bake-highway.py

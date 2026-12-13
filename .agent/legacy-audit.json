@@ -42,7 +42,8 @@
     "src/app/prebuilt-tree-host.js",
     "src/app/forest-population-host.js",
     "src/app/connected-town-host.js",
-    "src/app/menu-attract-host.js"
+    "src/app/menu-attract-host.js",
+    "src/app/regional-lamp-host.mjs"
   ],
   "unclassified": [],
   "collisions": {
