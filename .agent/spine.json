@@ -17,6 +17,12 @@
     ]
   },
   {
+    "direction": "Fresh Endless Drive on each Play. Preserve garage, earnings and records only.",
+    "state": "Title no longer selects a previous freight session. Remove the legacy playable snapshot on startup, retain compact payment and concurrency metadata, and keep pause in memory. Cache token tlh-fresh-01.",
+    "finding": "V3 shoulder rendering sampled terrain again above the physical surface. Use grounded wheel contact and the same hero deck correction as pavement. Airborne, tipped and off-road behavior unchanged.",
+    "evidence": "Browser seed haul-procedural-safe-1ooe1hi-1en3ybl-geo2-11, 330 ticks. Peak consecutive visual body height change relative to ground fell from 108.35 mm to 0.79 mm. Two same-browser starts at zero, distinct seeds, repeated payout writes and no stored playable checkpoint. Measurement covers the opening shoulder only."
+  },
+  {
     "direction": "Endless Drive regional distance challenge",
     "state": "New runs use geo2 seeds. Two adjacent stretches total 3000 m, each spans 1200–1800 m. A 600 m smooth blend straddles each boundary. All 100 profiles occur once per 150 km before cycling. Existing checkpoints retain their seed and generator.",
     "ownership": "environment-profiles.mjs samples world -Z. Freight highWaterProgress and persisted session receipts own distance and best. regions.html isolates preview saves. 180 fields per profile, partial runtime coverage.",

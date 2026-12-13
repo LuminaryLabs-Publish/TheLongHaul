@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#172126">
   <title>THE LONG HAUL</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=tlh-fresh-01">
   <script>
     // The region viewer must never resume or overwrite the regular campaign.
     if(new URLSearchParams(location.search).get('preview')==='regional'){
@@ -123,7 +123,7 @@
     <div class="title-card" role="group" aria-label="Main menu" style="visibility:hidden">
       <div class="title-wordmark" role="heading" aria-level="1">THE LONG HAUL</div>
       <div class="menu-actions" role="group" aria-label="Choose a game option">
-        <button id="start-btn" type="button" aria-label="Endless — enter or resume your freight journey"><span class="visually-hidden">Endless Drive</span></button>
+        <button id="start-btn" type="button" aria-label="Endless — start a fresh freight journey"><span class="visually-hidden">Endless Drive</span></button>
         <button id="campaign-coming-soon" type="button" disabled aria-label="Campaign — Coming Soon"><span class="visually-hidden">Campaign — Coming Soon</span></button>
         <button id="settings-btn" type="button" aria-label="Settings"><span class="visually-hidden">Settings</span></button>
       </div>
@@ -165,7 +165,7 @@
   <script>document.getElementById("reload-btn").addEventListener("click",()=>location.reload());</script>
 
   <script src="./src/app/settings-native-ui.js"></script>
-  <script type="module" src="./src/app/bootstrap.mjs?v=tlh-parity-03"></script>
+  <script type="module" src="./src/app/bootstrap.mjs?v=tlh-fresh-01"></script>
   </div>
 </body>
 </html>

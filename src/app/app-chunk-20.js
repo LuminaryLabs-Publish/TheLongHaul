@@ -16,35 +16,30 @@
     $("#fullscreen-btn").addEventListener("click",async()=>{try{const stage=$("#game-stage");if(document.fullscreenElement)await document.exitFullscreen();else if(stage.requestFullscreen)await stage.requestFullscreen();else{toast("Fullscreen is unavailable in this browser","",1800);return}resize()}catch{toast("Fullscreen could not be opened here","",1800)}});
     document.addEventListener("fullscreenchange",()=>{$("#fullscreen-btn").setAttribute("aria-pressed",String(Boolean(document.fullscreenElement)));resize()});
 
-    function readFreightCheckpoint(fullValidation=false){
-      try{
-        if(!arcadeSaveWritable())return null;
-        const saved=readCampaignSave(localStorage.getItem("longhaul-campaign-v1")).save,checkpoint=saved?.freightJourney;
-        if(!checkpoint||checkpoint.schema!=="long-haul.freight-checkpoint/1"||checkpoint.terminal||!["running","paused"].includes(checkpoint.run?.status))return null;
-        if(!checkpoint.truck?.position||![checkpoint.truck.position.x,checkpoint.truck.position.y,checkpoint.truck.position.z,checkpoint.truck.heading].every(Number.isFinite))return null;
-        if(!checkpoint.meters||![checkpoint.meters.fuel,checkpoint.meters.truck,checkpoint.meters.cargo].every(v=>Number.isFinite(v)&&v>=0&&v<=100)||checkpoint.meters.truck<=0)return null;
-        // Verify checkpoint integrity before offering Resume. Do not allocate
-        // a V3 road graph solely to render the title screen on fresh launches.
-        if(!prepareFreightSave(saved,checkpoint,{expectedRevision:checkpoint.revision}).ok)return null;
-        if(fullValidation){
-          const v3=checkpoint.journey.generatorVersion===ROAD_V3_VERSION;
-          const graph=v3?engine.n.longHaulRoadV3.buildPlayable(checkpoint.journey.seed,{progress:checkpoint.journey.progress}):null;
-          createFreightJourney({seed:checkpoint.journey.seed,sessionId:checkpoint.journey.sessionId,initialType:checkpoint.initialType,snapshot:checkpoint.journey,
-            generatorVersion:checkpoint.journey.generatorVersion,roadGraph:graph});
-        }
-        return checkpoint;
-      }catch{return null}
+    // Keep only transaction identity for cross-tab conflict and payout checks.
+    function careerOnly(save){
+      const old=save.freightJourney;
+      if(old){
+        const {sessionId,generatorVersion}=old.journey;
+        save.freightLedger={revision:old.revision,terminal:old.terminal,journey:{sessionId,generatorVersion}};
+        delete save.freightJourney;
+      }
+      return save;
     }
+    function readFreightCheckpoint(){return null}
+    try{
+      const key="longhaul-campaign-v1",data=JSON.parse(localStorage.getItem(key)||"null");
+      if(data?.freightJourney?.schema==="long-haul.freight-checkpoint/1"&&arcadeSaveWritable()){
+        localStorage.setItem(key,JSON.stringify(careerOnly(data)));
+        arcadeCachedSave=null;
+      }
+    }catch{/* Leave unreadable storage intact. Play can continue in memory. */}
     function generateEndlessCourse(seed,saved=freightResumeCheckpoint){
       const progress=saved?.journey?.progress??0,value=createEndlessHighway(seed,{progress});
       if(saved){value.origin={...value.origin,x:saved.truck.position.x,z:saved.truck.position.z,heading:saved.truck.heading}}
       return value;
     }
-    const freightResumeButton=document.createElement("button");freightResumeButton.id="freight-resume-btn";freightResumeButton.className="btn";
-    freightResumeButton.textContent="Resume haul";$("#title-screen .menu-actions").append(freightResumeButton);
-    function refreshFreightResume(){freightResumeButton.hidden=!readFreightCheckpoint()}
-    freightResumeButton.addEventListener("click",()=>{const saved=readFreightCheckpoint(true);if(!saved){refreshFreightResume();toast("This haul cannot be resumed. Your garage balance is preserved.","",2500);return}freightResumeCheckpoint=saved;audio.ensure();startGeneration(saved.journey.seed,false,"start")});
-    refreshFreightResume();
+
 
     const freightStartGenerationBase=startGeneration;
     startGeneration=function(seed,reuse=false,exit="start"){
@@ -64,7 +59,7 @@
         bestRouteMeters=0;
         try{
           const campaign=JSON.parse(localStorage.getItem("longhaul-campaign-v1")||"null");
-          freightRevision=campaign?.freightJourney?.revision??0;
+          freightRevision=campaign?.freightLedger?.revision??0;
           bestRouteMeters=globalThis.LongHaulRegions?.routeRecord(campaign?.freightReceipts)??0;
         }catch{freightRevision=0}
         if(saved){engine.n.longHaulTruck.loadSnapshot(saved.truck);arcadeScore.restoreBanked(saved.bankedPoints??0,saved.bestMultiplier??1)}
@@ -103,15 +98,15 @@
         const checkpoint={schema:"long-haul.freight-checkpoint/1",journey:freightJourney.snapshot(),truck:engine.n.longHaulTruck.snapshot(),run:engine.n.longHaulRun.snapshot(),
           meters:{fuel:meters.get("fuel").value,truck:meters.get("truck-condition").value,cargo:meters.get("cargo-condition").value},bankedPoints:risk.banked,bestMultiplier:risk.bestMultiplier,
           initialType:freightInitialType,freightTerminal:course.freightTerminal?.id??null,terminal:terminal||readRun().status==="failed",skillState:skillCheckpointState()};
-        const result=prepareFreightSave(save,checkpoint,{expectedRevision:freightRevision});
+        const result=prepareFreightSave({...save,freightJourney:save.freightLedger},checkpoint,{expectedRevision:freightRevision});
         if(!result.ok){if(["save-conflict","stale-contract","stale-checkpoint","inactive-session","closed-session"].includes(result.reason)){freightStorageConflict=true;freightStorageStatus="Another tab changed this haul · save paused"}else freightStorageStatus="Save unavailable · haul kept in this tab";return false}
-        localStorage.setItem("longhaul-campaign-v1",JSON.stringify(result.save));
+        localStorage.setItem("longhaul-campaign-v1",JSON.stringify(careerOnly(result.save)));
         freightRevision=result.revision;arcadeCachedSave=result.save;freightSaveElapsed=0;freightStorageStatus="";freightLastSavedSequence=freightState.sequence;
         return true;
       }catch{freightStorageStatus="Save unavailable · haul kept in this tab";return false}
     }
     addEventListener("pagehide",()=>saveFreightCheckpoint());
-    addEventListener("storage",event=>{if(event.key!=="longhaul-campaign-v1"||!isContinuousFreight())return;try{const value=JSON.parse(event.newValue||"null");if((value?.freightJourney?.revision??0)!==freightRevision){freightStorageConflict=true;freightStorageStatus="Another tab changed this haul · save paused"}arcadeCachedSave=null}catch{freightStorageStatus="Save unavailable · haul kept in this tab"}});
+    addEventListener("storage",event=>{if(event.key!=="longhaul-campaign-v1"||!isContinuousFreight())return;try{const value=JSON.parse(event.newValue||"null");if((value?.freightLedger?.revision??0)!==freightRevision){freightStorageConflict=true;freightStorageStatus="Another tab changed this haul · save paused"}arcadeCachedSave=null}catch{freightStorageStatus="Save unavailable · haul kept in this tab"}});
     const freightPauseBase=pauseGame;pauseGame=function(){if(isContinuousFreight())saveFreightCheckpoint();return freightPauseBase()};
     const freightTitleBase=goTitle;goTitle=function(){saveFreightCheckpoint();freightTitleBase();refreshFreightResume()};
     const freightClearBase=clearWorld;

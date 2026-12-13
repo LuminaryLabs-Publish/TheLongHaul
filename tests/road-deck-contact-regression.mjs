@@ -69,3 +69,25 @@ test('six visible tires follow a pitched deck without moving airborne or tipped 
   }
   rig.heroRelease();
 });
+
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+test('grounded shoulder and road share tire support even if the terrain bed oscillates',()=>{
+  const source=readFileSync(new URL('../src/app/app-chunk-9.js',import.meta.url),'utf8');
+  const rig=createHeroTruckMesh({THREE,materials:Object.fromEntries(
+    ['truckRed','truckCream','truckDark','wood','crate','crateDark'].map(k=>[k,new THREE.MeshToonMaterial()])),createTruckGrounding});
+  const state={position:{x:0,y:10.92,z:0},heading:0,groundHeight:10,grounded:true,
+    movementVersion:'v2',groundNormal:{x:0,y:1,z:0},wheelTravel:0,steeringAngle:0,
+    reactiveBody:{quaternion:{x:0,y:0,z:0,w:1},centerY:1.35}};
+  const ctx={THREE,truckRig:rig,readTruck:()=>state,readDynamics:()=>({}),course:{generatorVersion:'v3'},
+    ROAD_V3_VERSION:'v3',terrainHeight:()=>assert.fail('second height query'),meters:new Map(),skillVisualTime:0,
+    updateScrapeSparks(){},sky:new THREE.Group(),cloudRoot:new THREE.Group(),sun:new THREE.DirectionalLight()};
+  runInNewContext(source.slice(source.indexOf('function updateTruckVisual('),source.indexOf('const wildlifeHazardsById')),ctx);
+  const heights=['road','shoulder','road'].map(surface=>{
+    state.surface=surface;
+    ctx.updateTruckVisual(1/60);
+    return rig.root.position.y;
+  });
+  assert.ok(Math.max(...heights)-Math.min(...heights)<1e-6);
+  rig.heroRelease();
+});

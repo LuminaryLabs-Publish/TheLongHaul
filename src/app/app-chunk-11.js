@@ -4,9 +4,6 @@ $("#pause-credits-btn").addEventListener("click",()=>{creditsReturn="paused";tra
 $("#credits-back-btn").addEventListener("click",()=>transition(creditsReturn==="paused"?"pause":"back"));
 $("#start-btn").addEventListener("click", () => {
   if (currentScene() !== "title" || pendingSceneTransition) return;
-  const resume = $("#freight-resume-btn");
-  // A validated checkpoint is the only authority for restoring progress.
-  if (resume && !resume.hidden && !resume.disabled) { resume.click(); return; }
   audio.ensure();
   window.longHaulContract = "standard";
   startGeneration(window.LongHaulTitleAttract?.getLaunchSeed?.()??newSeed(), false, "start");

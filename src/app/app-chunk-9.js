@@ -70,7 +70,12 @@
     function updateTruckVisual(dt){
       if(!truckRig)return;const state=readTruck(),rig=truckRig,travel=readDynamics().suspension?.travel??.92;
       // Upright steering root follows the spherical ground support, never body roll.
-      rig.root.position.set(state.position.x,Math.max(state.position.y-travel+.02,terrainHeight(course,state.position.x,state.position.z)+.02),state.position.z);
+      // Use the same contact plane across the lane and shoulder. A second terrain
+      // query here can switch between the graded bed and the paved surface.
+      const onDeck=course?.generatorVersion===ROAD_V3_VERSION && state.movementVersion==="v2" &&
+        (state.surface==="road"||state.surface==="shoulder") && state.grounded && !state.tipped && Number.isFinite(state.groundHeight);
+      const support=onDeck?state.groundHeight:terrainHeight(course,state.position.x,state.position.z);
+      rig.root.position.set(state.position.x,Math.max(state.position.y-travel,support)+.02,state.position.z);
       rig.root.rotation.set(0,state.heading,0);
       const normal=state.groundNormal??{x:0,y:1,z:0},s=Math.sin(state.heading),c=Math.cos(state.heading),forwardSlope=normal.x*s+normal.z*c,rightSlope=normal.x*c-normal.z*s;
       const pitch=state.grounded?Math.atan2(forwardSlope,Math.max(.25,normal.y)):0,slopeRoll=state.grounded?-Math.atan2(rightSlope,Math.max(.25,normal.y)):0;
@@ -96,7 +101,7 @@
       }
       for(const wheel of rig.wheels)wheel.rotation.x=state.wheelTravel/.82;
       for(const pivot of rig.steering)pivot.rotation.y=state.steeringAngle;
-      if(course?.generatorVersion===ROAD_V3_VERSION && state.movementVersion==="v2" && state.surface==="road"){
+      if(onDeck){
         rig.settleOnDeck?.(state);
       }
       const cargo=meters.get("cargo-condition")?.value??100;for(let i=0;i<rig.crates.length;i++)rig.crates[i].rotation.z=Math.sin(skillVisualTime*2+i)*(100-cargo)*.00035;
