@@ -30,10 +30,10 @@ export function nearestRoad(course, point) {
 // V3 road deck contact uses the same sampled mesh frame as rendering, including
 // banked lanes and multi-level bridges. Natural terrain remains the fallback.
 // V2 never calls this path and retains its historical ground query.
-export function roadV3GroundContact(course, position) {
+export function roadV3GroundContact(course, position, travel=.92) {
   if (course?.generatorVersion !== ROAD_V3_VERSION) return null;
   // Choose only a reachable upper surface, not an overhead bridge.
-  return selectRoadDeckContact(position,candidateRoadSegments(course,position));
+  return selectRoadDeckContact(position,candidateRoadSegments(course,position),{travel});
 }
 
 export function nearestDepot(course, point) {

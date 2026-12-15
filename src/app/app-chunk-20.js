@@ -80,7 +80,7 @@
         for(const [id,value] of [["fuel",saved.meters.fuel],["truck-condition",saved.meters.truck],["cargo-condition",saved.meters.cargo]])meters.set(id,value,"freight-resume",{allowLockedOverride:true});
         updateCameraTarget(readTruck(),surfaceAt(readTruck().position));
         toast("HAUL RESUMED · KEEP ROLLING","good",2000);
-      }else toast("PICK UP AHEAD · WIDE LEFT / EXPRESS RIGHT","",3000);
+      }else if(!course.seed?.includes("-geo2-"))toast("PICK UP AHEAD · WIDE LEFT / EXPRESS RIGHT","",3000);
       engine.n.longHaulTruck.setCargo(freightState.cargo);
       freightJourney.resetPosition?.(readTruck().position);
       meters.setLocked("remaining-time",true,"continuous-contract-clock");
@@ -142,15 +142,22 @@
       freightLastPenalty=run.penaltyTotal;freightState=freightJourney.getState();
       for(const event of events){
         arcadeRecord(event.type,event);
+        window.LongHaulRoadtrip?.event(event);
         if(event.type==="contract-assigned"){
           arcadeScore.beginLeg(freightState.ordinal);engine.n.longHaulTruck.setCargo(null);
           toast(`${getCargoProfile(event.profileId).label.toUpperCase()} · PICKUP AHEAD`,"",2300);
         }else if(event.type==="cargo-picked-up"){
           meters.set("cargo-condition",100,"cargo-loaded");engine.n.longHaulTruck.setCargo({profileId:event.profileId,massKg:event.massKg});
-          arcadeFlashBonus(`${(event.massKg/1000).toFixed(1)} t LOADED · KEEP ROLLING`);audio.good();freightLastVisualKey="";
+          arcadeFlashBonus(`${event.route==="risky"?"EXPRESS":"WIDE"} · ${(event.massKg/1000).toFixed(1)} t LOADED`);audio.freight("pickup");freightLastVisualKey="";
         }else if(event.type==="cargo-delivered"){
           bankArcadeScore("DELIVERY");engine.n.longHaulTruck.setCargo(null);meters.restore("fuel",22,"delivery-service");meters.restore("truck-condition",8,"delivery-service");
-          arcadeFlashBonus(`DELIVERED +$${event.cash} · NEXT LOAD AHEAD`);audio.good();saveFreightCheckpoint();freightLastVisualKey="";
+          const priorRank=globalThis.LongHaulRating?.(arcadeCachedSave?.deliveries)?.rank;
+          audio.freight("paid");
+          const credited=saveFreightCheckpoint();
+          window.LongHaulRoadtrip?.settle(event,credited);
+          freightLastVisualKey="";
+          const rank=globalThis.LongHaulRating?.(arcadeCachedSave?.deliveries)?.rank;
+          if(rank>priorRank)arcadeFlashBonus(`RIG ${rank} · TORQUE + BRAKES UP`);
         }else if(event.type==="cargo-lost"){
           engine.n.longHaulTruck.setCargo(null);resetArcadeCombo("CARGO LOST");
           const hazard=getCargoProfile(event.profileId)?.hazardousFailureDamage??0;if(hazard&&event.reason==="cargo-destroyed")spendTruckDamage(hazard,"hazardous-spill");
@@ -165,7 +172,7 @@
       if(freightState.difficulty.level!==freightLastStage){freightLastStage=freightState.difficulty.level;freightNetworkRevision=-1;if(freightLastStage>0)toast(`HIGHWAY LEVEL ${freightLastStage+1} · READ THE ROAD`,"",1800)}
       freightSaveElapsed+=dt;if(freightSaveElapsed>=5)saveFreightCheckpoint();
       if((meters.get("truck-condition")?.value??0)<=0||((meters.get("fuel")?.value??0)<=0&&run.recoveryUsed)){
-        const reason=meters.get("truck-condition").value<=0?"The truck could not continue. Your completed freight is saved.":"The tank is empty after roadside recovery. Completed freight is saved.";
+        const reason=meters.get("truck-condition").value<=0?"Truck out of service.":"Fuel exhausted after recovery.";
         bankArcadeScore("JOURNEY ENDED");engine.n.longHaulRun.fail(reason);saveFreightCheckpoint(true);
       }
       if(before?.onboard!==freightState.onboard)freightLastVisualKey="";
@@ -234,9 +241,14 @@
     const freightGateHeight=point=>course?.generatorVersion===ROAD_V3_VERSION&&Number.isFinite(point.y)
       ?point.y:terrainHeight(course,point.x,point.z);
     function makeFreightGate(gate,kind){
-      const group=new THREE.Group(),point=gate.point,width=kind==="risky"?6.4:24,color=freightColors[kind],title=kind==="delivery"?"DELIVER → KEEP GOING":kind==="risky"?"EXPRESS · +COMBO":"WIDE · PICK UP";
+      const group=new THREE.Group(),point=gate.point,width=kind==="risky"?6.4:24,color=freightColors[kind],title=kind==="delivery"?"DELIVER → KEEP GOING":kind==="risky"?"EXPRESS · CLEAN EXIT":"WIDE · PICK UP";
       group.position.set(point.x,freightGateHeight(point)+.15,point.z);group.rotation.y=point.heading;
-      for(const side of [-1,1]){addEncounterBox(group,color,side*(width/2+1),3.3,0,.45,6.6,.45);for(let z=-24;z<=12;z+=6)addEncounterBox(group,color,side*(width/2+.4),.16,z,.2,.22,3.5)}
+      for(const side of [-1,1]){
+        if(globalThis.LongHaulKit){
+          const marker=LongHaulKit(THREE,'beacon');
+          marker.position.set(side*(width/2+1),0,0);group.add(marker);
+        }
+        addEncounterBox(group,color,side*(width/2+1),3.3,0,.45,6.6,.45);for(let z=-24;z<=12;z+=6)addEncounterBox(group,color,side*(width/2+.4),.16,z,.2,.22,3.5)}
       addEncounterBox(group,color,0,6.6,0,width+2.5,.35,.45);
       const label=new THREE.Mesh(geometries.plane,freightLabel(title,kind==="risky"?"#ffc273":kind==="delivery"?"#81cfff":"#6ee4c2"));label.position.set(0,7.8,0);label.rotation.y=Math.PI;label.scale.set(kind==="risky"?10:16,3.2,1);group.add(label);
       for(let z=-10;z<=10;z+=5)addEncounterBox(group,color,0,.04,z,Math.min(width,12),.035,.7);
@@ -261,18 +273,23 @@
       }else if(!simulationFrozen())freightGateContact=null}
     }
 
-    let freightCargoRoot=null;
+    let freightCargoRoot=null,earnedBadge=null;
     function updateFreightCargoVisual(){
       if(!truckRig||!isContinuousFreight())return;
       const key=`${runKey}:${freightState.cargo?.id??"empty"}`;
       if(key!==freightLastVisualKey){
         freightLastVisualKey=key;freightCargoRoot?.removeFromParent();freightCargoRoot=new THREE.Group();truckRig.body.add(freightCargoRoot);
+        earnedBadge?.removeFromParent();
+        if(arcadeCachedSave?.deliveries>0){earnedBadge=LongHaulKit(THREE,'license');truckRig.body.add(earnedBadge)}
         const cargo=freightState.cargo;for(const crate of truckRig.crates)crate.visible=false;
-        if(cargo){for(let i=0;i<4;i++){const part=new THREE.Mesh(arcadeTrafficGeometry,freightColors.dark);part.position.set(i%2?1:-1,3.1,-1.7-Math.floor(i/2)*1.9);part.scale.set(1.65,cargo.id==="heavy"?1:1.6,1.5);freightCargoRoot.add(part);const marker=new THREE.Mesh(arcadeTrafficGeometry,freightColors[cargo.id==="hazardous"?"risky":"safe"]);marker.position.set(0,.54,.51);marker.scale.set(.8,.16,.06);part.add(marker)}
+        if(cargo){
+          const parcel=LongHaulKit(THREE,cargo.id);
+          freightCargoRoot.position.set(0,1.92,-2.5);
+          freightCargoRoot.add(parcel);
           freightCargoRoot.userData.profileId=cargo.id;
         }
       }
-      if(freightCargoRoot){freightCargoRoot.position.x=settings.motion?(readTruck().loadShift?.x??0)*.45:0;freightCargoRoot.rotation.z=settings.motion?(readTruck().loadShift?.x??0)*.08:0}
+      if(freightCargoRoot){freightCargoRoot.position.x=settings.motion?(readTruck().loadShift?.x??0)*.18:0;freightCargoRoot.rotation.z=settings.motion?(readTruck().loadShift?.x??0)*.08:0}
     }
     const freightTruckVisualBase=updateTruckVisual;updateTruckVisual=function(dt){freightTruckVisualBase(dt);updateFreightCargoVisual()};
 
@@ -303,10 +320,67 @@
     drawMap=function(){
       if(!isContinuousFreight())return freightMapBase();if(!mapOpen)return;
       const canvas=$("#map-canvas"),rect=canvas.getBoundingClientRect();if(rect.width<2||rect.height<2)return;const ratio=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.round(rect.width*ratio);canvas.height=Math.round(rect.height*ratio);
-      const ctx=canvas.getContext("2d");ctx.setTransform(ratio,0,0,ratio,0,0);const w=rect.width,h=rect.height,p=endlessHighwayProgress(course,readTruck().position),start=Math.max(-160,p-250),end=p+1350,center=endlessHighwayPoint(course,p).x,scale=Math.min((w-40)/210,(h-40)/(end-start)),project=(x,z)=>({x:w/2+(x-center)*scale,y:h-20-(-z-start)*scale});
-      ctx.clearRect(0,0,w,h);for(const route of ["safe","risky"]){ctx.beginPath();for(let q=start;q<=end;q+=8){const v=endlessHighwayPoint(course,q,0,route),s=project(v.x,v.z);q===start?ctx.moveTo(s.x,s.y):ctx.lineTo(s.x,s.y)}ctx.strokeStyle=route==="safe"?"#287d72":"#cb822e";ctx.lineWidth=route==="safe"?6:2;ctx.stroke()}
-      const target=freightState.onboard?freightState.deliveryGate.point:freightState.pickupStation.safe.point,at=project(target.x,target.z);ctx.fillStyle=freightState.onboard?"#3387ba":"#21866c";ctx.beginPath();ctx.arc(at.x,at.y,7,0,Math.PI*2);ctx.fill();ctx.font="bold 10px system-ui";ctx.textAlign="center";ctx.fillText(freightState.onboard?"DELIVER":"PICK UP",at.x,at.y-12);
-      for(const garage of arcadeGarageStops){const pt=project(garage.x,garage.z);ctx.fillStyle="#315d79";ctx.fillRect(pt.x-4,pt.y-4,8,8)}drawMapTruck(ctx,project);
+      const ctx=canvas.getContext("2d");ctx.setTransform(ratio,0,0,ratio,0,0);
+      const w=rect.width,h=rect.height,p=endlessHighwayProgress(course,readTruck().position);
+      const portrait=w<h,start=p-130,end=p+1300,contract=freightState.contract;
+      const project=(q,side=0)=>{
+        const f=(q-start)/(end-start),turn=.075*Math.sin(f*7.5+.5);
+        const along=.06+f*.88,cross=.5+turn+side*.18;
+        return portrait?[w*cross,h*(1-along)]:[w*along,h*cross];
+      };
+      ctx.fillStyle='#eddcb2';ctx.fillRect(0,0,w,h);
+      ctx.lineWidth=1;ctx.strokeStyle='#9a896340';
+      for(let i=0;i<Math.max(w,h);i+=31){
+        ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(w,i);ctx.moveTo(i,0);ctx.lineTo(i,h);ctx.stroke();
+      }
+      function label(text,x,y,ink){
+        ctx.font='700 '+clamp(Math.min(w,h)*.064,14,24)+'px Road, sans-serif';
+        ctx.textAlign='center';ctx.textBaseline='middle';
+        const width=ctx.measureText(text).width+14;
+        x=clamp(x,width/2,w-width/2);y=clamp(y,16,h-16);
+        ctx.fillStyle=ink;ctx.fillRect(x-width/2,y-15,width,30);
+        ctx.fillStyle='#fff1ce';ctx.fillText(text,x,y);
+      }
+      const stations=(course.loadingStations||[]).filter(s=>s.exitProgress>=start&&s.entryProgress<end);
+      function offset(q){
+        const station=stations.find(s=>q>=s.entryProgress&&q<=s.exitProgress);
+        if(!station)return 0;
+        const a=q<station.progress?(q-station.entryProgress)/(station.progress-station.entryProgress):(station.exitProgress-q)/(station.exitProgress-station.progress);
+        const turn=station.risky.point.x>station.safe.point.x?1:-1;
+        return Math.sin(a*Math.PI/2)**2*turn;
+      }
+      ctx.lineCap='round';ctx.lineJoin='round';
+      for(const [branch,width,color] of [[false,16,'#fff6dc'],[true,14,'#fff6dc'],[true,8,'#db7712'],[false,10,'#086553'],[false,1,'#fff6dc']]){
+        ctx.beginPath();ctx.setLineDash(width===1?[6,5]:[]);
+        for(let q=start;q<end;q+=8){
+          const d=offset(q);
+          ctx.lineTo(...project(q,d*(branch?.75:-.25)));
+        }
+        ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      function pin(q,text,side,ink){
+        if(q<start||q>end)return;
+        const [x,y]=project(q,side);
+        ctx.fillStyle=ink;ctx.strokeStyle='#fff3d6';ctx.lineWidth=3;
+        ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fill();ctx.stroke();
+        const sign=Math.sign(side)||1;
+        label(text,x+(portrait?sign*55:0),y+(portrait?0:sign*30),ink);
+      }
+      const at=contract.pickupProgress;
+      if(!freightState.onboard){
+        const turn=Math.sign(offset(at))||1;
+        pin(at,'WIDE',-.25*turn,'#075947');pin(at,'EXPRESS',.75*turn,'#913719');
+      }
+      pin(contract.deliveryProgress,'RECEIVER',0,'#215c81');
+      const [x,y]=project(p,offset(p)*(contract.pickedRoute==='risky'?.75:-.25));
+      ctx.save();ctx.translate(x,y);if(!portrait)ctx.rotate(Math.PI/2);
+      ctx.beginPath();ctx.moveTo(0,-15);ctx.lineTo(11,12);ctx.lineTo(0,8);ctx.lineTo(-11,12);
+      ctx.closePath();ctx.fillStyle='#dd3428';ctx.strokeStyle='#fff3d6';ctx.lineWidth=3;ctx.fill();ctx.stroke();ctx.restore();
+      label('YOU',x+(portrait?-42:0),y+(portrait?0:33),'#96271f');
+      ctx.font='700 13px Road,sans-serif';ctx.textAlign='left';ctx.fillStyle='#594834';
+      ctx.fillText('ROUTE DIAGRAM',10,13);
+
     };
     const freightPromptBase=interactionPrompt;
     interactionPrompt=function(){const prompt=freightPromptBase();if(!isContinuousFreight())return prompt;return /Deliver to|full stop/.test(prompt)&&!arcadeNearestGarage(readTruck().position)?"Drive through marked freight gates":prompt};
@@ -322,7 +396,7 @@
     const freightGarageShowBase=arcadeShowGarage;
     arcadeShowGarage=function(focusItem){
       freightGarageShowBase(focusItem);if(!isContinuousFreight())return;
-      const saved=arcadeUpgradeState();const summary=arcadeGaragePanel.querySelector("p");summary.textContent=`$${saved.cash.toLocaleString()} · Driving and cargo deadline are paused.`;
+      const saved=arcadeUpgradeState();const summary=arcadeGaragePanel.querySelector("p");summary.textContent=freightStorageConflict||!arcadeSaveWritable()?freightStorageStatus||"Save unavailable · Purchases paused":`$${saved.cash.toLocaleString()} · Driving and cargo deadline are paused.`;
       for(const [id,label,meter,cost] of [["service-fuel","REFUEL +45%","fuel",90],["service-repair","REPAIR +35%","truck-condition",120]]){
         const button=document.createElement("button");button.dataset.service=id;button.textContent=`${label} · $${cost}`;button.disabled=freightStorageConflict||!arcadeSaveWritable()||saved.cash<cost||meters.get(meter).value>=99;
         button.addEventListener("click",()=>{if(freightStorageConflict||!arcadeSaveWritable())return;const prior=meters.get(meter).value;meters.restore(meter,meter==="fuel"?45:35,"paid-garage-service");if(!saveFreightCheckpoint(false,cost)){meters.set(meter,prior,"service-rollback",{allowLockedOverride:true});toast("Service could not be saved","bad",1600)}arcadeShowGarage()});

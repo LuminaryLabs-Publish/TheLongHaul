@@ -1,6 +1,7 @@
 /* Title/loading presentation of the canonical World. No preview generator,
  * cell map, worker, physics tick or save writer is owned by this host. */
 (()=>{'use strict';
+  let framed=false;
   let error=null, observed=null, lastFrame=null, elapsed=0, adoptedCount=0;
   const currentSeed=()=>menuWorld&&!menuWorld.failed&&menuWorld.checkpointIdentity===null?menuWorld.seed:newSeed();
   function ensureTitleWorld(){
@@ -17,6 +18,7 @@
     if(view==='title')ensureTitleWorld();
     const reservation=menuWorld;
     const show=Boolean(reservation?.ready&&(view==='title'||view==='generating'));
+    if(!show&&framed){camera.clearViewOffset();framed=false;}
     if(!show){lastFrame=null;if(view==='driving'){observed=null;error=null;document.body.classList.remove('preview-world-visible');}return;}
     if(observed!==reservation){observed=reservation;elapsed=0;lastFrame=null;}
     if(reservation.adopted&&!reservation.presentationCounted){reservation.presentationCounted=true;adoptedCount++;}
@@ -32,11 +34,35 @@
     // The launch starts from this exact origin, not a teleported preview pose.
     const observer=reservation.observer,p=observer.position,heading=observer.heading;
     const fx=Math.sin(heading),fz=Math.cos(heading),rx=-fz,rz=fx;
-    const sway=Math.sin(elapsed*.18),distance=18+1.5*sway,side=6+1.3*Math.sin(elapsed*.12);
-    if(truckRig?.root){truckRig.root.position.set(p.x,terrainHeight(course,p.x,p.z)+.02,p.z);truckRig.root.rotation.set(0,heading,0);truckRig.root.visible=true;}
-    const px=p.x-fx*distance+rx*side,pz=p.z-fz*distance+rz*side;
-    camera.position.set(px,Math.max(p.y+5.8,terrainHeight(course,px,pz)+3.5),pz);
-    camera.fov=58;camera.updateProjectionMatrix();camera.lookAt(p.x+fx*10+rx*4,p.y+2.4,p.z+fz*10+rz*4);
+    const sway=Math.sin(elapsed*.18),distance=8+3*sway,side=12+1.3*Math.sin(elapsed*.24);
+    if(truckRig?.root){
+      const root=truckRig.root;
+      root.position.set(p.x,p.y,p.z);root.rotation.set(0,heading,0);root.visible=true;
+      // The V3 pavement sits above the terrain fill. Frame the hero on the
+      // actual deck with the same tire contact solver used during driving.
+      if(truckRig.settleOnDeck){
+        // Match the launch deck query. The observer's terrain-relative Y
+        // is a camera reference and can reject the pavement as unreachable.
+        const deck=course.seed?.includes('-geo2-')?roadV3GroundContact(course,{x:p.x,z:p.z}):null;
+        const {height,normal}=deck??groundSample(p);
+        root.position.y=height+.22;
+        root.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(
+          new THREE.Vector3(0,1,0),new THREE.Vector3(normal.x,normal.y,normal.z).normalize()));
+        truckRig.settleOnDeck({position:p,grounded:true,groundHeight:height,groundNormal:normal});
+      }
+    }
+    // Move the principal point, not the orbit target. The menu occupies
+    // the right side in landscape and the bottom of the image in portrait.
+    const aspect=camera.aspect||1,wide=aspect>1;
+    const pullback=Math.max(1,wide?1.68/aspect:1.12/aspect);
+    const px=p.x+(-fx*distance+rx*side)*pullback,pz=p.z+(-fz*distance+rz*side)*pullback;
+    camera.position.set(px,Math.max(p.y+4.15,terrainHeight(course,px,pz)+3.5),pz);
+    camera.fov=49;camera.updateProjectionMatrix();
+    camera.lookAt(p.x,p.y+2.1,p.z);
+    if(camera.setViewOffset){
+      camera.setViewOffset(aspect,1,wide?.215*aspect:0,wide?-.123:.095,aspect,1);
+      framed=true;
+    }
     // Only title advances shared spatial preparation. Generation already owns
     // its own incremental readiness steps; never run two streaming pumps.
     if(view==='title')updateWorldStreaming();

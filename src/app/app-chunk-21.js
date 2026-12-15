@@ -287,7 +287,8 @@ const skillLegacyApplyUpgrades = arcadeApplyUpgrades;
 arcadeApplyUpgrades = function() {
   if (!course) return;
   const save = arcadeCachedSave ??= arcadeUpgradeState(), effects = skillProgression.effects(), pickup = drivingPickups.snapshot();
-  const key = JSON.stringify([runKey, save.truck, save.upgrades, effects, pickup.boostMultiplier]);
+  const rating=globalThis.LongHaulRating?.(course.endless?save.deliveries:0)??{rank:0,torque:1,braking:1};
+  const key = JSON.stringify([runKey, rating.rank, save.truck, save.upgrades, effects, pickup.boostMultiplier]);
   if (skillTuningKey === key && arcadeConfiguredRun === runKey) return;
   skillTuningKey = key;
   arcadeConfiguredRun = "";
@@ -297,10 +298,11 @@ arcadeApplyUpgrades = function() {
   const base = (campaign ? { delivery: [38,5.8], box: [40,6.05], semi: [42,6.3], heavy: [44,6.55] } : { delivery: [36,5.4], box: [38,5.65], semi: [40,5.9], heavy: [42,6.15] })[fleet] || [36,5.4];
   engine.n.longHaulTruckDynamicsProfile.configure({
     maximumForwardSpeed: (base[0] + level("engine") * 2.8 + level("transmission") * 1.7) * effects.speedMultiplier,
-    engineAcceleration: (base[1] + level("engine") * .7 + level("transmission") * .28) * effects.accelerationMultiplier,
-    brakeForce: ((campaign ? 13 : 12) + level("brakes") * 1.5) * effects.brakeMultiplier,
+    engineAcceleration: (base[1] + level("engine") * .7 + level("transmission") * .28) * effects.accelerationMultiplier * rating.torque,
+    brakeForce: ((campaign ? 13 : 12) + level("brakes") * 1.5) * effects.brakeMultiplier * rating.braking,
     grip: { highway: ((campaign ? 5.2 : 4.5) + level("tires") * .65) * effects.gripMultiplier, road: ((campaign ? 4.3 : 3.8) + level("tires") * .55) * effects.gripMultiplier },
-    suspension: { spring: 22 * effects.stabilityMultiplier, compressionDamping: 8.5 * effects.stabilityMultiplier, extensionDamping: 6.4 * effects.stabilityMultiplier },
+    springMass: {contactFrequencyHz:1.9+.05*level("suspension"),contactDampingRatio:1.05},
+    suspension: { maximumRebound:0,landingRestitution:0,spring: (32+2*level("suspension")) * effects.stabilityMultiplier, compressionDamping: 8.5 * effects.stabilityMultiplier, extensionDamping: 6.4 * effects.stabilityMultiplier },
     drift: { reserveEfficiency: Math.min(.9, .72 * effects.driftReserveMultiplier) },
     boost: { forceMultiplier: (1.8 + level("boost") * .19) * effects.boostMultiplier * pickup.boostMultiplier, rushForceMultiplier: 3.8 * effects.boostMultiplier * pickup.boostMultiplier, speedMultiplier: Math.min(1.6, 1.24 + level("boost") * .045 + (pickup.boostMultiplier - 1) * .3) },
   });
@@ -339,7 +341,7 @@ handleInteraction = function(state, run, condition, surface) {
     skillLastRepairTime = run.rawTime;
     engine.n.longHaulRun.penalty({ id: `steering-repair:${run.rawTime.toFixed(6)}`, kind: "repair", label: "Steering repair", seconds: 5, collision: false });
     skillSteeringDamage = 0;
-    toast("STEERING REALIGNED · +5s", "good", 2200);
+    audio.freight("repair");toast("STEERING REALIGNED · +5s", "good", 2200);
     arcadeRecord("steering-repaired", { source: "roadside" });
     return;
   }
@@ -366,7 +368,7 @@ const miniHosts = Array.from({ length: 12 }, () => {
   for (const x of [-.67,.67]) for (const z of [-.7,.7]) addEncounterBox(group, arcadeWheelMat,x,.3,z,.2,.45,.45);
   group.visible = false; abilityRoot.add(group); return group;
 });
-const shieldMesh = new THREE.Mesh(new THREE.SphereGeometry(1,16,10), new THREE.MeshBasicMaterial({color:0x78e4ff,wireframe:true,transparent:true,opacity:.24,depthWrite:false}));
+const shieldMesh = new THREE.Mesh(new THREE.SphereGeometry(1,16,10), new THREE.MeshBasicMaterial({color:0x78e4ff,wireframe:true,transparent:true,opacity:.095,depthWrite:false}));
 shieldMesh.scale.set(3.1,3.7,6); shieldMesh.visible = false; abilityRoot.add(shieldMesh);
 const pulseGeometry = new THREE.RingGeometry(.92,1,48);
 const pulseHosts = Array.from({length:3},()=>{ const mesh=new THREE.Mesh(pulseGeometry,new THREE.MeshBasicMaterial({color:0xb49dff,side:THREE.DoubleSide,transparent:true,opacity:.65,depthWrite:false}));mesh.rotation.x=-Math.PI/2;mesh.visible=false;abilityRoot.add(mesh);return mesh; });

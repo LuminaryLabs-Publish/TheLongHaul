@@ -39,6 +39,7 @@
     "src/app/guidance-v2.js",
     "src/app/four-band-cel-host.js",
     "src/app/sobel-outline-host.js",
+    "src/app/roadtrip.js",
     "src/app/prebuilt-tree-host.js",
     "src/app/forest-population-host.js",
     "src/app/connected-town-host.js",

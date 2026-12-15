@@ -8,6 +8,22 @@ import { roadV3PointAt, roadV3Project } from './road-v3-journey.mjs';
 
 const TYPES = ['standard', 'fragile', 'heavy', 'hazardous', 'unstable'];
 const REWARD = { standard: 1, fragile: 1.3, heavy: 1.35, hazardous: 1.5, unstable: 1.45 };
+// Additional pay is part of the existing one-shot settlement, never a
+// second wallet write. Old snapshots without a rider keep their original rate.
+const RIDERS={standard:[90,35],fragile:[98,75],heavy:[93,60],hazardous:[97,85],unstable:[96,70]};
+export function freightRider(c){
+  const [minimum,amount]=RIDERS[c.profileId];
+  const express=c.pickedRoute==='risky';
+  const target=express?minimum-4:minimum;
+  const possible=express?amount+65:amount;
+  const eligible=!c.receiverMisses&&c.condition>=target&&(!express||c.routeRewarded);
+  return {target,possible,bonus:eligible?possible:0,express};
+}
+export function haulRating(deliveries){
+  const count=Number.isSafeInteger(deliveries)&&deliveries>=0?deliveries:0;
+  const thresholds=[1,3,6,10],rank=thresholds.filter(n=>count>=n).length;
+  return {rank,next:thresholds[rank]??null,torque:1+rank*.035,braking:1+rank*.03};
+}
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 const finite = (n, fallback = 0) => Number.isFinite(n) ? n : fallback;
 const clone = value => structuredClone(value);
@@ -104,7 +120,9 @@ function validJourney(value) {
     if (!outcome || outcome.contractId !== c.id || outcome.profileId !== c.profileId || outcome.kind !== (value.status === 'delivered' ? 'delivered' : 'lost')) return false;
     if (value.status === 'delivered') {
       const timeBonus = Math.round(Math.min(95, c.remaining * 1.1));
-      const cash = Math.round((260 + c.condition * 2) * REWARD[c.profileId]) + timeBonus;
+      const servicePay=outcome.servicePay??0;
+      if(Object.hasOwn(outcome,'servicePay')&&servicePay!==freightRider(c).bonus)return false;
+      const cash = Math.round((260 + c.condition * 2) * REWARD[c.profileId]) + timeBonus + servicePay;
       if (outcome.ordinal !== c.ordinal || outcome.cash !== cash || outcome.timeBonus !== timeBonus || outcome.condition !== c.condition || cash > value.earnedCash) return false;
     } else if (outcome.cash !== 0 || typeof outcome.reason !== 'string') return false;
   }
@@ -268,9 +286,10 @@ export function createFreightJourney({ seed = 'long-haul', sessionId, initialTyp
         const gate = deliveryGate();
         if (newRoad && contract.loadedDistance >= 450 && freightGateCrossing(previousPosition, position, gate, input)) {
           const timeBonus = Math.round(Math.min(95, contract.remaining * 1.1));
-          const cash = Math.round((260 + contract.condition * 2) * REWARD[contract.profileId]) + timeBonus;
+          const servicePay=/-geo2-\d{2}$/.test(seed)?freightRider(contract).bonus:0;
+          const cash = Math.round((260 + contract.condition * 2) * REWARD[contract.profileId]) + timeBonus + servicePay;
           contract.paid = true; state.earnedCash += cash; state.completed++; state.status = 'delivered'; state.transitionRemaining = 1.8;
-          state.lastOutcome = { kind: 'delivered', contractId: contract.id, ordinal: contract.ordinal, profileId: contract.profileId, cash, timeBonus, condition: contract.condition };
+          state.lastOutcome = { kind: 'delivered', contractId: contract.id, ordinal: contract.ordinal, profileId: contract.profileId, cash, timeBonus, ...(/-geo2-\d{2}$/.test(seed)?{servicePay}:{}), condition: contract.condition };
           emit('cargo-delivered', clone(state.lastOutcome));
         } else if (progress > contract.deliveryProgress + 50) {
           // One forward receiver retry is forgiving without becoming an
@@ -342,6 +361,7 @@ export function createFreightJourney({ seed = 'long-haul', sessionId, initialTyp
   function getState() {
     const value = clone(state);
     value.onboard = cargoOnboard();
+    if(value.contract&&/-geo2-\d{2}$/.test(seed))value.rider=freightRider(value.contract);
     value.cargo = value.onboard ? { ...getCargoProfile(value.contract.profileId), massKg: value.contract.massKg, condition: value.contract.condition } : null;
     value.pickupStation = value.contract ? stationAt(value.contract.stationIndex) : null;
     value.deliveryGate = deliveryGate();

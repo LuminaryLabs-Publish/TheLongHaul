@@ -397,10 +397,12 @@ export function createLongHaulMovementV2Kit(N, options = {}) {
           // Tires still decide yaw/slip; this is not an artificial camera turn.
           const overspeed = Math.max(0, Math.abs(longitudinal) / Math.max(1, normalMaximum) - 1);
           const highSpeedAuthority = Math.max(0.5, 1 - 0.5 * overspeed);
-          const targetSteer = steerIntent * highSpeedAuthority * (finite(steering.lowSpeedAngle, 0.6)
+          // Extra precision around centre at highway speed. Full lock remains available.
+          const wheelInput=steerIntent*(1-.26*speedRatio*(1-Math.abs(steerIntent)));
+          const targetSteer = wheelInput * highSpeedAuthority * (finite(steering.lowSpeedAngle, 0.6)
             + (finite(steering.highSpeedAngle, 0.155) - finite(steering.lowSpeedAngle, 0.6)) * speedRatio);
           const steeringAngle = state.steeringAngle + (targetSteer - state.steeringAngle)
-            * (1 - Math.exp(-finite(steering.response, 11) * dt));
+            * (1 - Math.exp(-finite(steering.response, 11) * (targetSteer*state.steeringAngle<=0?1.35:1) * dt));
           const tire = resolveTruckTireForces({
             longitudinal, lateral, yawRate: state.yawRate, steeringAngle
           }, load, profile, {
@@ -490,7 +492,7 @@ export function createLongHaulMovementV2Kit(N, options = {}) {
             flightPeakHeight = Math.max(flightPeakHeight, positionY - flightOrigin.y);
             if (positionY <= targetRideHeight && velocity.y <= 0) {
               const impactSpeed = -velocity.y;
-              // A small rebound is visual punctuation, not a second stunt.
+              // Absorb energy in the suspension without generating another flight.
               if (airTime >= 0.25 && impactSpeed > 2) {
                 landingSequence += 1;
                 lastLanding = { sequence: landingSequence, airTime, impactSpeed, distance: Math.hypot(state.position.x - flightOrigin.x, state.position.z - flightOrigin.z), height: flightPeakHeight, effectiveMass: load.effectiveMass, energy: 0.5 * load.effectiveMass * impactSpeed * impactSpeed, loadStress };
@@ -498,9 +500,8 @@ export function createLongHaulMovementV2Kit(N, options = {}) {
               suspensionCompression = Math.max(suspensionCompression, Math.min(1, load.staticCompression + impactSpeed * 0.065 / Math.sqrt(load.massRatio)));
               suspensionVelocity = 0;
               positionY = targetRideHeight;
-              const rebound = Math.min(Math.max(0, finite(suspension.maximumRebound, 1)), impactSpeed * Math.max(0, finite(suspension.landingRestitution, 0.065)) * load.launchScale);
-              velocity.y = rebound > 0.3 && airTime >= 0.25 ? rebound : 0;
-              grounded = velocity.y === 0;
+              velocity.y = 0;
+              grounded = true;
               airTime = 0; flightOrigin = null; flightPeakHeight = 0; supportVelocity = 0;
             }
           }
@@ -508,7 +509,9 @@ export function createLongHaulMovementV2Kit(N, options = {}) {
           // not inherit body lean or accumulate artificial suspension energy.
           const damping = (suspensionVelocity >= 0 ? finite(suspension.compressionDamping, 8.5) : finite(suspension.extensionDamping, 6.4)) * load.dampingScale;
           const targetCompression = grounded ? load.staticCompression : 0;
-          suspensionVelocity += ((targetCompression - suspensionCompression) * finite(suspension.spring, 22) * load.springScale - suspensionVelocity * damping) * dt;
+          const stiffness=finite(suspension.spring,22)*load.springScale;
+          const critical=2*Math.sqrt(Math.max(0,stiffness));
+          suspensionVelocity += ((targetCompression-suspensionCompression)*stiffness-suspensionVelocity*Math.max(critical,damping))*dt;
           suspensionCompression = clamp(suspensionCompression + suspensionVelocity * dt, -0.4, 1);
 
           const position = {

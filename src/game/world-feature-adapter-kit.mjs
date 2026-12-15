@@ -181,7 +181,7 @@ export function createLongHaulWorldFeatureAdapterKit(N, options = {}) {
       world.setResource(WorldFeatureAdapterState, clone(initial));
     },
     createApi({ world, engine }) {
-      const features = () => engine.n?.worldFeatures;
+      const features = () => engine.n?.worldFeature;
       const foundation = () => engine.n?.worldFoundation;
       const read = () => world.getResource(WorldFeatureAdapterState) ?? clone(initial);
       const write = (next) => {

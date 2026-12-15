@@ -1,3 +1,6 @@
+import {roadKit} from '../game/road-kit.mjs';
+globalThis.LongHaulKit=roadKit;
+globalThis.LongHaulRating=haulRating;
 import {FOREST_SPECIES,FOREST_POLICY,forestLod} from '../game/forest-population.mjs';
 Object.assign(globalThis,{FOREST_SPECIES,FOREST_POLICY,forestLod});
 import {TOON_STYLE} from '../game/toon-style.mjs';
@@ -41,7 +44,7 @@ import { createDrivingPickups, PICKUP_DEFINITIONS } from "../game/driving-pickup
 import { createArcadeScore } from "../game/arcade-score.mjs";
 import { freshCampaignSave, readCampaignSave } from "../campaign-policy.mjs";
 import { createEndlessHighway, advanceEndlessHighway, endlessHighwayPoint, endlessHighwayProgress, endlessHighwayStation, nextEndlessLoadingStation, endlessHorizonBounds, isEndlessLoadingZone } from "../game/endless-highway.mjs";
-import { createFreightJourney, freightDifficulty, prepareFreightSave } from "../game/freight-journey.mjs?v=tlh-fresh-01";
+import { haulRating, createFreightJourney, freightDifficulty, prepareFreightSave } from "../game/freight-journey.mjs?v=tlh-fresh-01";
 import { CARGO_PROFILES, getCargoProfile, cargoDamageMultiplier } from "../game/cargo-profiles.mjs";
 import { pruneLongHaulContactLedger } from "../game/bounded-contact-ledger.mjs";
 import { buildArcadeRoutes, arcadePathPoint, arcadeRoadProgress, planArcadeEncounters } from "../game/arcade-encounters.mjs";
@@ -102,7 +105,7 @@ try {
     throw new Error('The freight terminal model did not load. Cannot start the terminal without its scenery.');
   for (const name of ['./visual-presentation.js', './hero-truck-host.js', './traffic-vehicles-host.js',
     './lighting-shadow-host.js', './lighting-host.js', './environment-tiles-host.js', './guidance-v2.js',
-    './four-band-cel-host.js', './sobel-outline-host.js']) {
+    './four-band-cel-host.js', './sobel-outline-host.js', './roadtrip.js']) {
     await startup.loadScript(releaseScript(name));
   }
   if (!window.__longHaulVisualsReady) throw new Error('Presentation did not initialize');

@@ -1,13 +1,14 @@
+import {nexusEntry} from "./nexus-entry.mjs";
 import { readFile, writeFile, mkdir, access } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 
-const revision='b941c9b2995e3449c6987908657753e2cf2df242';
+const revision='0c393ff8d936af59ee330355c860f218b459503b';
 await mkdir('.cache/build',{recursive:true});await mkdir('vendor',{recursive:true});
 async function download(url,path){try{await access(path)}catch{const response=await fetch(url);if(!response.ok)throw Error(`Download ${url}: ${response.status}`);await writeFile(path,new Uint8Array(await response.arrayBuffer()))}}
 const reuseVendor=process.argv.includes('--reuse-vendor');
-const archive='.cache/build/nexusengine.tar.gz';
+const archive='.cache/build/nexusengine-'+revision+'.tar.gz';
 if(!reuseVendor){
 await download(`https://codeload.github.com/LuminaryLabs-Dev/NexusEngine/tar.gz/${revision}`,archive);
 execFileSync('tar',['-xzf',archive,'-C','.cache/build']);
@@ -25,7 +26,7 @@ if(reuseVendor){
   if(JSON.stringify([...names].sort())!==JSON.stringify(pinned.exports))throw Error('Engine export requirements changed; full build required');
 }else{
 const {build}=await import('esbuild');
-await build({stdin:{contents:`export {${[...names].sort().join(',')}} from ${JSON.stringify(engineRoot+'/src/index.js')};`,resolveDir:process.cwd(),sourcefile:'long-haul-engine-entry.mjs'},outfile:'vendor/nexusengine.mjs',bundle:true,external:['node:*'],format:'esm',target:'es2022',minify:true,legalComments:'eof'});
+await build({stdin:{contents:nexusEntry(engineRoot),resolveDir:process.cwd(),sourcefile:'long-haul-engine-entry.mjs'},outfile:'vendor/nexusengine.mjs',bundle:true,external:['node:*'],format:'esm',target:'es2022',minify:true,legalComments:'eof'});
 await download('https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js','vendor/three.module.js');
 await download('https://cdn.jsdelivr.net/npm/three@0.165.0/LICENSE','vendor/THREE-LICENSE.txt');
 try{await writeFile('vendor/NEXUS-LICENSE.txt',await readFile(engineRoot+'/LICENSE','utf8'))}catch{}

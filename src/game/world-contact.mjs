@@ -121,10 +121,18 @@ export function resolveWorldContact(truck,previous,groundAt,obstacles=[],{dt=1/6
     for(const longitudinal of [-2.75,2.75])for(const lateral of [-1.15,1.15]){
       const support=groundAt({x:position.x+sn*longitudinal+cs*lateral,
         z:position.z+cs*longitudinal-sn*lateral,y:position.y});
-      if(finite(support?.height))wheelHeight.push(support.height);
+      if(!finite(support?.height))continue;
+      // The chassis already follows bank and grade. Resolve only residual
+      // protrusion on the same deck, never the whole uphill wheel rise.
+      if(ground.deck!=null&&ground.normal?.y>.72){
+        if(support.deck!==ground.deck)continue;
+        const dx=sn*longitudinal+cs*lateral,dz=cs*longitudinal-sn*lateral;
+        const n=ground.normal;
+        wheelHeight.push(support.height+(dx*n.x+dz*n.z)/n.y);
+      }else wheelHeight.push(support.height);
     }
     // Limit the influence of probes across different-height road decks.
-    const minimum=boundedWheelSupport(ground.height,wheelHeight)+travel;
+    const minimum=boundedWheelSupport(ground.height,wheelHeight,{maxRise:ground.deck!=null?.12:.45})+travel;
     if(position.y<minimum-1e-5){
       position.y=minimum;velocity.y=Math.max(0,velocity.y??0);
       groundHit=corrected=true;

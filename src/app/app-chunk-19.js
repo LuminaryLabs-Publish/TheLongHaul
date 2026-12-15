@@ -4,7 +4,7 @@
     const launchIntro={active:false,elapsed:0,duration:2.4,seen:false};
     let arcadeNetwork=null,arcadeNetworkCourse=null,arcadeEncounters=[],arcadeRecoveryGrace=0;
     let arcadeImpactStrength=0,arcadeLastCollisionCount=0,arcadeLastLanding=0,arcadeActiveStunt=null;
-    let arcadeWeatherTime=0,arcadeWeatherAmount=0,arcadeTrafficSerial=0,arcadeEventLabel="OPEN ROAD";
+    let arcadeWetness=0,arcadeWeatherTime=0,arcadeWeatherAmount=0,arcadeTrafficSerial=0,arcadeEventLabel="OPEN ROAD";
     const arcadeEncounterHosts=new Map(),arcadeBrokenProps=new Set(),arcadeUsedRamps=new Set(),arcadeWarned=new Set(),arcadeEventHistory=[];
     function arcadeRecord(type,detail={}){arcadeEventHistory.push({type,time:Number(readRun().rawTime.toFixed(3)),...detail});if(arcadeEventHistory.length>128)arcadeEventHistory.shift()}
     function releaseDrivingInput(){for(const key of Object.keys(keys))keys[key]=false;pressed.clear();forwardBoost.clearTaps();engine.n.coreInput.setIntent({throttle:0,brake:0,steer:0,boost:false,handbrake:false})}
@@ -55,6 +55,9 @@
       touchControls.append(button);
     }
     $("#game-stage").append(touchControls);
+    addEventListener("orientationchange",releaseDrivingInput);
+    globalThis.screen?.orientation?.addEventListener?.("change",releaseDrivingInput);
+    document.addEventListener("visibilitychange",()=>{if(document.hidden){releaseDrivingInput();if(audio.master)audio.master.gain.value=0}else if(audio.master)audio.master.gain.value=settings.sound?.55*(settings.masterVolume??100)/100:0});
 
     const riskHud=document.createElement("div");riskHud.id="risk-hud";riskHud.setAttribute("aria-label","Driving combo");
     riskHud.innerHTML='<div class="risk-heading"><b id="risk-multiplier">×1</b><span id="risk-label">BUILD A COMBO</span></div><strong id="risk-pending">0</strong><span id="risk-bank">0 BANKED · $0</span><div class="risk-meter"><i id="risk-meter-fill"></i></div><small id="risk-hint">Close passes · Clean landings</small>';
@@ -140,7 +143,7 @@
     function updateArcadeEncounters(dt){
       ensureArcadeNetwork();if(!arcadeNetwork)return;
       const truck=readTruck(),road=nearestRoad(course,truck.position),progress=arcadeRoadProgress(road,arcadeNetwork),now=readRun().rawTime;
-      arcadeEventLabel=arcadeWeatherAmount>.35?"RAIN · EASE INTO CORNERS":"OPEN ROAD · FIND YOUR LINE";
+      arcadeEventLabel=arcadeWetness>.35?"RAIN · EASE INTO CORNERS":"OPEN ROAD · FIND YOUR LINE";
       for(const event of arcadeEncounters){
         const distance=Math.hypot(event.point.x-truck.position.x,event.point.z-truck.position.z);let host=arcadeEncounterHosts.get(event.id);
         if(distance<440&&!host)host=createEncounterHost(event);
@@ -175,6 +178,25 @@
 
     const rainCount=120,rainPositions=new Float32Array(rainCount*6),rainGeometry=new THREE.BufferGeometry();rainGeometry.setAttribute("position",new THREE.BufferAttribute(rainPositions,3).setUsage(THREE.DynamicDrawUsage));
     const rainMaterial=new THREE.LineBasicMaterial({color:0xb7d9ef,transparent:true,opacity:0,depthWrite:false});const rainMesh=new THREE.LineSegments(rainGeometry,rainMaterial);rainMesh.frustumCulled=false;camera.add(rainMesh);
+    const droplets=new Float32Array(3*48);
+    const sprayGeometry=new THREE.BufferGeometry();
+    sprayGeometry.setAttribute('position',new THREE.BufferAttribute(droplets,3).setUsage(THREE.DynamicDrawUsage));
+    const spray=new THREE.Points(sprayGeometry,new THREE.PointsMaterial({size:.21,transparent:true,color:0xe4faff,depthWrite:false}));
+    spray.visible=false;spray.frustumCulled=false;
+    function updateSpray(){
+      const truck=readTruck();
+      const strength=arcadeWetness*clamp(Math.abs(truck.speed)/32,0,1);
+      spray.visible=settings.motion&&strength>.08&&truck.grounded;
+      if(!spray.visible)return;
+      if(spray.parent!==dynamicRoot)dynamicRoot.add(spray);
+      spray.position.copy(truck.position);spray.rotation.y=truck.heading;
+      spray.material.opacity=strength*.49;
+      for(let i=0;i<48;i++){
+        const t=(i*.2727+arcadeWeatherTime*2.7)%1;
+        droplets.set([(i%2?1:-1)*(1.54+t*(.4+i%4*.27)),-.68+Math.sin(t*2.7)*(.18+(i%5)*.18),-3.6-t*5],i*3);
+      }
+      sprayGeometry.attributes.position.needsUpdate=true;
+    }
     function updateArcadeWeather(dt){
       if(readRun().status!=="running")return;
       arcadeWeatherTime+=dt;const phase=arcadeWeatherTime%105,target=phase>24&&phase<66?1:0;
@@ -185,10 +207,12 @@
       const snow=climate?.snow??0;
       rainMaterial.opacity=precipitation*.38;rainMesh.visible=precipitation>.05;rainGeometry.setDrawRange(0,(settings.quality?rainCount:60)*2);
       for(let i=0;i<rainCount;i++){const j=i*6,x=((i*7.31)%48)-24,y=18-((i*4.17+arcadeWeatherTime*(32-27*snow))%38),z=-5-(i*1.89)%55;rainPositions.set([x,y,z,x-.35+.28*snow,y-1.5+1.36*snow,z+.5-.46*snow],j)}rainGeometry.attributes.position.needsUpdate=true;
-      _lhAsphaltMaterial.roughness=lerp(.9,.58,climate?.precipitationOverride?climate.wet:arcadeWeatherAmount);
+      arcadeWetness=clamp(climate?.precipitationOverride?climate.wet??precipitation:arcadeWeatherAmount,0,1);
+      _lhAsphaltMaterial.roughness=lerp(.9,.58,arcadeWetness);
+      updateSpray();
     }
     const arcadeSurfaceBase=surfaceAt;
-    surfaceAt=function(position){const surface=arcadeSurfaceBase(position);if(surface.surface==="road")surface.grip*=1-arcadeWeatherAmount*.12;return surface};
+    surfaceAt=function(position){const surface=arcadeSurfaceBase(position);if(surface.surface==="road")surface.grip*=1-arcadeWetness*.12;return surface};
     function updateArcadeRules(dt){
       const run=readRun(),truck=readTruck(),active=run.status==="running"&&!launchIntro.active;
       arcadeRecoveryGrace=Math.max(0,arcadeRecoveryGrace-dt);arcadeImpactStrength=Math.max(0,arcadeImpactStrength-dt*1.8);
@@ -209,7 +233,7 @@
     function resetArcadeOverhaul(){
       launchIntro.active=false;cinematic.hidden=true;document.body.classList.remove("cinematic");arcadeScore.reset();arcadeNetwork=null;arcadeNetworkCourse=null;arcadeEncounters=[];
       arcadeEncounterHosts.clear();encounterRoot.clear();arcadeBrokenProps.clear();arcadeUsedRamps.clear();arcadeWarned.clear();arcadeEventHistory.length=0;arcadeActiveStunt=null;
-      arcadeRecoveryGrace=0;arcadeImpactStrength=0;arcadeLastCollisionCount=0;arcadeLastLanding=0;arcadeWeatherTime=0;arcadeWeatherAmount=0;arcadeTrafficSerial=0;
+      arcadeRecoveryGrace=0;arcadeImpactStrength=0;arcadeLastCollisionCount=0;arcadeLastLanding=0;arcadeWeatherTime=0;arcadeWeatherAmount=0;arcadeWetness=0;spray.visible=false;arcadeTrafficSerial=0;
       rainMaterial.opacity=0;rainMesh.visible=false;_lhAsphaltMaterial.roughness=.9;
       for(const item of debrisPool){item.life=0;item.mesh.visible=false}riskHud.hidden=true;encounterHud.hidden=true;impactVeil.style.opacity="0";
     }

@@ -86,6 +86,29 @@
 
   function structure(entry, segment, visualOnly) {
     const a = segment.a, b = segment.b, feature = a.structure;
+    // Lightweight breakaway markers at 40 m stations. One owning cell
+    // and one lateral road profile, no duplicated independent scenery grid.
+    if(safeProcedural() && globalThis.LongHaulKit && segment.type==='endless-highway' &&
+      a.progress>=0 && Math.floor((a.progress-.001)/40)!==Math.floor((b.progress-.001)/40)){
+      const station=Math.ceil(a.progress/40)*40;
+      const t=(station-a.progress)/(b.progress-a.progress);
+      const at=k=>a[k]+(b[k]-a[k])*t;
+      for(const side of [-1,1]){
+        const lateral=side*(at('width')*.5+1.45);
+        const point={x:at('x')+at('nx')*lateral,z:at('z')+at('nz')*lateral,y:at('y')+at('bank')*lateral};
+        if(!Number.isFinite(point.x+point.y+point.z)||!roadStructurePositionAllowed(course,point,{ownerEdgeId:segment.edgeId,halfWidth:1}))continue;
+        const post=LongHaulKit(THREE,'beacon');
+        post.position.set(point.x,point.y-.08,point.z);
+        post.rotation.y=Math.atan2(b.x-a.x,b.z-a.z);
+        post.scale.set(.48,station%200===0?.46:.285,.48);
+        // Flatten the children so batchCellStatics can instance each paint.
+        post.updateMatrix();
+        for(const part of [...post.children]){
+          part.applyMatrix4(post.matrix);entry.group.add(part);
+        }
+        entry.group.userData.reflectorCount=(entry.group.userData.reflectorCount??0)+1;
+      }
+    }
     if (!safeProcedural() && segment.chunk?.kind === 'construction' && segment.type === 'endless-highway' && Math.round(a.progress / 5) % 6 === 0 && a.laneFactor < 3.4) {
       for (const side of [-1, 1]) {
         const x = a.x + a.nx * side * 6.6, z = a.z + a.nz * side * 6.6;
@@ -235,10 +258,10 @@
     const ease = value => { const x = clamp(value, 0, 1); return x * x * (3 - 2 * x); };
     const blend = ease((t - .08) / .1) * ease((.94 - t) / .1);
     const speed = Math.hypot(state.velocity?.x ?? 0, state.velocity?.z ?? 0);
-    const distance = (22 + clamp(speed / 48, 0, 1) * 7) * (1 - blend) + 18 * blend;
+    const distance = (18.3 + clamp(speed / 48, 0, 1) * .75) * (1 - blend) + 16 * blend;
     const eye = isV3() ? endlessHighwayPoint(course,progress-distance) : roadChunkSample(course.seed, progress-distance), look = isV3() ? endlessHighwayPoint(course,progress+24) : roadChunkSample(course.seed,progress+24);
     smoothing.setTarget('player-camera', {
-      position: [eye.x + eye.nx * 1.2, eye.y + 5.8 + 5.5 * (1 - blend), eye.z + eye.nz * 1.2],
+      position: [eye.x + eye.nx * 1.2, eye.y + 5.8 + 3 * (1 - blend), eye.z + eye.nz * 1.2],
       lookPoint: [look.x, look.y + 2.8, look.z], fov: 60, mode: 'chase'
     });
   };

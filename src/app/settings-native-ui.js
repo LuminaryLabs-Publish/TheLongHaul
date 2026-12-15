@@ -81,7 +81,7 @@
         }else if(row.type==="choice")text("‹   "+String(settings[row.id]||row.choices[0]).toUpperCase()+"   ›",1330,y,24,CYAN,"right");
         else icon(21,1290,y-10,39)
       });
-      line(771);icon(5,300,823);text(guide?"BACK TO GAMEPLAY":"BACK TO PAUSE",345,834,29);
+      line(771);icon(5,300,823);text(guide?"BACK TO GAMEPLAY":typeof settingsReturn!=="undefined"&&settingsReturn==="title"?"BACK TO TITLE":"BACK TO PAUSE",345,834,29);
       C.restore();texture.needsUpdate=true;dirty=false
     }
     const point=e=>{const b=renderer.domElement.getBoundingClientRect(),scale=Math.max(.75,Math.min(1.5,(settings.uiScale||100)/100));return{x:((e.clientX-b.left)/b.width*W-W/2)/scale+W/2,y:((e.clientY-b.top)/b.height*H-H/2)/scale+H/2}};
@@ -97,11 +97,11 @@
       if(row.type==="slider"&&p.x>=770&&p.x<=1180){if(!move)drag=i;const v=row.min+Math.max(0,Math.min(1,(p.x-816)/314))*(row.max-row.min);change(row,Math.round(v))}
       else if(!move){if(row.type==="choice"){const a=row.choices,k=a.indexOf(settings[row.id]);change(row,a[(k+(p.x<1050?a.length-1:1))%a.length])}else change(row)}
     }
-    const pointerDown=e=>{if(!["settings","credits"].includes(currentScene()))return;e.preventDefault();hit(point(e))};
+    const pointerDown=e=>{if(currentScene()==="settings"&&window.LongHaulRoadtrip)return;if(!["settings","credits"].includes(currentScene()))return;e.preventDefault();hit(point(e))};
     const pointerMove=e=>{if(currentScene()!=="settings")return;const p=point(e);if(drag>=0){hit(p,true);return}if(!guide&&p.y>=294&&p.y<780){const index=Math.floor((p.y-294)/94);if(schema[tab][index]&&index!==focus){focus=index;dirty=true}}};
     const pointerUp=()=>{drag=-1};
     const keyDown=e=>{
-      if(!["settings","credits"].includes(currentScene())||!["Escape","Tab","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Enter"," "].includes(e.key))return;
+      if(currentScene()==="settings"&&window.LongHaulRoadtrip)return;if(!["settings","credits"].includes(currentScene())||!["Escape","Tab","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Enter"," "].includes(e.key))return;
       e.preventDefault();e.stopImmediatePropagation?.();
       if(e.key==="Escape"){if(currentScene()==="credits")onCreditsBack();else if(guide)guide=false;else onBack();dirty=true;return}
       if(currentScene()==="credits"){if(["Tab","ArrowDown","ArrowRight","ArrowUp","ArrowLeft"].includes(e.key)){const dir=e.key==="ArrowUp"||e.key==="ArrowLeft"||(e.key==="Tab"&&e.shiftKey)?2:1;creditsFocus=(creditsFocus+dir)%3;dirty=true}else if(e.key==="Enter"||e.key===" "){if(creditsFocus===2)onCreditsBack();else window.open(creditsFocus===0?"https://github.com/LuminaryLabs-Dev/NexusEngine":"./vendor/THREE-LICENSE.txt","_blank","noopener")}return}
@@ -120,7 +120,7 @@
       descriptors,
       getState:()=>({scene:currentScene(),tab,guide,focus,creditsFocus,iconCount:icons.size,backend:"three-canvas-texture"}),
       render(){
-        const sceneId=currentScene();if(sceneId!=="settings"&&sceneId!=="credits"){lastScene=sceneId;return}
+        const sceneId=currentScene();if(sceneId==="settings"&&window.LongHaulRoadtrip)return;if(sceneId!=="settings"&&sceneId!=="credits"){lastScene=sceneId;return}
         if(lastScene!==sceneId){lastScene=sceneId;guide=false;focus=0;dirty=true}
         const signature=JSON.stringify({sceneId,settings,tab,guide,focus});
         if(dirty||signature!==lastSignature){lastSignature=signature;paint()}

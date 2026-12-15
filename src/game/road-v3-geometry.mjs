@@ -142,7 +142,13 @@ export function roadV3TerrainHeight(naturalHeight,graph,point) {
   const candidates=surfaces.filter(s=>s.structure!=='bridge');
   let finalHeight=naturalHeight;
   if(candidates.length){
-    const closest=candidates.reduce((a,b)=>a.distance<b.distance?a:b);
+    // A narrow slip road must not own the fill beneath a wider highway.
+    // Compare actual pavement edges, with an order-independent tie break.
+    const closest=candidates.reduce((a,b)=>{
+      const gap=(a.distance-a.width/2)-(b.distance-b.width/2);
+      if(gap!==0)return gap<0?a:b;
+      return a.y!==b.y?(a.y<b.y?a:b):(a.edgeId<b.edgeId?a:b);
+    });
     const side=(point.x-closest.x)*closest.nx+(point.z-closest.z)*closest.nz;
     const roadY=closest.y+closest.bank*side;
     const gradeDifference=Math.abs(roadY-naturalHeight);

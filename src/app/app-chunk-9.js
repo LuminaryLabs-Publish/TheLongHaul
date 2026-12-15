@@ -11,15 +11,15 @@
       const driving=currentScene()==="driving",active=driving&&(forwardBoost.remaining>0||engine.n.coreInput.getIntent().boost),target=active&&settings.motion?1:0;
       boostVisualStrength=driving?lerp(boostVisualStrength,target,1-Math.exp(-dt*(target?9:6))):0;
       if(!settings.motion)boostVisualStrength=0;
-      boostStreaks.visible=boostVisualStrength>.01;boostMaterial.opacity=boostVisualStrength*.65;
-      boostFocus.style.opacity=String(boostVisualStrength*.7);
+      boostStreaks.visible=boostVisualStrength>.01;boostMaterial.opacity=boostVisualStrength*(settings.reducedEffects?0:.29);
+      boostFocus.style.opacity=String(boostVisualStrength*(settings.reducedEffects?0:.48));
       boostReadout.classList.toggle("active",active);const label=forwardBoost.remaining>0?`RUSH · ${forwardBoost.remaining.toFixed(1)}s`:"BOOST";
       if(label!==boostReadoutText){boostReadout.textContent=label;boostReadoutText=label}
       if(!boostStreaks.visible)return;
       const count=settings.quality?boostStreakCount:48;boostGeometry.setDrawRange(0,count*2);
       for(let i=0;i<count;i++){
         boostDepths[i]-=dt*65;if(boostDepths[i]<3)boostDepths[i]+=52;
-        const depth=boostDepths[i],angle=i*2.39996323,radius=5+(i*.754877666%1)*25,x=Math.cos(angle)*radius,y=Math.sin(angle)*radius*.6,tail=depth+4+boostVisualStrength*4;
+        const depth=boostDepths[i],angle=i*2.39996323,radius=Math.max(8+(i*.754877666%1)*25,(depth+7)*.49),x=Math.cos(angle)*radius,y=Math.sin(angle)*radius*.6,tail=depth+4+boostVisualStrength*4;
         const j=i*6;boostPositions[j]=x;boostPositions[j+1]=y;boostPositions[j+2]=-depth;
         boostPositions[j+3]=x;boostPositions[j+4]=y;boostPositions[j+5]=-tail;
       }
@@ -109,7 +109,19 @@
       sky.position.set(state.position.x,0,state.position.z);cloudRoot.position.set(state.position.x,0,state.position.z);sun.position.set(state.position.x-150,230,state.position.z-110);sun.target.position.set(state.position.x,0,state.position.z);sun.target.updateMatrixWorld();
     }
     const wildlifeHazardsById=new Map();function updateWildlifeVisual(){if(!wildlifeRig)return;const hazards=readWildlife().hazards,hazardById=wildlifeHazardsById;hazardById.clear();for(const hazard of hazards)hazardById.set(hazard.id,hazard);for(const animal of wildlifeRig.animals){const hazard=hazardById.get(animal.userData.id);if(!hazard){animal.visible=false;continue}animal.visible=true;animal.position.set(hazard.x,terrainHeight(course,hazard.x,hazard.z),hazard.z);const dx=(hazard.end.x-hazard.start.x)*(hazard.direction||1),dz=(hazard.end.z-hazard.start.z)*(hazard.direction||1);animal.rotation.y=Math.atan2(dx,dz);const stride=skillVisualTime*4+animal.userData.phase;animal.userData.legs.forEach((leg,index)=>leg.rotation.x=Math.sin(stride+(index%2?Math.PI:0))*.48);animal.position.y+=Math.abs(Math.sin(stride))*.06}}
-    function applyCamera(){const descriptor=smoothing.getDescriptor("player-camera");camera.position.fromArray(descriptor.position);camera.quaternion.fromArray(descriptor.quaternion);const fov=descriptor.fov+boostVisualStrength*14;if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}applyImpactCamera()}
+    function applyCamera(){const descriptor=smoothing.getDescriptor("player-camera");camera.position.fromArray(descriptor.position);
+      // Preserve the camera's aim. At highway speed smoothing can leave the
+      // eye several metres farther back than the composed chase distance.
+      if(cameraMode===0&&course?.endless&&currentScene()==="driving"&&!launchIntro.active){
+        const focus=readTruck().position;
+        const d=Math.hypot(focus.x-camera.position.x,focus.y+2-camera.position.y,focus.z-camera.position.z);
+        const t=clamp((d-25)/Math.max(d,.01),0,.26);
+        camera.position.x+=t*(focus.x-camera.position.x);
+        camera.position.z+=t*(focus.z-camera.position.z);
+        camera.position.y+=t*(focus.y+2-camera.position.y);
+        if(t>0)camera.position.y=Math.max(camera.position.y,terrainHeight(course,camera.position.x,camera.position.z)+3.5);
+      }
+      camera.quaternion.fromArray(descriptor.quaternion);const fov=descriptor.fov+(settings.motion?boostVisualStrength*3:0);if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}applyImpactCamera()}
 
     function interactionPrompt(){const state=readTruck(),run=readRun(),condition={fuel:meters.get("fuel")?.value??0};const surface=surfaceAt(state.position);if((condition.fuel<=0||run.stuckSeconds>2.8||(surface.surface==="off-road"&&Math.abs(state.speed)<.8))&&!run.recoveryUsed)return"F · Call roadside recovery";const nearest=nearestDepot(course,state.position);if(nearest&&nearest.distance<=nearest.depot.radius+8)return Math.abs(state.speed)>1.1?"Brake to a full stop":`F · Check ${nearest.depot.name}`;return""}
     function setMeter(element,value,warning=30){const safe=clamp(value,0,100);element.style.width=`${safe}%`;element.style.background=safe<warning?"var(--red)":safe<55?"var(--amber)":"var(--green)"}

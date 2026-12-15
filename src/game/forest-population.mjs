@@ -8,7 +8,17 @@ import {locate,value} from './environment-profiles.mjs';
 import {sampleTerrainTriangle} from './world-contact.mjs';
 export const FOREST_SPECIES=Object.freeze([{id:'conifer',height:16},{id:'oak',height:14},{id:'palm',height:13}].map(Object.freeze));
 export const FOREST_POLICY=Object.freeze({version:'long-haul.forest/1',cellMeters:160,spacing:10,jitter:3.1,roadClearance:43,depotClearance:92,maxPerCell:256,maxPopulation:20000,distances:Object.freeze([85,140,230,390,1050]),lowDistances:Object.freeze([70,110,175,300,750])});
-const unit=(s,k)=>(hashText(`${s}:forest-v1:${k}`)>>>0)/4294967296;
+const unit=(s,k)=>{
+ let h=hashText(`${s}:forest-v1:${k}`);
+ // Finalize neighbouring lattice keys separately so x/z jitter and crown
+ // heights do not correlate. Retain legacy and fixture seed layouts.
+ if(s.includes('-geo2-')){
+  h=Math.imul(h^(h>>>16),0x7feb352d);
+  h=Math.imul(h^(h>>>15),0x846ca68b);
+  h^=h>>>16;
+ }
+ return (h>>>0)/4294967296;
+};
 const smooth=t=>t*t*(3-2*t),mix=(a,b,t)=>a+(b-a)*t;
 function field(seed,x,z,scale,salt){let gx=x/scale,gz=z/scale,a=Math.floor(gx),b=Math.floor(gz),u=smooth(gx-a),v=smooth(gz-b);return mix(mix(unit(seed,`${salt}:${a}:${b}`),unit(seed,`${salt}:${a+1}:${b}`),u),mix(unit(seed,`${salt}:${a}:${b+1}`),unit(seed,`${salt}:${a+1}:${b+1}`),u),v)}
 function distanceSq(x,z,a,b){const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)));return [(x-a.x-dx*t)**2+(z-a.z-dz*t)**2,t]}
@@ -29,7 +39,9 @@ export function planForestCell(course,patch,{biome=null}={}){
   const region=biome??(unit(s,k+':region')<r.t?r.b:r.a).id;
   const habitat=field(s,x,z,95,'habitat'),regional=field(s,x,z,320,'regional');
   const clearing=biome?0:Math.max(0,value(r,'vegetation.clearings')-.2);
-  const canopy=biome?1:.9+.12*value(r,'vegetation.canopy');
+  const grove=s.includes('-geo2-')?smooth(Math.min(1,Math.max(0,(habitat-.23)*2.7))):1;
+  const desert=!biome&&s.includes('-geo2-')?mix(Number(r.a.family==='desert'),Number(r.b.family==='desert'),r.t):0;
+  const canopy=biome?1:(1-desert*.84)*(.9+.12*value(r,'vegetation.canopy'))*(.14+.86*grove);
   if(roll>=density*(.54+.46*habitat)*(.80+.20*regional)*canopy*(1-clearing*(1-habitat)))continue;
   if(roads.some(({a,b,edge})=>{const [d,t]=distanceSq(x,z,a,b),w=mix(a.width??edge.width??28,b.width??edge.width??28,t);return d<(w*.5+FOREST_POLICY.roadClearance)**2}))continue;
   if((course.depots??[]).some(d=>(x-d.x)**2+(z-d.z)**2<FOREST_POLICY.depotClearance**2))continue;
@@ -41,7 +53,7 @@ export function planForestCell(course,patch,{biome=null}={}){
     speciesSelector<value(r,'vegetation.pine')?'conifer':'oak';
   // Palms belong to warm coastal pockets; no palms in alpine and northern forests.
   const stature=species==='palm'?8.8+unit(s,k+':height')*6:species==='oak'?9+unit(s,k+':height')*7:11+unit(s,k+':height')*8;
-  out.push({id:`${s}:forest:${ix}:${iz}`,x,y:terrain.height,z,species,autumn:value(r,'vegetation.autumn'),height:stature*(.78+.4*value(r,'vegetation.height')),rotation:unit(s,k+':yaw')*Math.PI*2,width:.63+.4*value(r,'vegetation.width')+unit(s,k+':width')*.26,biome:region});
+  out.push({id:`${s}:forest:${ix}:${iz}`,x,y:terrain.height,z,species,autumn:value(r,'vegetation.autumn'),height:stature*(.78+.4*value(r,'vegetation.height'))*(s.includes('-geo2-')?.6+.6*grove+.25*unit(s,k+':crown'):1),rotation:unit(s,k+':yaw')*Math.PI*2,width:.63+.4*value(r,'vegetation.width')+unit(s,k+':width')*.26,biome:region});
  }
  if(out.length>FOREST_POLICY.maxPerCell)throw Error('Forest budget exceeded');return out;
 }

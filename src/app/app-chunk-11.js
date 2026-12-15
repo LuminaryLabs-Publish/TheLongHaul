@@ -114,6 +114,7 @@ function frame(now) {
     return;
   }
 
+  window.LongHaulRoadtrip?.poll();
   const beforeScene = currentScene(), activeScene = beforeScene === "driving" || beforeScene === "generating", target = activeScene ? 1e3 / 60 : beforeScene === "title" ? 1e3 / 30 : 1e3 / 15;
   if (now < scheduled - 1.5) return;
   const interval = now - previous;
@@ -182,6 +183,7 @@ function frame(now) {
     updateRiskHud();
     updateSkillHud(now);
     updateComicCrashPresentation(realDt,sceneId,simulate,dt);
+    window.LongHaulRoadtrip?.frame(sceneId,now);
     performanceStats.measure("renderCpu", () => {renderer.render(scene, camera);settingsNativeUI?.render()});
     performanceStats.end();
     pressed.clear();

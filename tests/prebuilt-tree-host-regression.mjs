@@ -89,3 +89,28 @@ target.clearWorld();
 assert.equal(window.LongHaulPrebuiltTrees.getState().visible,0);
 assert.equal(modelRoot.children.reduce((n,x)=>n+x.count,0),0);
 console.log('PASS: host loaded nine GLBs, built 18 shared batches, replaced old trees, preserved entry/clear lifecycle and immutable placement.');
+// Clicking Play may clear the title while one species has parsed and all
+// other requests are waiting. Instanced meshes do not yet exist at this point.
+let resumeAssets, stageMaple;
+const held=new Promise(resolve=>{resumeAssets=resolve});
+const staged=new Promise(resolve=>{stageMaple=resolve});
+const race={...target,window:{},cellRoot:new Group(),cellHosts:new Map(),
+  clearWorld(){this.cellHosts?.clear()},
+  createNeighborhoodTree(){
+    stageMaple();
+    return {parts:[{geometry:new Geo(),material:new Mat({}),role:'canopy'}],materials:[],triangles:292};
+  },
+  async fetch(url){
+    if(String(url).includes('Tree_Maple'))return {ok:true,arrayBuffer:async()=>new ArrayBuffer(0)};
+    await held;
+    return fetch(url);
+  }
+};
+race.clearWorld=()=>race.cellHosts.clear();
+vm.runInNewContext(script,race,{filename:'prebuilt-tree-host.js',timeout:15000});
+await staged;
+assert.equal(race.window.LongHaulPrebuiltTrees.ready,false);
+assert.doesNotThrow(()=>race.clearWorld());
+resumeAssets();
+assert.equal(await race.window.LongHaulPrebuiltTrees.readyPromise,true);
+console.log('PASS: Play clears partially loaded trees and construction resumes.');

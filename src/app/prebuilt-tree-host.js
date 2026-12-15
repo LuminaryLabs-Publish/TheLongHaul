@@ -202,7 +202,7 @@
   };
   const beforeClear=clearWorld;
   clearWorld=function prebuiltTreesClear(...args){
-    for(const levels of perSpecies.values())for(const level of levels)for(const part of level.parts){part.mesh.count=0;if(part.shadowMesh)part.shadowMesh.count=0;}
+    for(const levels of perSpecies.values())for(const level of levels)for(const part of level.parts){if(part.mesh)part.mesh.count=0;if(part.shadowMesh)part.shadowMesh.count=0;}
     previousLod.clear();state.visible=0;state.activeCells=0;
     return beforeClear(...args);
   };

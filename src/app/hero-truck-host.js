@@ -12,6 +12,7 @@
     lastAuthoredRig = null;
     try {
       const rig = createHeroTruckMesh({ THREE, materials, createTruckGrounding });
+      if(globalThis.LongHaulKit)rig.body.add(LongHaulKit(THREE,'falcon'));
       dynamicRoot.add(rig.root); truckRig = rig; lastAuthoredRig = rig;
       latest = { source: rig.heroSourceId, status: 'authored', ...rig.heroStats };
       return rig;

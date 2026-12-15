@@ -72,7 +72,9 @@
       {phase:"Shaping terrain",run(){if(generation.adoptedWorld)return;prepareWorldComposition(course);generation.initialCells=initialWorldCells(course);generation.initialCursor=0}},
       ...Array.from({length:windowSize},(_,index)=>({phase:index<Math.floor(windowSize*.45)?"Shaping terrain":"Growing forests",run(){const current=generation;if(current.adoptedWorld)return;const client=patchClient,cell=current.initialCells[current.initialCursor++];current.initialPatches??=[];return client.prepare(cell).then(patch=>{if(generation===current)current.initialPatches.push(patch)})}})),
       {phase:"Adding wildlife",run(){engine.n.longHaulWildlife.load(course.wildlife)}},
-      {phase:"Preparing truck",run(){const ground=terrainHeight(course,course.origin.x,course.origin.z);engine.n.longHaulTruck.reset({x:course.origin.x,y:ground+.85,z:course.origin.z,heading:course.endless?course.origin.heading:course.geography?Math.atan2(course.edges[0].samples[1].x-course.origin.x,course.edges[0].samples[1].z-course.origin.z):Math.PI});if(!generation.adoptedWorld||!truckRig)buildTruck();meters.reset();if(!course.geography){const contract=["standard","fragile","express"].includes(window.longHaulContract)?window.longHaulContract:"standard";course.contractId=contract;meters.spend("remaining-time",contract==="fragile"?30:contract==="express"?120:0,"contract-time-limit",{allowLockedOverride:true})}engine.n.longHaulRun.reset();arcadeApplyUpgrades()}},
+      {phase:"Preparing truck",run(){const deck=course.seed?.includes('-geo2-')?roadV3GroundContact(course,{x:course.origin.x,z:course.origin.z}):null;
+        const ground=deck?.height??terrainHeight(course,course.origin.x,course.origin.z);
+        engine.n.longHaulTruck.reset({x:course.origin.x,y:ground+(deck ? .92 : .85),z:course.origin.z,heading:course.endless?course.origin.heading:course.geography?Math.atan2(course.edges[0].samples[1].x-course.origin.x,course.edges[0].samples[1].z-course.origin.z):Math.PI});if(!generation.adoptedWorld||!truckRig)buildTruck();meters.reset();if(!course.geography){const contract=["standard","fragile","express"].includes(window.longHaulContract)?window.longHaulContract:"standard";course.contractId=contract;meters.spend("remaining-time",contract==="fragile"?30:contract==="express"?120:0,"contract-time-limit",{allowLockedOverride:true})}engine.n.longHaulRun.reset();arcadeApplyUpgrades()}},
       {phase:"Checking course",run(){if(generation.adoptedWorld)return;activatePreparedWorld(course,generation.initialCells,generation.initialPatches)}},
       ...Array.from({length:windowSize},()=>({phase:"Checking course",run(){reconcileCells(1)}})),
       {phase:"Checking course",run(){const expected=(ACTIVE_RADIUS*2+1)**2;if(activeWorldCells.length!==expected||cellHosts.size<expected){reconcileCells(9);return false}lastCellKey=`${Math.floor(course.origin.x/CELL_SIZE)}:${Math.floor(course.origin.z/CELL_SIZE)}`;buildWildlife()}},
@@ -91,7 +93,7 @@
           const advance=typeof scenes.loadScene==="function"
             ? scenes.loadScene("driving",{
                 transitionId:"long-haul-load-"+runSerial,
-                hostBinding:{
+                hostBinding:{id:"long-haul-three",
                   canLoad:scene=>scene?.kind==="web-three-scene",
                   load:async t=>({mounted:true,sceneId:t.toSceneId}),
                   unload:()=>({unloaded:true}),
@@ -103,7 +105,7 @@
         };
         // Keep CoreScene authoritative: asynchronous preparation and the
         // minimum-duration trailer reveal finish before requesting its
-        // established scene transition. Pinned CoreScene has no loadScene().
+        // established scene transition. Keep the legacy transition fallback.
         const loader=window.LongHaulAsyncLoading;
         return loader?.getState().kind==="course"
           ? loader.finish({commit:complete,phaseText:"ROAD READY"})
@@ -120,7 +122,7 @@
 
     function clearWorld(clearCourse=true){menuWorld=null;resetArcadeOverhaul();forwardBoost.reset();resetScrapeSparks();patchClient?.dispose();patchClient=null;activeContacts.clear();clearHorizonWorld?.();try{if(engine.n.coreWorld.getWorldDefinition(WORLD_ID))engine.n.coreWorld.removeWorld(WORLD_ID)}catch{}for(const id of [...cellHosts.keys()])releaseCell(id);resetCellStreamingQueues();cellRoot.clear();dynamicRoot.clear();for(const id of ["tree-trunks","tree-crowns-a","tree-crowns-b","grass"]){try{batches.retainCells(id,[]);flushBatch(id)}catch{}}truckRig=null;wildlifeRig=null;preparation=null;preloadedRouteCells=[];lastCellKey="";mapOpen=false;updateMapPanel();document.body.classList.remove("world-visible","preview-world-visible","driving","final-minute");if(clearCourse){course=null;courseEnvelope=null}engine.n.longHaulCourse.reset();engine.n.longHaulDelivery.reset();engine.n.longHaulWildlife.reset();engine.n.longHaulRun.reset();meters.reset()}
 
-    const keys=Object.create(null),pressed=new Set(),forwardBoost=createForwardBoost();window.addEventListener("keydown",event=>{
+    const keys=Object.create(null),pressed=new Set(),forwardBoost=createForwardBoost();window.addEventListener("keydown",event=>{if(currentScene()!=="driving"&&currentScene()!=="paused")return;
       if(event.target instanceof Element&&(event.target.closest("input,select,textarea,[contenteditable=true]")||(["Space","Enter"].includes(event.code)&&event.target.closest("button,a[href]"))))return;
       if(Object.values(LONG_HAUL_BINDINGS).some(codes=>codes.includes(event.code)))event.preventDefault();
       setDrivingControl(event.code,true,{repeat:event.repeat});

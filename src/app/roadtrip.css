@@ -1,0 +1,217 @@
+@font-face{font-family:Road;src:url('../../assets/type/BarlowCondensed_700Bold.ttf');font-weight:700;font-display:swap}
+@font-face{font-family:Road;src:url('../../assets/type/BarlowCondensed_700Bold_Italic.ttf');font-weight:700;font-style:italic;font-display:swap}
+body:has(#game-stage) #game-stage{width:100vw;height:100dvh;aspect-ratio:auto}
+.roadtrip #game-stage{--edge:max(9px,1.8cqh);--left:max(var(--edge),env(safe-area-inset-left));--right:max(var(--edge),env(safe-area-inset-right));--top:max(var(--edge),env(safe-area-inset-top));--base:max(var(--edge),env(safe-area-inset-bottom));--ink:#111e25;--motor:#df382c;--sign:#00634f;--chrome:#d6e3e0;--white:#fff4db;--amber:#ffce4f}
+.roadtrip #game-stage [hidden]{display:none!important}
+.roadtrip #game-stage :is(button,summary):not(:disabled){cursor:pointer}
+.roadtrip #game-stage :is(button,input,summary,select):focus-visible{outline:3px solid var(--amber)!important;outline-offset:1px}
+.roadtrip #game-stage :is(button,summary):disabled{opacity:.52}
+.roadtrip #game-stage #title-screen{inset:0!important;display:none;padding:0!important;overflow:hidden;backdrop-filter:none!important;background:linear-gradient(175deg,#09283980,transparent 45%,#0b152676)!important}
+.roadtrip #game-stage #title-screen.active{display:block!important}
+.roadtrip #game-stage #title-screen::after,.roadtrip.preview-world-visible #game-stage #title-screen::before{display:none!important}
+.roadtrip:not(.preview-world-visible) #game-stage #title-screen:before{background:radial-gradient(circle at 30% 57%,#ffd686 0 9%,transparent 9.1%),linear-gradient(160deg,#0b415c00 0 57%,#38404b 57.2% 63%,#172731 63.2%),linear-gradient(#126883,#f6a162 68%,#362e33);clip-path:none}
+.roadtrip #game-stage #title-screen .title-card{position:absolute!important;display:block!important;inset:0!important;margin:0!important;padding:0!important;width:auto!important;max-width:none!important;max-height:none!important;height:auto!important;overflow:visible!important;transform:none!important;background:none!important;box-shadow:none!important;border:0!important;pointer-events:none}
+.roadtrip #game-stage #title-screen .title-wordmark{position:absolute!important;left:6%!important;top:7%!important;display:flex!important;flex-direction:column;align-items:center;width:auto!important;height:auto!important;max-height:none!important;max-width:none!important;letter-spacing:-.035em;font:italic 700 clamp(60px,min(14cqh,10cqw),184px)/.78 Road,sans-serif!important;color:var(--white);transform:rotate(-6deg)!important;text-align:center;text-shadow:0 .025em #122633,0 .047em #122633,.035em .063em #122633,.06em .095em #ba3028,.08em .11em #15232b;filter:drop-shadow(0 4px 4px #09131c80)}
+.title-wordmark b{font-weight:700}
+.title-wordmark .wings{display:block;letter-spacing:.04em;font-size:.31em;line-height:1.55;background:var(--motor);color:var(--white);padding:0 .55em;transform:skew(-12deg);text-shadow:0 2px #5b1514;box-shadow:0 3px var(--ink)}
+.title-wordmark b:last-of-type{color:var(--amber)}
+.roadtrip #title-screen #highway-shield{position:absolute;right:5.8%;top:4%;width:min(7cqw,11cqh);filter:drop-shadow(0 4px 3px #14212466)}
+#highway-shield svg,#rig-plate svg{display:block;width:100%}
+.roadtrip #game-stage #title-screen .menu-actions{display:flex!important;flex-direction:column;justify-content:center;position:absolute;inset:16% 6% 10% auto;width:min(38cqw,530px);gap:clamp(8px,2cqh,24px);pointer-events:auto}
+.roadtrip #game-stage #title-screen .menu-actions button{display:flex!important;align-items:center!important;justify-content:start!important;gap:.6em;width:100%!important;height:auto!important;min-height:44px!important;max-height:none!important;border:2px solid var(--chrome)!important;box-shadow:0 0 0 3px var(--ink),0 6px 0 3px #111c22b8!important;border-radius:8px!important;background:var(--ink)!important;clip-path:none!important;padding:.4em .65em!important;color:white;text-align:left;font:700 clamp(19px,min(3.25cqw,5.3cqh),46px)/1 Road,sans-serif!important;letter-spacing:.02em;transform:none!important;filter:none!important}
+.roadtrip #game-stage #title-screen .menu-actions #start-btn{background:var(--sign)!important;box-shadow:inset 0 0 0 3px var(--sign),inset 0 0 0 5px #dcecd2,0 7px 0 #122325!important;padding:.54em .65em!important}
+.roadtrip #game-stage #title-screen .menu-actions #start-btn:after{content:'↗';position:static;display:block;color:var(--amber);font-size:1.16em;line-height:1;margin-left:auto;background:none}
+.roadtrip #game-stage #title-screen .menu-actions button:not(:disabled):hover{border-color:var(--amber)!important;transform:translateX(-4px)!important}
+.roadtrip #game-stage #title-screen .menu-actions button:disabled{order:4;opacity:.85;font-size:clamp(16px,3cqh,26px)!important;background:#17232cdc!important;box-shadow:none!important;border:1px dashed #b8cec8!important}
+.roadtrip #game-stage #title-screen .menu-actions button:disabled .title-action-content{opacity:.87}
+#title-screen .menu-actions button>span:nth-child(2){font-size:.54em;color:#ffce4f!important}
+#title-screen .title-action-content{display:grid;gap:.13em}
+#title-screen .title-action-content>span:last-child{font-size:max(10px,.43em);letter-spacing:.085em;line-height:1.3;color:#fff0cc}
+.roadtrip #game-stage #title-screen .title-footer{display:block!important;position:absolute!important;bottom:5%;left:5%;font:700 clamp(11px,2.1cqh,20px) Road,sans-serif;color:#fff4db;background:#13242b;padding:.48em 1em;border-left:7px solid var(--motor);letter-spacing:.17em}
+/* A single presenter owns the road, including the bonus and repair prompts. */
+body.roadtrip.trip-live #game-stage :is(#hud,#drive-box,#risk-hud,#journey-objective,#skill-hud,#skill-open,#alternative-b-route,#driving-onboarding,#arcade-overlay,#interact,#encounter-hud,#boost-readout,#arcade-flash,#guidance-layer,#journey-receipt),body.capture-clean #game-stage :is(#road-dash,#touch-controls){display:none!important}
+#road-dash{position:absolute;inset:var(--top) var(--right) var(--base) var(--left);z-index:11;pointer-events:none;color:var(--white);font:700 clamp(13px,calc(2.65cqh * var(--trip-scale)),min(3.6cqh,2.2cqw))/1.12 Road,sans-serif;opacity:var(--trip-opacity);font-variant-numeric:tabular-nums}
+#road-dash>*{position:absolute;background:var(--ink);box-shadow:0 3px 5px #09141c55;border-radius:5px}
+#freight-ticket{top:0;left:0;width:min(26cqw,14em);padding:.48em .72em .56em;border-left:.32em solid var(--motor);color:var(--ink);background:#fff2d5;line-height:1.16}
+#ticket-head{font-size:.78em;letter-spacing:.115em;border-bottom:1px dashed #777;padding-bottom:.13em;color:#8a291d}
+#ticket-name{display:block;font-style:italic;text-transform:uppercase;font-size:1.17em;line-height:1.1}
+#ticket-where{color:#07604d}
+#ticket-rule{font-size:.86em;margin-top:.12em}
+#fork-signs{top:0;left:51%;transform:translateX(-50%);display:flex;gap:.3em;background:none;box-shadow:none;white-space:nowrap}
+#fork-signs span{padding:.48em .64em;border:2px solid #edf4d9;background:#005b4c;border-radius:.4em;box-shadow:0 2px 0 #0c2329;font-size:.96em}
+#fork-signs #fork-express{background:var(--amber);border-color:var(--ink);color:var(--ink)}
+#road-score{top:0;right:0;text-align:right;display:grid;gap:.15em;padding:.48em .72em;border-right:.28em solid var(--amber);font-size:.88em}
+#combo-now{font-size:1.3em;color:var(--amber);font-style:italic}
+#level{color:#84e4c2}
+#road-dash #dash-meters{bottom:0;left:0;background:none;display:flex;align-items:end;box-shadow:none}
+#speedometer{width:clamp(75px,16cqh,190px);filter:drop-shadow(0 3px 2px #0005)}
+#speedometer svg{display:block}
+#needle{transform-origin:75px 75px;transition:transform 95ms}
+#mechanics{display:grid;background:var(--ink);margin:0 0 .4em -.75em;padding:.45em .64em .5em 1em;min-width:6.8em;border-radius:0 .5em .5em 0;font-size:.82em}
+#mechanics label{display:flex;justify-content:space-between;gap:.6em}
+#mechanics meter{width:100%;height:.8em;accent-color:#52d4b0}
+#road-dash #haul-region{left:0;bottom:calc(clamp(75px,16cqh,190px) + 5px);color:#f8d990;padding:.28em .6em;text-transform:uppercase;font-size:.85em;letter-spacing:.035em}
+#road-dash #dispatch-note,#road-dash #road-receipt{right:0;max-width:31%;border-left:.27em solid var(--amber);padding:.45em .65em;text-align:left;text-wrap:balance;background:#17252df5;}
+#dispatch-note{bottom:58px}
+#road-dash #road-receipt{top:5.1em;background:#00634f;border-color:#fff4db}
+#road-dash #trip-actions{display:flex;gap:5px;right:0;bottom:0;background:none}
+#trip-actions button,#map-panel button,#cab-controls button,#game-stage .pause-actions button{background:#10232e;color:var(--white);padding:.42em .85em;border:1px solid #b1cac6;border-radius:5px;font:700 max(15px,1em) Road,sans-serif;min-width:44px;min-height:44px;pointer-events:auto}
+#road-dash #trip-pause{color:#19252e;background:var(--amber)}
+.roadtrip #game-stage #touch-controls{display:none!important}
+.roadtrip.handheld #game-stage #trip-actions{display:none!important}
+.roadtrip.handheld[data-road-panel=driving] #game-stage #touch-controls{position:absolute!important;inset:var(--top) var(--right) var(--base) var(--left)!important;display:block!important;width:auto!important;max-width:none!important;transform:none!important;pointer-events:none;--key:clamp(44px,8cqh,68px);--unit:calc(var(--key) + 5px)}
+.roadtrip.handheld #game-stage #touch-controls button{position:absolute;bottom:0;left:0;min-height:var(--key)!important;min-width:var(--key)!important;width:var(--key);height:var(--key);padding:0 1px!important;pointer-events:auto;color:white;font:700 clamp(12px,2cqh,19px) Road,sans-serif;background:#13262eec;border:2px solid #b2c6c2!important;border-radius:11px}
+.roadtrip.handheld #game-stage #touch-controls button:active{background:var(--amber);color:var(--ink)}
+#game-stage #touch-controls button:is([data-action=steerLeft],[data-action=steerRight]){font-size:22px!important}
+.roadtrip.handheld #game-stage #touch-controls [data-action=steerRight]{left:var(--unit)}
+.roadtrip.handheld #game-stage #touch-controls [data-action=throttle]{left:auto;right:0;background:#05644e}
+.roadtrip.handheld #game-stage #touch-controls [data-action=brake]{left:auto;right:var(--unit);background:#a72922}
+.roadtrip.handheld #game-stage #touch-controls [data-action=boost]{left:auto;right:0;bottom:var(--unit);color:var(--amber)}
+.roadtrip.handheld #game-stage #touch-controls [data-action=drift]{bottom:var(--unit)}
+.roadtrip.handheld #game-stage #touch-controls [data-action=abilityQ]{bottom:var(--unit);left:var(--unit)}
+.roadtrip.handheld #game-stage #touch-controls [data-action=abilityE]{bottom:var(--unit);left:auto;right:var(--unit)}
+.roadtrip.handheld #game-stage #touch-controls [data-action=interact]{left:auto;right:calc(2 * var(--unit))}
+.roadtrip.handheld #game-stage #touch-controls [data-action=map]{left:calc(2 * var(--unit))}
+.roadtrip.handheld #game-stage #touch-controls [data-action=upgrades]{left:calc(2 * var(--unit));bottom:var(--unit)}
+.roadtrip.handheld #game-stage #touch-controls [data-action=pause]{left:auto;right:0;top:0;background:var(--amber);color:var(--ink)}
+.handheld #road-score{right:clamp(49px,calc(8cqh + 5px),73px)}
+.handheld #road-dash #dash-meters{left:50%;transform:translateX(-50%);align-items:center}
+.handheld #speedometer{width:clamp(54px,11cqh,106px)}
+.handheld #mechanics{font-size:12px}
+.handheld #road-dash #haul-region{bottom:auto;top:6.1em}
+.handheld #road-dash #dispatch-note{bottom:clamp(101px,calc(16cqh + 14px),152px);font-size:.93em;max-width:28cqw}
+@keyframes roadEnter{from{translate:0 -25px;opacity:0}to{translate:0 0;opacity:1}}
+.roadtrip:not(.still-road) #game-stage :is(#fork-signs,#road-receipt,#dispatch-note):not([hidden]){animation:roadEnter .23s ease-out}
+@media(max-width:940px),(max-height:505px){
+ #road-dash{font-size:clamp(12px,calc(1.86cqw * var(--trip-scale)),15px)}
+ #fork-signs{display:grid;left:49%}
+ #fork-signs span{display:block;padding:.22em .58em;font-size:.92em}
+ #road-score{font-size:.84em}
+ #road-dash #road-receipt{max-width:36%;font-size:.9em;top:5.4em}
+ #freight-ticket{width:min(30cqw,14em);padding:.35em .55em}
+ .handheld #road-dash #haul-region{top:5.8em}
+}
+@media(max-width:600px){
+ .handheld #mechanics{display:none}
+ #road-dash #dash-meters{bottom:3px}
+ #road-dash #dispatch-note{bottom:110px;max-width:38%}
+ #road-dash #road-receipt{top:68px}
+ #ticket-rule{font-size:11px}
+}
+
+
+/* Truck-side workshop, ticket history, hardware and map. */
+body.roadtrip #game-stage :is(#pause-screen,#settings-screen).active{background:none!important;backdrop-filter:none!important;padding:0;position:absolute;inset:0}
+body.roadtrip #game-stage :is(#pause-screen,#settings-screen)::before{display:none!important}
+body.roadtrip #game-stage #settings-screen{visibility:hidden!important}
+.roadtrip #game-stage :is(#cab-controls,#skill-upgrade-panel,#pause-screen .pause-card,#arcade-garage-panel,#loss-screen .result-card){
+ position:absolute!important;inset:var(--top) var(--right) var(--base) 49%!important;width:auto!important;height:auto!important;max-height:none!important;max-width:none!important;
+ padding:clamp(15px,3cqw,38px)!important;margin:0!important;background:#0c1d26f5!important;color:#edf1e9!important;
+ border-radius:8px!important;border:1px solid #a6b9bb!important;border-top:7px solid var(--motor)!important;
+ box-shadow:0 8px 28px #04101770!important;transform:none!important;overflow:auto!important;overscroll-behavior:contain;
+ font:600 clamp(14px,1.9cqh,21px)/1.38 system-ui;text-align:left;
+}
+.roadtrip #game-stage :is(#cab-controls,#loss-screen .result-card){inset:5% max(3%,(100% - 810px)/2)!important;z-index:70}
+#cab-controls header,#game-stage #skill-upgrade-panel .skill-menu-header{display:flex;position:sticky;z-index:2;top:-1px;align-items:center;gap:10px;justify-content:space-between;background:#10232c;padding:8px}
+#cab-controls #cab-back{background:var(--sign);color:white;flex-shrink:0;min-width:105px;font-size:18px}
+#cab-rows label{display:flex;align-items:center;gap:10px;padding:.45em .15em;min-height:50px;border-bottom:1px dashed #aac3c353}
+#cab-rows label span{flex:1}
+#cab-rows input,#cab-rows select{min-height:44px;width:40%;accent-color:#ffd244}
+#cab-rows input[type=checkbox]{width:34px;margin:0 5px}
+#cab-rows output{min-width:3em;text-align:right;color:#ffe277}
+#cab-rows output:empty{display:none}
+#cab-rows select{font:inherit;background:#102e39;color:white;border:1px solid #91bbb6;border-radius:4px}
+#cab-controls summary{padding:12px 0;color:#ffce4f}
+.roadtrip #game-stage :is(#cab-controls,#arcade-garage-panel,#skill-upgrade-panel,#pause-screen,#loss-screen) h2{font:italic 700 clamp(26px,5cqh,54px)/1 Road,sans-serif!important;color:#fff4db;margin:0 0 .3em;letter-spacing:0;text-transform:uppercase}
+.roadtrip #game-stage #pause-screen .pause-card{display:flex;flex-direction:column;justify-content:safe center}
+.roadtrip #game-stage #pause-screen .pause-actions{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;gap:9px}
+.roadtrip #game-stage #pause-screen .pause-actions button{width:100%;max-width:none;display:grid;place-items:center;min-height:48px;text-transform:uppercase;letter-spacing:.04em;font-size:clamp(16px,2.75cqh,26px);padding:.35em}
+.roadtrip #game-stage #pause-screen #resume-btn{background:var(--sign);grid-column:span 2}
+.roadtrip .pause-label{opacity:1;color:var(--white);font-weight:700;text-shadow:none}
+.roadtrip .pause-icon{display:none}
+#trip-review{margin-top:1em;padding:.8em 1em;background:#ffebc6;border-left:6px solid var(--amber);color:#14242a;font:700 clamp(16px,2.6cqh,25px)/1.2 Road,sans-serif}
+#rig-plate{position:absolute;bottom:var(--base);left:var(--left);display:flex;align-items:center;width:45%;z-index:28;padding:.72em;gap:.8em;background:#13232de8;color:#fff6e3;border-left:6px solid var(--amber);font:700 clamp(13px,2.15cqh,24px)/1.23 Road,sans-serif}
+#rig-plate b{color:#ffcf50;font-size:1.26em}
+#rig-plate>div:first-child{min-width:13%}
+#game-stage #arcade-garage-panel .garage-row{display:grid;grid-template-columns:1fr auto;gap:9px;align-items:center;color:#e9f2ec;border-bottom:1px dashed #8bb9bc66}
+#game-stage #arcade-garage-panel button,#game-stage #skill-upgrade-panel button{min-height:44px;white-space:normal;font:700 17px/1.1 Road,sans-serif;letter-spacing:.03em;text-transform:uppercase;margin:.25em .25em .25em 0;padding:.55em .8em;background:#00634f;color:white;border:1px solid #8ac8b2;border-radius:5px}
+#game-stage #skill-upgrade-panel .skill-choices{display:grid;gap:10px;grid-template-columns:1fr}
+#game-stage #skill-upgrade-panel .skill-choice{padding:14px;min-height:0}
+#game-stage #skill-upgrade-panel .skill-choice p{font-size:1em;color:#dbe9ec}
+#game-stage #skill-upgrade-panel .skill-menu-footer{flex-wrap:wrap}
+#game-stage #skill-upgrade-panel .skill-close{min-width:82px}
+#game-stage #map-panel.open{z-index:44;background:#fff3d2;border:4px solid #58615c;border-radius:8px;padding:1em;inset:var(--top) var(--right) var(--base) var(--left);grid-template-rows:auto minmax(0,1fr) auto auto;gap:6px}
+#game-stage #map-panel h2{font:italic 700 clamp(19px,4.5cqh,44px) Road,sans-serif;text-transform:uppercase;color:#114e44}
+#game-stage #map-stop-list{font:700 clamp(15px,2.7cqh,22px) Road,sans-serif;color:#174c45}
+#game-stage #map-panel .map-legend{display:none}
+#game-stage #map-panel #map-canvas{width:100%;height:100%;min-height:0}
+.roadtrip #game-stage #loss-screen .result-card{inset:auto max(5%,(100% - 690px)/2)!important;max-height:92%!important}
+#game-stage #loss-screen .panel-footer{display:flex;flex-wrap:wrap;gap:6px}
+#game-stage #loss-screen button{min-height:44px}
+@media(max-aspect-ratio:1/1){
+ .roadtrip #game-stage #title-screen .title-wordmark{top:7%!important;left:9%!important;font-size:min(13cqh,17cqw)!important}
+ .roadtrip #title-screen #highway-shield{width:14cqw}
+ .roadtrip #game-stage #title-screen .menu-actions{inset:auto 6% 9% 6%;width:auto;gap:12px}
+ .roadtrip #game-stage #title-screen .menu-actions button{font-size:clamp(22px,3.4cqh,33px)!important}
+ .roadtrip #game-stage #title-screen .title-footer{bottom:1.5%;font-size:12px}
+ .roadtrip #game-stage :is(#skill-upgrade-panel,#pause-screen .pause-card,#arcade-garage-panel){inset:38% var(--right) var(--base) var(--left)!important}
+ #rig-plate{top:var(--top);bottom:auto;width:calc(100% - var(--left) - var(--right));font-size:clamp(12px,2.9cqw,16px)}
+ #rig-plate>div:first-child{min-width:9%;width:9%;flex-shrink:0}
+ #road-dash{font-size:clamp(13px,calc(3.5cqw * var(--trip-scale)),min(4.2cqw,21px))}
+ #freight-ticket{width:48%;max-width:17em}
+ #road-score{font-size:.88em}
+ #fork-signs{left:0;right:0;top:8.5em;display:flex;transform:none;gap:4px}
+ #fork-signs span{padding:.38em;font-size:.88em}
+ #road-dash #road-receipt{top:11em;max-width:100%;right:auto;left:0}
+ #road-dash #dispatch-note{right:auto;left:0;bottom:23%;max-width:100%}
+ .handheld #road-dash #dispatch-note{max-width:90%;bottom:27%}
+ .handheld #road-dash #dash-meters{left:0;bottom:calc(2 * clamp(44px,8cqh,68px) + 15px);transform:none}
+ .handheld #mechanics{display:grid;font-size:13px}
+ .handheld #road-dash #haul-region{top:6em}
+ .roadtrip.handheld #game-stage #touch-controls{--key:clamp(44px,13cqw,64px)}
+ #game-stage #map-panel #map-time{display:none}
+}
+@media(max-height:465px) and (orientation:landscape){
+ #rig-plate{font-size:12px;line-height:1.1}
+ #game-stage #skill-upgrade-panel .skill-menu-header{position:relative}
+ #game-stage #skill-upgrade-panel .skill-menu-header p{margin:0}
+ .roadtrip #game-stage #title-screen .title-wordmark{font-size:17cqh!important}
+}
+@media(max-width:370px){
+ #cab-rows input,#cab-rows select{width:33%}
+ .roadtrip.handheld #game-stage #touch-controls{--key:44px}
+}
+@media(prefers-reduced-motion:reduce){#game-stage *{animation-duration:.001ms!important;transition:none!important}}
+.still-road #needle{transition:none}
+
+.roadtrip #game-stage #title-screen .title-card{width:100%!important;height:100%!important;align-self:stretch;justify-self:stretch}
+.roadtrip #game-stage #title-screen .menu-actions{flex-wrap:nowrap}
+.roadtrip #game-stage #title-screen .menu-actions button{flex:none}
+/* Keep six thumb targets clear of each other after the safe-area inset. */
+@media(max-aspect-ratio:1/1){
+ .roadtrip.handheld[data-road-panel=driving] #game-stage #touch-controls{--key:clamp(44px,calc(16.66cqw - 11px),68px)}
+ .handheld #road-dash #dispatch-note{bottom:calc(clamp(44px,16.66cqw - 11px,68px) * 2 + 115px)}
+ .handheld #road-dash #dash-meters{bottom:calc(clamp(44px,16.66cqw - 11px,68px) * 2 + 18px)}
+}
+#trip-actions button[id^=trigger]{border-bottom:4px solid #f6b52c;text-transform:uppercase}
+#trip-actions button:disabled{opacity:.72}
+@media(max-width:880px){#trip-actions button{font-size:13px;padding:.27em .48em}}
+@media(max-width:500px){#trip-actions{max-width:49%;flex-wrap:wrap;justify-content:end}}
+@media(max-width:420px) and (max-height:665px){
+ .handheld #road-dash #dispatch-note{bottom:calc(clamp(44px,16.66cqw - 11px,68px) * 2 + 22px);right:0;left:auto;max-width:47%}
+ .handheld #road-dash #dash-meters{font-size:11px}
+ .handheld #mechanics{font-size:10px}
+}
+
+#rig-plate>div:first-child{width:clamp(34px,5cqw,80px);min-width:0;flex:none}
+#rig-plate svg{display:block;width:100%;height:auto}
+.handheld #road-dash #haul-region{top:6.4em}
+@media(max-aspect-ratio:1/1){.handheld #road-dash #haul-region{top:6.35em}}
+@media(max-height:470px) and (orientation:landscape){
+ #rig-plate{font-size:13px}
+ .roadtrip #game-stage #pause-screen .pause-card{padding:12px!important}
+ .roadtrip #game-stage #pause-screen .pause-actions button{min-height:44px;height:44px}
+ .roadtrip #game-stage #pause-screen .pause-actions{gap:6px;margin-block:6px}
+}
+#game-stage #arcade-garage-panel button:disabled{background:#44515a;color:#d3d4ce;border-color:#77807f}
+

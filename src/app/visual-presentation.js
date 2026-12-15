@@ -63,9 +63,9 @@
   const titleActions = titleScreen?.querySelector('.menu-actions');
   const titleFooter = titleScreen?.querySelector('.title-footer');
   const menuItems = [
-    {id:'start-btn',index:'01',label:'ENDLESS DRIVE',hint:'START OR RESUME'},
-    {id:'campaign-coming-soon',index:'02',label:'CAMPAIGN',hint:'COMING SOON'},
-    {id:'settings-btn',index:'03',label:'SETTINGS',hint:'CONFIGURE YOUR DRIVE'}
+    {id:'start-btn',index:'01',label:'ENDLESS DRIVE',hint:'FRESH RUN · CAREER KEPT'},
+    {id:'campaign-coming-soon',index:'03',label:'CAMPAIGN',hint:'COMING SOON'},
+    {id:'settings-btn',index:'02',label:'SETTINGS',hint:'CONFIGURE YOUR DRIVE'}
   ];
   // Only native buttons are interactive. Text and imagery float directly
   // over the shared rendered world, without cards or dark glass rectangles.
@@ -133,48 +133,13 @@
   }).filter(Boolean);
   const arrangeTitle = () => {
     if(!titleScreen||!titleCard||!titleActions||!titleLogo)return;
-    const width=stage.clientWidth||window.innerWidth;
-    const height=stage.clientHeight||window.innerHeight;
-    const compact=width<720||height<420;
-    menuMaterial(titleScreen,{'background':'linear-gradient(90deg,rgba(4,13,21,.28),transparent 43%,rgba(4,13,21,.68) 100%)','backdrop-filter':'none'});
-    menuMaterial(titleCard,{
-      position:'absolute',inset:'0',width:'100%',height:'100%',
-      'max-width':'none','max-height':'none','margin':'0','padding':'0',
-      display:'block',background:'transparent','background-image':'none',
-      'border':'0','box-shadow':'none','backdrop-filter':'none',
-      visibility:'visible',overflow:'visible','pointer-events':'none'
-    });
-    menuMaterial(titleLogo,{
-      position:'absolute',left:compact?'50%':'6%',top:compact?'6%':'18%',
-      width:compact?'min(74%,500px)':'min(46%,650px)',
-      height:'auto','max-height':compact?'24%':'37%',
-      transform:compact?'translateX(-50%)':'none',
-      'object-fit':'contain','pointer-events':'none',
-      'font-family':'Impact,Haettenschweiler,"Arial Narrow Bold",system-ui,sans-serif',
-      'font-size':compact?'clamp(36px,9cqw,80px)':'clamp(62px,6.2cqw,116px)',
-      'font-style':'italic','font-weight':'900','letter-spacing':'-.02em',
-      'line-height':'.94','white-space':'nowrap','color':'#f3f8f0',
-      'text-shadow':'0 5px 0 #091925bb,0 11px 26px #03080ddd'
-    });
-    menuMaterial(titleActions,{
-      position:'absolute',left:compact?'50%':'auto',right:compact?'auto':'5%',
-      top:compact?'59%':'50%',bottom:'auto',
-      transform:compact?'translate(-50%,-50%)':'translateY(-50%)',
-      width:compact?'min(76%,440px)':'min(39%,500px)',
-      'max-width':'100%','margin':'0','padding':'0','gap':compact?'9px':'21px',
-      display:'flex','flex-direction':'column',
-      'align-items':'stretch','pointer-events':'none',
-      'background':'transparent'
-    });
-    for(const button of menuButtons)menuMaterial(button,{
-      'min-height':compact?'50px':'70px','pointer-events':'auto'
-    });
-    menuMaterial(titleFooter,{
-      position:'absolute',left:compact?'50%':'7%',bottom:compact?'4%':'8%',
-      transform:compact?'translateX(-50%)':'none',
-      'white-space':'nowrap','text-shadow':'0 2px 8px #000c',
-      'font-size':compact?'9px':'12px','pointer-events':'none'
-    });
+    const compact=stage.clientWidth<940||stage.clientHeight<520;
+    titleScreen.classList.toggle('short-route',compact);
+    menuMaterial(titleCard,{visibility:'visible'});
+    for(const button of menuButtons){
+      button.removeAttribute("style");
+      for(const part of button.querySelectorAll("span:not(.visually-hidden)"))part.removeAttribute("style");
+    }
   };
   arrangeTitle();
   window.addEventListener('resize',arrangeTitle,{passive:true});
@@ -381,7 +346,9 @@
     if(!distanceStrip.hidden){
       const reached=Math.floor(freightState.highWaterProgress);
       const text=activeRegion.current.name+' · '+reached.toLocaleString()+' m · Best '+Math.max(reached,Math.floor(bestRouteMeters)).toLocaleString()+' m';
-      if(distanceStrip.textContent!==text)distanceStrip.textContent=text;
+      const approaching=activeRegion.remaining<=300&&activeRegion.remaining>0;
+      const regionLine=approaching?activeRegion.current.name+' → '+activeRegion.b.name+' · '+Math.ceil(activeRegion.remaining)+' m':text;
+      if(distanceStrip.textContent!==regionLine)distanceStrip.textContent=regionLine;
     }
     if (!isContinuousFreight()) { receipt.hidden = true; return; }
     const f = freightState, model = freightHudModel(f, course?.generatorVersion===ROAD_V3_VERSION
@@ -413,7 +380,18 @@
       safe.querySelector('.alternative-b-arrow').style.transform = route.sides.safe === 'left' ? 'scaleX(-1)' : 'none';
       express.querySelector('.alternative-b-arrow').style.transform = route.sides.express === 'left' ? 'scaleX(-1)' : 'none';
     }
-    $('#freight-pay').textContent = `${f.completed} DELIVERED`;
+    const tier=globalThis.LongHaulRating?.(arcadeCachedSave?.deliveries);
+    $('#freight-pay').textContent = tier?`${f.completed} DROPS · RIG ${tier.rank}`:`${f.completed} DELIVERED`;
+    if(f.rider&&!model.transition){
+      const r=f.rider;
+      if(f.onboard){
+        const bonus=r.bonus?`${r.target}%+ earns $${r.possible}`:r.express&&!f.contract.routeRewarded?'Clean exit required':'Base rate';
+        $('#freight-pay').textContent=bonus;
+      }else if(visibleFork){
+        routeChoice.querySelector('.safe small').textContent=`${r.target}%+ · +$${r.possible}`;
+        routeChoice.querySelector('.express small').textContent=`CLEAN · +$${r.possible+65}`;
+      }
+    }
     cargoRow.hidden = !f.onboard;
     $('#timer-box').hidden = !f.onboard; // elapsed time belongs to the driving cluster
     $('#timer-box').classList.toggle('urgent', model.urgent);
@@ -421,7 +399,7 @@
     const key = f.lastOutcome ? `${f.lastOutcome.id ?? f.contract.id}:${f.completed}:${f.lost}` : '';
     if (model.transition && key !== receiptKey) {
       receiptKey = key; receiptUntil = run.rawTime + 3;
-      receipt.textContent = f.status === 'delivered' ? `DELIVERED  +$${f.lastOutcome?.cash ?? 0}` : 'LOAD LOST · REPLACEMENT AHEAD';
+      receipt.textContent = f.status === 'delivered' ? `DELIVERED  +$${f.lastOutcome?.cash ?? 0}${f.lastOutcome?.servicePay?'  ·  $'+f.lastOutcome.servicePay+' SERVICE':''}` : 'LOAD LOST · REPLACEMENT AHEAD';
       receipt.classList.toggle('loss', f.status !== 'delivered');
     }
     receipt.hidden = run.rawTime >= receiptUntil || !receiptKey;
@@ -700,6 +678,7 @@
     clearCloud:new THREE.Color(0xf8f8f4),rainCloud:new THREE.Color(0xc9d0de)};
   // The lighting host owns light colors and intensities; this host owns atmosphere and fog.
   const layers=globalThis.LongHaulRegions?.layerOptions(window.location.search)??{};
+  const desertSky=new THREE.Color(0xffba72),coastSky=new THREE.Color(0x8ad7e3),mountainSky=new THREE.Color(0xc4d3fd);
   const twilight=new THREE.Color(0x14326a),evening=new THREE.Color(0xf08b68),haze=new THREE.Color(0x536791);
   let lastRegion=null,lastX=Infinity,lastZ=Infinity;
   function atmosphereFrame(state, milliseconds) {
@@ -738,6 +717,13 @@
       skyUniforms.horizonColor.value.lerp(evening,night).multiplyScalar(env.daylight*(1-env.dust*.38));
       scene.fog.color.lerp(haze,night).multiplyScalar(env.daylight);
       const s=env.settings;
+      // Climate weights use the same continuous world-space blend as soil.
+      const dry=s['weather.drought'],humid=s['weather.humidity'],ridge=s['terrain.relief'];
+      for(const color of [skyUniforms.horizonColor.value,scene.fog.color]){
+        color.lerp(desertSky,.43*dry*dry*env.daylight);
+        color.lerp(coastSky,.39*humid*humid*env.daylight);
+        color.lerp(mountainSky,.32*ridge*ridge*env.daylight);
+      }
       skyUniforms.topColor.value.b*=.9+.2*s['atmosphere.blue'];
       skyUniforms.horizonColor.value.r*=.94+.3*s['atmosphere.sunset'];
       scene.fog.far*=(1.16-.74*env.fog)*(.88+.32*s['atmosphere.visibility']+.28*s['atmosphere.distance']);
