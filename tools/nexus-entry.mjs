@@ -18,6 +18,8 @@ export function nexusEntry(root){
  ];
  const aliases=Object.fromEntries(kits.map(([name,,api])=>['core'+name.replace(/(Kit|Domain)$/,''),api]));
  return [
+  'export {solveCoupled} from '+domain('physics/solver')+';',
+  'export {detectBroadPhase} from '+domain('physics/detection')+';',
   'export {defineResource,defineEvent,defineDomainServiceKit} from '+entry('.')+';',
   'import {createSpatialKit} from '+domain('spatial')+';',
   'import {createEngine as create} from '+entry('.')+';',

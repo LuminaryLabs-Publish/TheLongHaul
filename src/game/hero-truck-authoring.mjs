@@ -42,6 +42,7 @@ export function createHeroTruckMesh({ THREE, materials, createTruckGrounding }) 
     tail: tone(0xff4738, { emissive: 0xac2f22, emissiveIntensity: .55 }),
     plank: tone(0x80573a), gap: tone(0x342f32),
   };
+  for(const [name,material] of Object.entries(m))if(material?.userData)material.userData.finish=name;
   function shared(key, ctor) {
     if (!cache.has(key)) cache.set(key, ctor());
     return cache.get(key);

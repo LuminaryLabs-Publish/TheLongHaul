@@ -765,7 +765,8 @@
     if(globalThis.LongHaulRegions && course?.seed?.startsWith('haul-procedural-safe-')){
       if(lastRegion!==course.seed||Math.abs(p.x-lastX)+Math.abs(p.z-lastZ)>.5){
         lastRegion=course.seed;lastX=p.x;lastZ=p.z;
-        globalThis.LongHaulEnvironment=LongHaulRegions.resolve(course.seed,p.x,p.z,layers);
+        globalThis.LongHaulEnvironment=LongHaulRegions.resolve(course.seed,p.x,
+          course.seed.includes('-tour3-geo2-')?-endlessHighwayProgress(course,p):p.z,layers);
       }
     }else{lastRegion=null;globalThis.LongHaulEnvironment=null;}
     const env=globalThis.LongHaulEnvironment;

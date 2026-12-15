@@ -40,6 +40,8 @@
     "src/app/four-band-cel-host.js",
     "src/app/sobel-outline-host.js",
     "src/app/roadtrip.js",
+    "src/app/highway-host.js",
+    "src/app/road-materials.js",
     "src/app/prebuilt-tree-host.js",
     "src/app/forest-population-host.js",
     "src/app/connected-town-host.js",
@@ -54,7 +56,8 @@
     ],
     "finish": [
       "src/app/async-loading-scene.js",
-      "src/app/startup-controller.js"
+      "src/app/startup-controller.js",
+      "src/app/road-materials.js"
     ],
     "updateCloudLayers": [
       "src/app/app-chunk-1.js",
@@ -320,6 +323,10 @@
       "src/app/app-chunk-21.js",
       "src/app/visual-presentation.js"
     ],
+    "frame": [
+      "src/app/app-chunk-11.js",
+      "src/app/road-materials.js"
+    ],
     "renderer.render": [
       "src/app/parity.js",
       "src/app/four-band-cel-host.js",
@@ -332,6 +339,10 @@
     "advanceEndlessHighway": [
       "src/app/endless-roads.js",
       "src/app/freight-terminal-host.js"
+    ],
+    "m.onBeforeCompile": [
+      "src/app/four-band-cel-host.js",
+      "src/app/road-materials.js"
     ],
     "rebuild": [
       "src/app/prebuilt-tree-host.js",

@@ -42,6 +42,7 @@ export function prepareDrift(previous, input, context, delta) {
   if (speed < 1 || context.longitudinal <= 0.2) {
     return drift.active ? finish(drift, speed, false, "stopped") : createDriftState(drift, true);
   }
+  const releasedKey=drift.held&&!input.drift;
   const requested = input.drift || input.brake > 0.12;
   if (!drift.active && drift.cooldown <= 0 && speed >= 5.5 && context.longitudinal > 3 && requested && Math.abs(input.steer) >= 0.16) {
     Object.assign(drift, createDriftState(drift, true), {
@@ -50,6 +51,9 @@ export function prepareDrift(previous, input, context, delta) {
     });
   }
   if (!drift.active) return drift;
+  drift.held=Boolean(input.drift);
+  if(releasedKey&&speed>=5.5)drift.releaseWindow=.48;
+  drift.releaseWindow=Math.max(0,(drift.releaseWindow||0)-dt);
   drift.duration += dt;
   drift.distance += speed * dt;
   drift.maxAngle = Math.max(drift.maxAngle, Math.abs(finite(context.slipAngle)));
@@ -80,8 +84,14 @@ export function resolveDrift(drift, context, delta, profile = {}) {
   drift = { ...drift, energy, momentum: Math.sqrt(energy * 2), charge: Math.sqrt(energy * 2) / maximumReserve,
     maxAngle: Math.max(drift.maxAngle, Math.abs(finite(context.slipAngle))) };
   const aligned = Math.abs(finite(context.slipAngle)) <= 0.115;
-  if (drift.phase === "countersteer" && drift.counterTime >= 0.065 && drift.duration >= 0.22 && drift.maxAngle >= 0.12 && aligned && energy >= 0.8) {
-    speed = Math.max(speed, Math.min(drift.entrySpeed * 0.96, Math.sqrt(speed ** 2 + 2 * energy)));
+  if(context.swing && drift.phase==="countersteer" && drift.counterTime>=.065 && aligned){
+    // Reversing a held slide keeps its original entry budget.
+    drift.direction*=-1;drift.phase="sliding";drift.counterTime=0;
+    drift.releaseWindow=0;
+    return {drift,speed,released:false};
+  }
+  if (((drift.phase === "countersteer" && drift.counterTime >= 0.065) || (drift.releaseWindow>0&&speed>=5.5)) && drift.duration >= 0.22 && drift.maxAngle >= 0.12 && aligned && energy >= 0.8) {
+    speed = Math.max(speed, Math.min(drift.entrySpeed * (profile.perfect && Math.abs(context.slipAngle)<.14?.995:.96), Math.sqrt(speed ** 2 + 2 * energy)));
     return { drift: finish(drift, speed, true, "countersteer"), speed, released: true };
   }
   return { drift, speed, released: false };

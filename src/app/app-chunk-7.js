@@ -15,12 +15,17 @@
     }
     function groundSample(position){
       const roadContact=roadV3GroundContact(course,position,readDynamics().suspension.travel);
-      if(roadContact)return{height:roadContact.height,normal:roadContact.normal,deck:roadContact.road.edge.id};
+      if(roadContact){
+        const edge=roadContact.road.edge;
+        const dry=edge.surface==="gravel"?.8:edge.surface==="dirt"?.64:edge.roadClass==="paved-highway"?1.06:1;
+        return{height:roadContact.height,normal:roadContact.normal,deck:edge.id,surface:"road",grip:dry*(1-arcadeWetness*.12)};
+      }
       const e=.3,x=position.x,z=position.z,h=truckRenderedGroundHeight(x,z,position.y);
       const nx=truckRenderedGroundHeight(x-e,z,position.y)-truckRenderedGroundHeight(x+e,z,position.y);
       const nz=truckRenderedGroundHeight(x,z-e,position.y)-truckRenderedGroundHeight(x,z+e,position.y);
       const ny=e*2,length=Math.hypot(nx,ny,nz)||1;
-      return{height:h,normal:{x:nx/length,y:ny/length,z:nz/length}};
+      const ground=surfaceAt(position);
+      return{height:h,normal:{x:nx/length,y:ny/length,z:nz/length},surface:ground.surface,grip:ground.grip};
     }
     const worldContactDiagnostics={frames:0,groundCorrections:0,propImpacts:0,lastImpact:null};
     window.LongHaulWorldContact={getState:()=>({...worldContactDiagnostics})};
@@ -64,7 +69,9 @@
       }
       const state=readTruck(),run=readRun();
       const condition={fuel:meters.get("fuel")?.value??0,truck:meters.get("truck-condition")?.value??0,cargo:meters.get("cargo-condition")?.value??0};
-      const surface=surfaceAt(state.position),ground=groundSample(state.position);
+      const surface=surfaceAt(state.position),center=groundSample(state.position);
+      const support=course.endless?RoadPhysics.sampleRigSupport(state,center,groundSample,surface.grip):center;
+      const ground=support;
       // Resolve panel actions before any fuel use, abilities or driving events.
       if(consumeAction("upgrades")){openSkillMenu();return surface}
       if(consumeAction("pause")){pauseGame();return surface}
@@ -74,30 +81,41 @@
       const brake=heldAction(keys,"brake")?1:0,steer=(heldAction(keys,"steerLeft")?1:0)-(heldAction(keys,"steerRight")?1:0);
       const handbrake=heldAction(keys,"handbrake"),drift=heldAction(keys,"drift");
       const rush=forwardBoost.advance(dt,{cancel:Boolean(brake||handbrake||drift||condition.fuel<=0||state.tipped)});
+      const power=globalThis.Highway?.effects()??{};
       const throttle=heldAction(keys,"throttle")||heldAction(keys,"boost")||rush?1:0,boost=Boolean((rush||heldAction(keys,"boost")&&throttle)&&!brake&&!handbrake&&!drift&&condition.fuel>0),steeringScale=settings.steering/100;
       engine.n.coreInput.setIntent({throttle,brake,steer:steer*steeringScale,handbrake,drift,boost});
-      engine.n.longHaulTruck.input({throttle:condition.fuel>0?throttle:0,brake,steer:steer*steeringScale,handbrake,drift,boost,rush,pitchControl:throttle-brake,steeringDamage:skillSteeringDamage,surface:surface.surface,surfaceGrip:surface.grip,roadClass:surface.road?.edge.roadClass,roadMaterial:surface.material,groundHeight:ground.height,groundNormal:ground.normal,barrierContacts:obstacleCandidates(state.position,60).filter(obstacle=>obstacle.kind==="roundabout-island"&&verticalContactOverlaps(state.position.y-.92,state.position.y+3.78,obstacle.y,Number.isFinite(obstacle.y)?obstacle.y+(obstacle.height??.75):undefined))});
+      engine.n.longHaulTruck.input({throttle:condition.fuel>0?throttle:0,brake,steer:steer*steeringScale,handbrake,drift,boost,rush,power,pitchControl:throttle-brake,steeringDamage:skillSteeringDamage,surface:surface.surface,wheelSupport:ground.wheels,surfaceGrip:(ground.grip??surface.grip)*(power.grip??1),roadClass:surface.road?.edge.roadClass,roadMaterial:surface.material,groundHeight:ground.height,groundNormal:ground.normal,barrierContacts:obstacleCandidates(state.position,60).filter(obstacle=>obstacle.kind==="roundabout-island"&&verticalContactOverlaps(state.position.y-.92,state.position.y+3.78,obstacle.y,Number.isFinite(obstacle.y)?obstacle.y+(obstacle.height??.75):undefined))});
       engine.n.longHaulCourse.sample(state.position);
       engine.n.longHaulRun.sample({position:state.position,speed:state.speed,surface:surface.surface,trying:Boolean(throttle||brake)});
-      if(run.status==="running"&&condition.fuel>0)meters.spend("fuel",arcadeFuelCost(dt,state,throttle,boost),"truck-motion");
+      if(run.status==="running"&&condition.fuel>0)meters.spend("fuel",arcadeFuelCost(dt,state,throttle,boost)*(power.fuel??1),"truck-motion");
       if(surface.surface==="off-road"&&state.grounded&&Math.abs(state.speed)>27&&!arcadeRecoveryGrace){
         const op=`off-road:${Math.floor(state.position.x/38)}:${Math.floor(state.position.z/38)}`;
         const result=applyLongHaulOperationOnce(engine,runKey,op,()=>({seconds:8}));
         if(result.applied){engine.n.longHaulRun.penalty({id:op,kind:"off-road",label:"Hard off-road impact",seconds:8,collision:true});spendTruckDamage(5,"off-road");spendCargoDamage(3,"off-road");engine.n.longHaulTruck.impulse({speedDelta:-state.speed*.3,y:1.2});toast("Hard off-road impact · +8s","bad");audio.hit()}
       }
       if(consumeAction("camera")){cameraMode=(cameraMode+1)%2;engine.n.coreCamera.configure({mode:cameraMode?"hood":"chase"});audio.click()}
-      if(consumeAction("abilityQ"))activateSkillAbility("q");
-      if(consumeAction("abilityE"))activateSkillAbility("e");
       updateCameraTarget(state,surface);return surface;
     }
     function preTickIdle(){engine.n.coreInput.setIntent({throttle:0,brake:0,steer:0,handbrake:false,boost:false});const state=readTruck(),ground=course?groundSample(state.position):{height:state.position.y,normal:{x:0,y:1,z:0}};engine.n.longHaulTruck.input({throttle:0,brake:0,steer:0,handbrake:false,boost:false,surface:"road",surfaceGrip:1,groundHeight:ground.height,groundNormal:ground.normal})}
-    function updateCameraTarget(state,surface){const forward={x:Math.sin(state.heading),z:Math.cos(state.heading)},right={x:forward.z,z:-forward.x};const speed=Math.hypot(state.velocity?.x??0,state.velocity?.z??0);let position,look,fov;if(cameraMode===0){let distance=18.3+clamp(speed/48,0,1)*.75;const sideOffset=.85,initialX=state.position.x-forward.x*distance+right.x*sideOffset,initialZ=state.position.z-forward.z*distance+right.z*sideOffset;for(const obstacle of obstacleCandidates(state.position)){const abx=initialX-state.position.x,abz=initialZ-state.position.z,length2=abx*abx+abz*abz||1,t=clamp(((obstacle.x-state.position.x)*abx+(obstacle.z-state.position.z)*abz)/length2,0,1),px=state.position.x+abx*t,pz=state.position.z+abz*t;if(t>.08&&t<.98&&Math.hypot(obstacle.x-px,obstacle.z-pz)<obstacle.radius+1.4)distance=Math.min(distance,Math.max(15,distance*t-3))}const px=state.position.x-forward.x*distance+right.x*sideOffset,pz=state.position.z-forward.z*distance+right.z*sideOffset;position=[px,Math.max(state.position.y+8.4,terrainHeight(course,px,pz)+6.5)+clamp(speed/38,0,1)*.45,pz];const reach=14+speed*.18;
-      look=[state.position.x+forward.x*reach,state.position.y+1.1,state.position.z+forward.z*reach];
+    let roadViewHeight=null,roadViewRun=null,roadViewSpeed=0;
+    function updateCameraTarget(state,surface){
+      const slip=clamp(Math.atan2(state.lateralSpeed||0,Math.max(4,state.speed)),-1.12,1.12);
+      const viewAngle=state.heading+(cameraMode===0&&settings.motion?slip*.48:0);
+      if(roadViewRun!==runKey||roadViewHeight==null||Math.abs(roadViewHeight-state.position.y)>5){
+        roadViewHeight=state.position.y;roadViewRun=runKey;roadViewSpeed=0;
+      }
+      const cameraDt=RoadPhysics.STEP;
+      const targetHeight=state.position.y+(state.trailer?1.4:0);
+      const stiffness=state.grounded?6.7:3.2;
+      roadViewSpeed+=(stiffness*stiffness*(targetHeight-roadViewHeight)-2*stiffness*roadViewSpeed)*cameraDt;
+      roadViewHeight+=clamp(roadViewSpeed,-9,9)*cameraDt;
+      const forward={x:Math.sin(viewAngle),z:Math.cos(viewAngle)},right={x:forward.z,z:-forward.x};const speed=Math.hypot(state.velocity?.x??0,state.velocity?.z??0);let position,look,fov;if(cameraMode===0){let distance=(state.trailer?22:18.3)+Math.abs(slip)*2.3+clamp(speed/48,0,1)*.75;const sideOffset=.85,initialX=state.position.x-forward.x*distance+right.x*sideOffset,initialZ=state.position.z-forward.z*distance+right.z*sideOffset;for(const obstacle of obstacleCandidates(state.position)){const abx=initialX-state.position.x,abz=initialZ-state.position.z,length2=abx*abx+abz*abz||1,t=clamp(((obstacle.x-state.position.x)*abx+(obstacle.z-state.position.z)*abz)/length2,0,1),px=state.position.x+abx*t,pz=state.position.z+abz*t;if(t>.08&&t<.98&&Math.hypot(obstacle.x-px,obstacle.z-pz)<obstacle.radius+1.4)distance=Math.min(distance,Math.max(15,distance*t-3))}const px=state.position.x-forward.x*distance+right.x*sideOffset,pz=state.position.z-forward.z*distance+right.z*sideOffset;position=[px,Math.max(roadViewHeight+8.4,terrainHeight(course,px,pz)+6.5)+clamp(speed/38,0,1)*.45,pz];const reach=14+speed*.18;
+      look=[state.position.x+forward.x*reach,roadViewHeight+1.1,state.position.z+forward.z*reach];
       if(surface.road?.edge&&!surface.road.edge.optional&&course.endless){
         const at=endlessHighwayProgress(course,state.position);
         const road=endlessHighwayPoint(course,at+reach);
         look[0]+=clamp(road.x-look[0],-6,6)*.29; look[2]+=clamp(road.z-look[2],-6,6)*.29;
         if(Number.isFinite(road.y))look[1]+=clamp(road.y-state.position.y,-3,3)*.42;
       }
-      fov=(settings.fov||58)+clamp(speed/48,0,1)*2}else{position=[state.position.x-forward.x*13,state.position.y+6.8,state.position.z-forward.z*13];look=[state.position.x+forward.x*42,state.position.y+2.7,state.position.z+forward.z*42];fov=56}position[1]=Math.max(position[1],terrainHeight(course,position[0],position[2])+3.5);if(settings.motion&&surface.road?.edge.type==="rough-shortcut")position[1]+=Math.sin(skillVisualTime*18)*.1*clamp(speed/25,0,1);smoothing.setTarget("player-camera",{position,lookPoint:look,fov,mode:cameraMode?"hood":"chase"})}
+      fov=(settings.fov||58)+clamp(speed/48,0,1)*(settings.motion?11:0)}else{position=[state.position.x-forward.x*13,state.position.y+6.8,state.position.z-forward.z*13];look=[state.position.x+forward.x*42,state.position.y+2.7,state.position.z+forward.z*42];fov=56}position[1]=Math.max(position[1],terrainHeight(course,position[0],position[2])+3.5);if(settings.motion&&surface.road?.edge.type==="rough-shortcut")position[1]+=Math.sin(skillVisualTime*18)*.1*clamp(speed/25,0,1);smoothing.setTarget("player-camera",{position,lookPoint:look,fov,mode:cameraMode?"hood":"chase"})}
     function handleInteraction(state,run,condition,surface){const needsRecovery=run.stuckSeconds>2.8||condition.fuel<=0.01||(surface.surface==="off-road"&&Math.abs(state.speed)<.8);if(needsRecovery&&!run.recoveryUsed){const result=applyLongHaulOperationOnce(engine,runKey,"recovery",()=>({seconds:30}));if(result.applied){forwardBoost.reset();const safe=state.lastSafe;engine.n.longHaulTruck.teleport({x:safe.x,y:safe.y,z:safe.z,heading:safe.heading,speed:0});engine.n.longHaulRun.recovery(safe);engine.n.longHaulRun.penalty({id:"recovery",kind:"recovery",label:"Roadside recovery",seconds:30,collision:false});meters.restore("fuel",16,"recovery");meters.restore("truck-condition",8,"recovery");toast("Roadside recovery · +30s","bad",2600);audio.tone(180,.2,"triangle",.08)}return}const nearest=nearestDepot(course,state.position);if(!nearest||nearest.distance>nearest.depot.radius+6){toast("No receiving gate in range","bad",1400);audio.wrong();return}if(Math.abs(state.speed)>1.1){toast("Stop the truck at the gate","bad",1600);audio.wrong();return}engine.n.longHaulDelivery.check(nearest.depot.id)}

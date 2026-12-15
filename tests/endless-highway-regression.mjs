@@ -182,7 +182,17 @@ const ledger = ledgerEngine.n.coreTransactionLedger;
 ledger.applyOnce('long-haul:continuous', 'truck-tip', () => ({ penalty: 15 }));
 ledger.applyOnce('long-haul:continuous', 'obstacle:active:1', () => ({ penalty: 8 }));
 ledger.applyOnce('long-haul:campaign', 'delivery:complete', () => ({ cash: 1000 }));
-for (let index = 0; index < 2000; index++) ledger.applyOnce('long-haul:continuous', `off-road:${index}`, () => ({ penalty: 8 }));
+// The engine drains queued update events on a tick. Exercise sustained
+// bursts, keeping every ledger entry until the single explicit prune below.
+// A single unticked batch retains a growing patch for every write (~1.7 GB).
+for (let index = 0; index < 2000; index++) {
+  const result = ledger.applyOnce('long-haul:continuous', `off-road:${index}`, () => ({ penalty: 8 }));
+  assert.equal(result.applied, true);
+  if (index % 32 === 31) ledgerEngine.tick(1 / 120);
+}
+const history = ledger.getState().ledgers['long-haul:continuous'].operations;
+assert.equal(Object.keys(history).length, 2002);
+for (let index = 0; index < 2000; index++) assert.ok(history[`off-road:${index}`]);
 const pruned = pruneLongHaulContactLedger(ledgerEngine, 'continuous', { limit: 256, activeContacts: ['obstacle:active'] });
 assert.equal(pruned.retained, 256);
 assert.equal(pruned.pruned, 1746);

@@ -203,11 +203,12 @@
       arcadeWeatherAmount=lerp(arcadeWeatherAmount,target,1-Math.exp(-dt*.35));
       // Weather progression is gameplay state. The presentation host owns illumination and sky.
       const climate=globalThis.LongHaulEnvironment;
-      const precipitation=climate?.precipitationOverride?climate.precip:arcadeWeatherAmount;
+      const localWet=globalThis.Highway?.weather()||0;
+      const precipitation=Math.max(localWet,climate?.precipitationOverride?climate.precip:arcadeWeatherAmount);
       const snow=climate?.snow??0;
       rainMaterial.opacity=precipitation*.38;rainMesh.visible=precipitation>.05;rainGeometry.setDrawRange(0,(settings.quality?rainCount:60)*2);
       for(let i=0;i<rainCount;i++){const j=i*6,x=((i*7.31)%48)-24,y=18-((i*4.17+arcadeWeatherTime*(32-27*snow))%38),z=-5-(i*1.89)%55;rainPositions.set([x,y,z,x-.35+.28*snow,y-1.5+1.36*snow,z+.5-.46*snow],j)}rainGeometry.attributes.position.needsUpdate=true;
-      arcadeWetness=clamp(climate?.precipitationOverride?climate.wet??precipitation:arcadeWeatherAmount,0,1);
+      arcadeWetness=clamp(Math.max(localWet,climate?.precipitationOverride?climate.wet??precipitation:arcadeWeatherAmount),0,1);
       _lhAsphaltMaterial.roughness=lerp(.9,.58,arcadeWetness);
       updateSpray();
     }

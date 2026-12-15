@@ -297,7 +297,7 @@
       }
     }
     priorTraffic(dt);
-    if (isModular()) for (const v of arcadeVehicles) if (v.active && v.group.visible) {
+    if (isModular()) for (const v of arcadeVehicles) if (v.active && !v.comicFlight && v.group.visible) {
       const p = isV3() ? endlessHighwayPoint(course, endlessHighwayProgress(course,v.group.position)) : roadChunkSample(course.seed, -v.group.position.z);
       v.group.rotation.order = 'YXZ';
       v.group.rotation.x = -Math.atan(p.grade) * (v.direction < 0 ? -1 : 1);

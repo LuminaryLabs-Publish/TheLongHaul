@@ -24,6 +24,7 @@
       texel:{value:new THREE.Vector2(1,1)},strength:{value:inkStyle.strength},
       depthGain:{value:inkStyle.depthGain},
       inkColor:{value:new THREE.Vector3(...inkStyle.color)},
+      wetness:{value:0},planarMap:{value:null},usePlane:{value:0},projectionScale:{value:new THREE.Vector2(1,1)},
       cameraNear:{value:camera.near},cameraFar:{value:camera.far}
     };
     pass=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,transparent:false,
@@ -34,7 +35,9 @@
         uniform sampler2D tDepth;
         uniform vec2 texel;
         uniform vec3 inkColor;
-        uniform float strength,depthGain,cameraNear,cameraFar;
+        uniform float strength,depthGain,cameraNear,cameraFar,wetness,usePlane;
+        uniform vec2 projectionScale;
+        uniform sampler2D planarMap;
         varying vec2 uvScreen;
         float viewDepth(vec2 uv){
           float raw=texture2D(tDepth,uv).x;
@@ -61,6 +64,32 @@
           float distanceFade=1.0-.42*smoothstep(240.0,780.0,center);
           float edge=shapeInk*distanceFade;
           vec3 base=texture2D(tColor,uvScreen).rgb;
+          // Reconstruct a view-space surface from the existing depth buffer.
+          // Ray misses keep the underlying image-based specular contribution.
+          vec3 v=vec3((uvScreen*2.-1.)/projectionScale,-1.)*center;
+          vec3 normal=normalize(cross(dFdx(v),dFdy(v)));
+          if(wetness>.02 && uvScreen.y<.57 && center<94. && normal.y>.46){
+            vec3 dir=reflect(normalize(v),normal);
+            vec3 samplePosition=v+normal*.12;
+            vec3 reflected=base;
+            float confidence=0.;
+            for(int i=0;i<14;i++){
+              float stepSize=.28+float(i)*.28;
+              samplePosition+=dir*stepSize;
+              if(samplePosition.z>-.1)break;
+              vec2 point=.5-.5*projectionScale*samplePosition.xy/samplePosition.z;
+              if(any(lessThan(point,vec2(.015)))||any(greaterThan(point,vec2(.985))))break;
+              float hit=-samplePosition.z-viewDepth(point);
+              if(hit>0.&&hit<stepSize*.9){
+                reflected=texture2D(tColor,point).rgb;confidence=.72;break;
+              }
+            }
+            if(confidence==0.&&usePlane>.5){
+              reflected=texture2D(planarMap,vec2(uvScreen.x,1.-uvScreen.y)).rgb;confidence=.36;
+            }
+            float fresnel=.16+.84*pow(1.-clamp(dot(normalize(-v),normal),0.,1.),4.);
+            base=mix(base,reflected,confidence*wetness*fresnel);
+          }
           vec3 ink=inkColor;
           gl_FragColor=vec4(mix(base,ink,edge*strength),1.0);
           #include <colorspace_fragment>
@@ -83,6 +112,11 @@
           uniforms.texel.value.set(inkStyle.pixels/w,inkStyle.pixels/h);
         }
         uniforms.cameraNear.value=camera.near;uniforms.cameraFar.value=camera.far;
+        const wet=globalThis.RoadPaint?.wet()||0;
+        uniforms.wetness.value=wet;
+        uniforms.planarMap.value=globalThis.RoadPaint?.plane()||null;
+        uniforms.usePlane.value=uniforms.planarMap.value?1:0;
+        if(wet>0)uniforms.projectionScale.value.set(camera.projectionMatrix.elements[0],camera.projectionMatrix.elements[5]);
         // Never leave the world renderer pointing at the offscreen buffer.
         renderer.setRenderTarget(target);
         sourceRender(renderScene,renderCamera);

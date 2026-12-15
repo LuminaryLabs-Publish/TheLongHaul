@@ -107,7 +107,7 @@
       const regions=globalThis.LongHaulRegions;
       const start=requested&&regions?.catalog.some(p=>p.id===requested)?requested:null;
       if(!regions)return seed===previous?seed+"-next":seed;
-      const route=regions.endlessSeed(seed,start);
+      const route=!start&&regions.territorySeed?regions.territorySeed(seed):regions.endlessSeed(seed,start);
       return route===previous?regions.endlessSeed(seed+'-next',start):route;
     }
     function seedCode(seed){return hashText(seed).toString(36).toUpperCase().padStart(7,"0").slice(0,7)}function formatTime(seconds){const safe=Math.max(0,finite(seconds));const min=Math.floor(safe/60),sec=Math.floor(safe%60),tenths=Math.floor((safe-Math.floor(safe))*10);return safe<60?`${min}:${String(sec).padStart(2,"0")}.${tenths}`:`${min}:${String(sec).padStart(2,"0")}`}function formatDistance(value){return `${(Math.max(0,finite(value))/1609.344).toFixed(2)} mi`}

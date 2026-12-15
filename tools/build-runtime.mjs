@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 
-const revision='0c393ff8d936af59ee330355c860f218b459503b';
+const revision='e3f7411de36a2f8269643723194917eb93781b5d';
 await mkdir('.cache/build',{recursive:true});await mkdir('vendor',{recursive:true});
 async function download(url,path){try{await access(path)}catch{const response=await fetch(url);if(!response.ok)throw Error(`Download ${url}: ${response.status}`);await writeFile(path,new Uint8Array(await response.arrayBuffer()))}}
 const reuseVendor=process.argv.includes('--reuse-vendor');
@@ -18,7 +18,7 @@ const files=['src/long-haul-core.mjs',...['bootstrap.mjs','endless-roads.js',...
 const names=new Set();
 for(const file of files){const source=await readFile(file,'utf8');for(const match of source.matchAll(/\b(?:N|NexusEngine)\.(\w+)/g))names.add(match[1])}
 // The host also checks these required APIs by name.
-for(const name of ['createEngine','defineDomainServiceKit','defineResource','defineEvent','createCoreSceneKit','createCoreWorldDomain','createUniformGridPartition','createQuadtreePartition','createFlatWorldSurface','createCurvedHorizonSurface','defineWorldEffectProvider','createCoreInputKit','createCoreDataKit','createCoreSimulationKit','createCoreCameraKit','createCoreGraphicsKit','createCoreTransactionLedgerKit','createWorldPatchPreparationController','createSemanticWorldFeatureKit'])names.add(name);
+for(const name of ['solveCoupled','detectBroadPhase','createEngine','defineDomainServiceKit','defineResource','defineEvent','createCoreSceneKit','createCoreWorldDomain','createUniformGridPartition','createQuadtreePartition','createFlatWorldSurface','createCurvedHorizonSurface','defineWorldEffectProvider','createCoreInputKit','createCoreDataKit','createCoreSimulationKit','createCoreCameraKit','createCoreGraphicsKit','createCoreTransactionLedgerKit','createWorldPatchPreparationController','createSemanticWorldFeatureKit'])names.add(name);
 if(reuseVendor){
   const pinned=JSON.parse(await readFile('vendor/manifest.json','utf8'));
   if(pinned.nexusEngineRevision!==revision||pinned.threeVersion!=='0.165.0')throw Error('Pinned vendor version mismatch');

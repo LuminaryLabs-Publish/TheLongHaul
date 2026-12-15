@@ -14,7 +14,7 @@ const foundationRuntime = chunks[14];
 const horizonCorrection = chunks[15];
 
 const manifest=JSON.parse(readFileSync(join(root,"vendor/manifest.json"),"utf8"));
-assert.equal(manifest.nexusEngineRevision,"0c393ff8d936af59ee330355c860f218b459503b");
+assert.equal(manifest.nexusEngineRevision,"e3f7411de36a2f8269643723194917eb93781b5d");
 assert.equal(manifest.threeVersion,"0.165.0");
 assert.match(index,/vendor\/nexusengine\.mjs/);
 assert.match(index,/vendor\/three\.module\.js/);

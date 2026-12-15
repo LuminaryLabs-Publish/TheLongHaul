@@ -34,16 +34,23 @@ export function resolveTruckTireForces(motion, load, profile, contact = {}) {
   // Braking moves support forward. This is the existing single compliant mass,
   // not a second spring or independently simulated cargo weight.
   const springZ = clamp(finite(contact.springDisplacementZ), -0.3, 0.3);
-  const frontShare = clamp(0.48 + springZ * 0.34, 0.36, 0.6);
+  const normal=contact.wheels;
+  const loadSum=normal?.reduce((sum,w)=>sum+finite(w.load),0)||0;
+  const frontShare = loadSum>0?clamp((normal[0].load+normal[1].load)/loadSum,.1,.9)
+    :clamp(0.48 + springZ * 0.34, 0.36, 0.6);
   const normalFront = mass * 9.81 * frontShare * support;
   const normalRear = mass * 9.81 * (1 - frontShare) * support;
   const activeSlide = Boolean(contact.driftActive);
   const handbrake = Boolean(contact.handbrake);
-  const frontMu = grip * (handbrake ? 0.9 : 1);
+  // The two equivalent axles share traction with drive and braking.
+  // Keep the arcade boost available but reserve steering under heavy demand.
+  const demand=clamp(Math.abs(finite(contact.driveAcceleration))/(9.81*Math.max(.22,grip)),0,.91);
+  const available=Math.sqrt(1-demand*demand);
+  const frontMu = grip * available * (handbrake ? 0.9 : 1);
   // The handbrake and explicit drift reduce *rear* traction; normal steering
   // does not switch the entire truck into a low-grip animation mode.
   const slideGrip = clamp(0.5 + finite(profile.drift?.gripMultiplier, 0.16), 0.55, 0.95);
-  const rearMu = grip * (handbrake ? 0.35 : activeSlide ? slideGrip : 1);
+  const rearMu = grip * available * (handbrake ? 0.35 : activeSlide ? slideGrip : 1);
 
   // Contact-point velocity includes yaw motion: v_contact = v_com + omega x r.
   // Project the front contact sideways onto the wheel's steering direction.

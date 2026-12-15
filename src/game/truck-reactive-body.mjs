@@ -9,6 +9,7 @@ const identity = () => ({ x: 0, y: 0, z: 0, w: 1 });
 function normalized(q = identity()) {
   const x = finite(q.x), y = finite(q.y), z = finite(q.z), w = finite(q.w, 1);
   const inv = 1 / (Math.hypot(x, y, z, w) || 1);
+  if(Math.abs(inv-1)<1e-15&&Math.hypot(x,y,z,w)>0)return {x,y,z,w};
   return { x: x * inv, y: y * inv, z: z * inv, w: w * inv };
 }
 function rotated(q, x, y, z) {
@@ -43,7 +44,7 @@ export function createReactiveBodyState(value = {}, centerHeight = 1.35) {
 // This is a bounded semi-implicit rigid-body step, not a posture controller.
 // Normal forces are resolved at actual box corners. A supporting contact's
 // r x F torque both arrests falls and lets gravity continue one past balance.
-export function advanceReactiveBody(previous, spring, acceleration, load, profile, dt, onGround = true) {
+export function advanceReactiveBody(previous, spring, acceleration, load, profile, dt, onGround = true, wheels = null) {
   const step = clamp(finite(dt), 0, 1 / 60);
   const mass = clamp(finite(load?.effectiveMass, 7800), 1500, 60000);
   const height = clamp(finite(load?.centerOfMassHeight, 1.35), 0.5, 3.5);
@@ -71,7 +72,10 @@ export function advanceReactiveBody(previous, spring, acceleration, load, profil
   for (const x of [-halfWidth, halfWidth]) for (const z of [-halfLength, halfLength]) {
     for (const localY of [-height, boxHeight - height]) {
       const r = rotated(q, x, localY, z);
-      const gap = body.centerY + r.y;
+      const side=x>0?1:0;
+      const patch = wheels?.[(z>0?0:2)+side];
+      const travel = z<0&&wheels?.length===6 ? (patch.compression+wheels[4+side].compression)/2 : patch?.compression??0;
+      const gap = body.centerY + r.y - (localY===-height ? travel : 0);
       if (localY === -height) {
         if (x < 0) leftClearance = Math.min(leftClearance, gap);
         else rightClearance = Math.min(rightClearance, gap);

@@ -1,3 +1,4 @@
+import {recoverSlide,advanceHitch} from "./physics-step.mjs";
 import { clone, clamp, finite, normalizeAngle } from "./shared.mjs";
 import { DEFAULT_TRUCK_DYNAMICS_PROFILE } from "./truck-dynamics-profile-kit.mjs";
 import { LONG_HAUL_TRUCK_COLLIDER } from "./vehicle-collider.mjs";
@@ -185,7 +186,7 @@ export function createLongHaulMovementV2Kit(N, options = {}) {
             lateralSpeed: 0,
             driftAngle: 0,
             drift: createDriftState(state.drift, true),
-            springMass: createTruckSpringMassState(),
+            trailer:null,wheelSupport:null,springMass: createTruckSpringMassState(),
             reactiveBody: createReactiveBodyState(),
             driveTraction: 1,
             contactLoads: {left: 0, right: 0, body: 0},
@@ -223,6 +224,8 @@ export function createLongHaulMovementV2Kit(N, options = {}) {
         for (const request of world.readEvents(TruckInput)) {
           state = {
             ...state,
+            wheelSupport:request.wheelSupport??null,
+            power:request.power??null,
             input: {
               throttle: clamp(finite(request.throttle), 0, 1),
               brake: clamp(finite(request.brake), 0, 1),
@@ -275,6 +278,7 @@ export function createLongHaulMovementV2Kit(N, options = {}) {
             },
             heading: normalizeAngle(state.heading + finite(request.headingDelta) * load.yawScale),
             yawRate: state.yawRate + finite(request.yawDelta) * load.yawScale,
+            trailer: state.trailer && request.hitchDelta ? {...state.trailer,rate:clamp(state.trailer.rate+finite(request.hitchDelta),-2,2)} : state.trailer,
             reactiveBody: { ...state.reactiveBody, angularVelocity: { ...state.reactiveBody.angularVelocity, z: clamp(state.reactiveBody.angularVelocity.z + (request.allowTip === false ? 0 : rollImpulse), -5, 5) } },
             grounded: launch ? false : state.grounded,
             flightOrigin: launch && state.grounded ? { ...state.position } : state.flightOrigin,
@@ -329,6 +333,7 @@ export function createLongHaulMovementV2Kit(N, options = {}) {
           const gripKey = surfaceKey !== 'road' ? surfaceKey
             : state.roadClass === 'paved-highway' ? 'highway'
             : state.roadMaterial !== 'paved' ? 'rough' : 'road';
+          const power=state.power||{};
           const boostForce = input.rush
             ? clamp(finite(profile.boost?.rushForceMultiplier, 3.8) + Math.max(0, finite(profile.boost?.forceMultiplier, 1.65) - 1.65), 1, 6)
             : input.boost ? clamp(finite(profile.boost?.forceMultiplier, 1.65), 1, 4) : 1;
@@ -340,15 +345,16 @@ export function createLongHaulMovementV2Kit(N, options = {}) {
 
           const traction = state.grounded ? clamp(finite(state.driveTraction, 1), 0, 1) : 0;
           const effectiveThrottle = input.throttle * traction;
-          const effectiveBrake = Math.max(input.brake, drift.active && input.drift ? 0.24 : 0) * traction;
+          const effectiveBrake = Math.max(input.brake, drift.active && input.drift ? (state.wheelSupport?.035:.24) : 0) * traction;
           const ratio=Math.abs(longitudinal)/Math.max(1,normalMaximum);
           const torqueCurve=boosting?.43+.57/(1+.55*ratio):1/(1+.48*ratio);
+          const beforeDrive=longitudinal;
           if (effectiveThrottle > 0) {
             if (longitudinal < -0.2) longitudinal = Math.min(0, longitudinal + finite(profile.brakeForce, 17) * load.brakeScale * input.throttle * dt);
-            else longitudinal += finite(profile.engineAcceleration, 6.1) * load.forceScale * torqueCurve * boostForce * state.surfaceGrip * effectiveThrottle * dt;
+            else longitudinal += finite(profile.engineAcceleration, 6.1) * load.forceScale * torqueCurve * boostForce * clamp(finite(power.force,1),1,5) * state.surfaceGrip * effectiveThrottle * dt;
           }
           if (effectiveBrake > 0) {
-            if (longitudinal > 0.45) longitudinal = Math.max(0, longitudinal - finite(profile.brakeForce, 9.4) * load.brakeScale * effectiveBrake * dt);
+            if (longitudinal > 0.45) longitudinal = Math.max(0, longitudinal - finite(profile.brakeForce, 9.4) * load.brakeScale * clamp(finite(power.brake,1),1,1.5) * effectiveBrake * dt);
             else if (!input.drift) longitudinal -= finite(profile.reverseAcceleration, 2.6) * load.forceScale * state.surfaceGrip * effectiveBrake * dt;
           }
           if (state.grounded && !effectiveThrottle && !effectiveBrake) {
@@ -360,7 +366,7 @@ export function createLongHaulMovementV2Kit(N, options = {}) {
             // Once released, full drag resumes without resetting momentum.
             const drag=longitudinal*Math.abs(longitudinal)*finite(profile.aerodynamicDrag,.00085)/load.massRatio;
             const compensation=boosting&&effectiveThrottle>0&&longitudinal>0?1/(2.4+drag/2):1;
-            longitudinal-=drag*compensation*dt;
+            longitudinal-=drag*compensation*clamp(finite(power.drag,1),.1,1)*dt;
             const forwardGrade = -(state.groundNormal.x * forward.x + state.groundNormal.z * forward.z) / Math.max(0.25, state.groundNormal.y);
             // Gravity is mass-independent; the heavier load's reduced available
             // traction above is what makes hills harder to climb.
@@ -368,7 +374,7 @@ export function createLongHaulMovementV2Kit(N, options = {}) {
             longitudinal -= gradeForce / load.effectiveMass * dt;
             if (input.handbrake) longitudinal *= Math.exp(-0.85 * load.brakeScale * dt);
             // Sliding dissipates motion before the bounded reserve recovers any.
-            if (drift.active) longitudinal *= Math.exp(-0.3 * dt);
+            if (drift.active) longitudinal *= Math.exp(-(input.drift&&state.wheelSupport?.043:.3) * dt);
           }
           if(state.grounded)longitudinal=Math.max(-maximumReverse,longitudinal);
           const speedRatio = clamp(Math.abs(longitudinal) / Math.max(1, finite(profile.maximumForwardSpeed, 38)), 0, 1);
@@ -384,15 +390,17 @@ export function createLongHaulMovementV2Kit(N, options = {}) {
           const highSpeedAuthority = Math.max(0.5, 1 - 0.5 * overspeed);
           // Extra precision around centre at highway speed. Full lock remains available.
           const wheelInput=steerIntent*(1-.26*speedRatio*(1-Math.abs(steerIntent)));
-          const targetSteer = wheelInput * highSpeedAuthority * (finite(steering.lowSpeedAngle, 0.6)
+          const authority=drift.active?1.38:1+.12*(1-speedRatio);
+          const targetSteer = wheelInput * clamp(finite(power.steer,1),.62,1.8) * authority * highSpeedAuthority * (finite(steering.lowSpeedAngle, 0.6)
             + (finite(steering.highSpeedAngle, 0.155) - finite(steering.lowSpeedAngle, 0.6)) * speedRatio);
           const steeringAngle = state.steeringAngle + (targetSteer - state.steeringAngle)
-            * (1 - Math.exp(-finite(steering.response, 11) * (targetSteer*state.steeringAngle<=0?1.35:1) * dt));
+            * (1 - Math.exp(-finite(steering.response, 11) * (targetSteer*state.steeringAngle<=0?1.62*finite(power.reversal,1):1) * dt));
           const tire = resolveTruckTireForces({
             longitudinal, lateral, yawRate: state.yawRate, steeringAngle
           }, load, profile, {
             grounded: state.grounded, traction: state.driveTraction,
-            surfaceGrip: state.surfaceGrip, gripKey,
+            surfaceGrip: state.surfaceGrip, gripKey, wheels:state.wheelSupport,
+            driveAcceleration:state.wheelSupport?(longitudinal-beforeDrive)/dt:0,
             springDisplacementZ: state.springMass?.displacement?.z,
             driftActive: drift.active, handbrake: input.handbrake
           });
@@ -415,22 +423,37 @@ export function createLongHaulMovementV2Kit(N, options = {}) {
             clamp((longitudinal-8)/12,0,1)*clamp(state.surfaceGrip,0,1);
           const slipAngle=Math.atan2(lateral,Math.max(1,longitudinal));
           const restoring=align*clamp(6*slipAngle-3.6*state.yawRate,-1.8,1.8);
-          const yawRate=clamp(state.yawRate+(tire.yawAcceleration+spin+restoring)*dt,-3,3);
+          const yawLimit=state.wheelSupport&&input.drift&&drift.active?clamp(8.4/Math.max(1,previousPlanarSpeed),.16,.75):3;
+          const yawRate=clamp(state.yawRate+(tire.yawAcceleration+spin+restoring)*dt,-yawLimit,yawLimit);
           const heading = normalizeAngle(state.heading + yawRate * dt);
           const nextForward = { x: Math.sin(heading), z: Math.cos(heading) };
           const nextRight = { x: nextForward.z, z: -nextForward.x };
           // A turn changes the body orientation before tires redirect its mass.
           // Reprojecting preserves real slip; the handbrake lowers its damping.
           const yawStep = yawRate * dt;
-          const turnLongitudinal = longitudinal * Math.cos(yawStep) + lateral * Math.sin(yawStep);
-          const turnLateral = lateral * Math.cos(yawStep) - longitudinal * Math.sin(yawStep);
+          let turnLongitudinal = longitudinal * Math.cos(yawStep) + lateral * Math.sin(yawStep);
+          let turnLateral = lateral * Math.cos(yawStep) - longitudinal * Math.sin(yawStep);
           let velocity;
+          if(state.wheelSupport && state.grounded && drift.active && input.drift && !input.handbrake && turnLongitudinal>5.5){
+            // Rotate the planar momentum vector through a limited angle. During
+            // reversals it crosses zero slip before the opposite slide develops.
+            const magnitude=Math.hypot(turnLongitudinal,turnLateral);
+            const slip=Math.atan2(turnLateral,turnLongitudinal);
+            const aim=-steerIntent*clamp(magnitude*.008,.09,.25);
+            const rate=(.48+.12*finite(power.reversal,1))/(1+.32*loadRatio);
+            const delta=clamp((aim-slip)*(1-Math.exp(-dt*4.7)),-rate*dt,rate*dt);
+            turnLongitudinal=magnitude*Math.cos(slip+delta);
+            turnLateral=magnitude*Math.sin(slip+delta);
+          }
+          if(state.grounded && (!input.drift||!state.wheelSupport) && !input.handbrake && (drift.releaseGrace>0 || drift.phase==="released" || drift.phase==="countersteer")){
+            [turnLongitudinal,turnLateral]=recoverSlide(turnLongitudinal,turnLateral,dt,state.surfaceGrip,1+loadRatio);
+          }
           if (state.grounded) {
             velocity = { x: nextForward.x * turnLongitudinal + nextRight.x * turnLateral, y: state.velocity.y, z: nextForward.z * turnLongitudinal + nextRight.z * turnLateral };
             const release = resolveDrift(drift, {
-              previousSpeed: previousPlanarSpeed, speed: Math.hypot(turnLongitudinal, turnLateral),
+              previousSpeed: previousPlanarSpeed, speed: Math.hypot(turnLongitudinal, turnLateral),swing:state.wheelSupport&&input.drift,
               longitudinal: turnLongitudinal, slipAngle: Math.atan2(turnLateral, Math.max(0.01, Math.abs(turnLongitudinal)))
-            }, dt, driftProfile);
+            }, dt, power.retention?{...driftProfile,reserveEfficiency:.72+power.retention,perfect:power.perfect}:driftProfile);
             drift = release.drift;
             if (release.released) {
               // Preserve momentum direction. Tire friction, not a drift event,
@@ -443,7 +466,7 @@ export function createLongHaulMovementV2Kit(N, options = {}) {
           } else {
             // Air control bends the flight slightly, without road traction,
             // unlimited midair acceleration or snapping velocity to the nose.
-            const airTurn = yawStep * clamp(finite(profile.air?.velocitySteering, 0.18), 0, 0.5) * load.airControlScale;
+            const airTurn = yawStep * finite(power.air,1) * clamp(finite(profile.air?.velocitySteering, 0.18), 0, 0.5) * load.airControlScale;
             const drag = Math.exp(-Math.max(0, finite(profile.air?.drag, 0.025)) * load.massRatio * dt);
             velocity = { x: (state.velocity.x * Math.cos(airTurn) + state.velocity.z * Math.sin(airTurn)) * drag, y: state.velocity.y, z: (state.velocity.z * Math.cos(airTurn) - state.velocity.x * Math.sin(airTurn)) * drag };
           }
@@ -523,18 +546,22 @@ export function createLongHaulMovementV2Kit(N, options = {}) {
             z: clamp(((velocity.x - state.velocity.x) * nextForward.x + (velocity.z - state.velocity.z) * nextForward.z) / dt, -35, 35)
           };
           const spring = advanceTruckSpringMass(state.springMass, grounded ? localAcceleration : { x: 0, y: localAcceleration.y, z: 0 }, load, dt, profile.springMass);
-          const sprungBalance = advanceReactiveBody(state.reactiveBody, spring, localAcceleration, load, profile, dt, grounded);
+          const sprungBalance = advanceReactiveBody(state.reactiveBody, spring, localAcceleration, load, profile, dt, grounded,state.wheelSupport);
           const { body: nextBody, ...bodyTelemetry } = sprungBalance;
           const { tipped, rollAngle, rollVelocity } = bodyTelemetry;
           if (sprungBalance.driveTraction < 0.15) drift = createDriftState(drift, true);
           const acceleration = clamp((longitudinal - state.longitudinalSpeed) / dt, -40, 40);
           // Preserve the existing cargo telemetry contract without inventing a
           // second moving-mass spring for unsecured freight.
-          const shiftStrength = Math.max(0, finite(load.shiftStrength));
+          const shiftStrength = Math.max(0, finite(load.shiftStrength))*finite(power.loadLock,1);
           loadShift = { x: clamp(spring.displacement.x * 3 * shiftStrength, -shiftStrength, shiftStrength),
             z: clamp(spring.displacement.z * 3 * shiftStrength, -shiftStrength, shiftStrength) };
           loadShiftVelocity = { x: spring.velocity.x * shiftStrength, z: spring.velocity.z * shiftStrength };
           loadStress = clamp((Math.abs(loadShift.x) * 0.8 + Math.abs(loadShift.z) * 0.6 - 0.3) / 0.7, 0, 1);
+          let trailer=null;
+          if(state.wheelSupport && load.payloadFraction>0 && N.solveCoupled){
+            trailer=advanceHitch(N.solveCoupled,{heading,position,speed:longitudinal},state.trailer,dt);
+          }
           const weightTransfer = clamp(spring.displacement.z * 2, -0.6, 1);
           const cargoShift = loadShift.x;
           const safe = grounded && !tipped && Math.abs(rollAngle) < 0.48 && state.surface === "road" && Math.abs(lateral) < 4 && roundaboutContactImpacts.size === 0
@@ -544,6 +571,7 @@ export function createLongHaulMovementV2Kit(N, options = {}) {
           state = {
             ...state,
             ...bodyTelemetry,
+            trailer,
             springMass: { displacement: spring.displacement, velocity: spring.velocity },
             reactiveBody: nextBody,
             movementVersion: "v2",
@@ -566,7 +594,7 @@ export function createLongHaulMovementV2Kit(N, options = {}) {
             steeringAngle,
             wheelTravel: state.wheelTravel + longitudinal * dt,
             bodyRoll: rollAngle,
-            bodyPitch: sprungBalance.bodyPitch,
+            bodyPitch: grounded?sprungBalance.bodyPitch:clamp(state.bodyPitch+dt*(input.pitchControl*finite(power.pitch)-state.bodyPitch*.36),-.52,.52),
             rollAngle,
             rollVelocity,
             tipped,

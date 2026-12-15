@@ -106,6 +106,7 @@ document.addEventListener("visibilitychange", () => {
   previous = scheduled = performance.now();
   if (document.hidden && currentScene() === "driving" && !simulationFrozen()) pauseGame();
 });
+const roadClock=RoadPhysics.drivingClock();
 function frame(now) {
   if (frameFailed) return;
   requestAnimationFrame(frame);
@@ -126,35 +127,41 @@ function frame(now) {
   const slowRemaining = comicClock.remaining;
   beginComicCrashFrame(clamp(interval / 1e3, 0, .25),beforeScene);
   const slowPart = comicHitStopHeld ? Math.min(realDt, slowRemaining) : 0;
-  // Keep streamed contact, trigger crossing and terrain samples close
-  // together on slow devices without clipping velocity or advancing timers twice.
-  const travel=beforeScene==="driving"?readTruck().velocity:null;
-  const travelRate=travel?Math.hypot(travel.x,travel.z):0;
-  const dt = Math.min(realDt - slowPart * .9,5/Math.max(1,travelRate));
-  const frozenAtStart = simulationFrozen();
+  const elapsed = realDt - slowPart * .9;
+  const frozenAtStart=simulationFrozen();
   try {
-    if (beforeScene === "generating") performanceStats.measure("generation", stepGeneration);
-    let surface = null;
-    if (beforeScene === "driving") {
-      if (launchIntro.active) updateLaunchIntro(dt);
-      if (!launchIntro.active) surface = performanceStats.measure("input", () => preTickDriving(dt));
-    } else if (beforeScene === "paused" && consume("Escape")) resumeGame();
-    const simulate = !frozenAtStart && !simulationFrozen() && currentScene() === "driving";
-    engine.world.__longHaulScene = simulate ? "driving" : beforeScene === "driving" ? "paused" : beforeScene;
-    const worldContactPrevious=simulate?{...readTruck().position}:null;
-    performanceStats.measure("simulation", () => engine.tick(simulate ? dt : 0));
-    const sceneId = updateSceneUi();
-    if (window.__longHaulBooted && sceneId === "title" && campaignLaunch?.course && !campaignAutoStarted) {
-      campaignAutoStarted = true;
-      startGeneration(campaignLaunch.course.seed, false, "start");
+    if(beforeScene==="generating")performanceStats.measure("generation",stepGeneration);
+    if(beforeScene==="driving"&&launchIntro.active)updateLaunchIntro(elapsed);
+    if(beforeScene==="paused"&&consume("Escape"))resumeGame();
+    let surface=null;
+    const active=!frozenAtStart&&!simulationFrozen();
+    const advanced=roadClock.run(elapsed,active,dt=>{
+      if(beforeScene==="driving"&&!launchIntro.active)
+        surface=performanceStats.measure("input",()=>preTickDriving(dt));
+      const moving=dt>0&&!simulationFrozen()&&currentScene()==="driving";
+      engine.world.__longHaulScene=moving?"driving":beforeScene==="driving"?"paused":beforeScene;
+      const worldContactPrevious=moving?{...readTruck().position}:null;
+      performanceStats.measure("simulation",()=>engine.tick(moving?dt:0));
+      if(!moving)return false;
+      // A scene resumes immediately, but its run status is resolved in tick.
+      // Consume both input edges after that transition, before contact handling.
+      if(consumeAction("abilityQ"))activateSkillAbility("q");
+      if(consumeAction("abilityE"))activateSkillAbility("e");
+      updateSkillGameplay(dt);
+      performanceStats.measure("gameplay",()=>postTickGameplay(surface??surfaceAt(readTruck().position),dt));
+      performanceStats.measure("world-contact",()=>applyWorldContact(worldContactPrevious,dt));
+      updateArcadeRules(dt);
+      globalThis.Highway?.step(dt);
+      return true;
+    });
+    const simulate=advanced>0;
+    const dt=active?advanced:elapsed;
+    const sceneId=updateSceneUi();
+    if(window.__longHaulBooted&&sceneId==="title"&&campaignLaunch?.course&&!campaignAutoStarted){
+      campaignAutoStarted=true;
+      startGeneration(campaignLaunch.course.seed,false,"start");
     }
-    if (sceneId === "driving") {
-      if (simulate) {
-        updateSkillGameplay(dt);
-        performanceStats.measure("gameplay", () => postTickGameplay(surface ?? surfaceAt(readTruck().position), dt));
-        performanceStats.measure("world-contact",()=>applyWorldContact(worldContactPrevious,dt));
-        updateArcadeRules(dt);
-      }
+    if(sceneId==="driving"){
       performanceStats.measure("streaming", updateWorldStreaming);
       performanceStats.measure("horizon", updateHorizonWorld);
       performanceStats.measure("visuals", () => {
@@ -188,9 +195,11 @@ function frame(now) {
     updateSkillHud(now);
     updateComicCrashPresentation(realDt,sceneId,simulate,dt);
     window.LongHaulRoadtrip?.frame(sceneId,now);
-    performanceStats.measure("renderCpu", () => {renderer.render(scene, camera);settingsNativeUI?.render()});
+    globalThis.Highway?.render(sceneId,simulate?dt:0);
+    globalThis.RoadPaint?.frame(sceneId,now);
+    performanceStats.measure("renderCpu", () => {renderer.render(scene, camera);globalThis.RoadPaint?.mirror();settingsNativeUI?.render()});
     performanceStats.end();
-    pressed.clear();
+    if(!active||simulate||simulationFrozen())pressed.clear();
   } catch (error) {
     frameFailed = true;
     try {

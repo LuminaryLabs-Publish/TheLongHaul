@@ -1,5 +1,5 @@
 {
-  "pin": "0c393ff8d936af59ee330355c860f218b459503b",
+  "pin": "e3f7411de36a2f8269643723194917eb93781b5d",
   "shippedExports": [
     "createCoreCameraKit",
     "createCoreDataKit",
@@ -20,7 +20,9 @@
     "defineDomainServiceKit",
     "defineEvent",
     "defineResource",
-    "defineWorldEffectProvider"
+    "defineWorldEffectProvider",
+    "detectBroadPhase",
+    "solveCoupled"
   ],
   "worldChildrenDisabled": true,
   "buildExports": [],

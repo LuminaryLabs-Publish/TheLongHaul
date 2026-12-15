@@ -1,0 +1,7 @@
+[
+ {"name":"Heartland","families":["plains","east"],"hazard":"Crosswinds","wet":0.12,"fleet":[2,0,2,1,0,3]},
+ {"name":"Desert Badlands","families":["desert","south"],"hazard":"Blowing sand","wet":0,"fleet":[2,1,1,3,0,2]},
+ {"name":"Mountain Range","families":["mountains","forest"],"hazard":"Long descents","wet":0.29,"fleet":[1,1,3,2,0,1]},
+ {"name":"Northern Frontier","families":["north","coastal"],"hazard":"Black ice","wet":0.62,"fleet":[2,3,1,3,0,2]},
+ {"name":"Industrial Frontier","families":["industrial","urban"],"hazard":"Convoy merges","wet":0.4,"fleet":[3,2,0,3,3,1]}
+]

@@ -41,7 +41,7 @@
  }
  button('map-short',actions,'Map · M',map);
  button('skills-short',actions,'Skills · U',openSkillMenu);
- button('trip-pause',actions,'Ⅱ',pauseGame).setAttribute('aria-label','Pause');
+ button('trip-pause',actions,'Pause',pauseGame).setAttribute('aria-label','Pause');
  button('fold-map',$('.map-head'),'Drive · M',map);
  $('#map-panel h2').textContent='Interstate atlas';
  $('#map-panel .map-head>div>div').textContent='FREIGHT NETWORK';
@@ -53,19 +53,20 @@
  const pausedNav=$('.pause-actions');
  const garageButton=button('open-workshop',pausedNav,'Garage',garage);
  pausedNav.insertBefore(garageButton,$('#pause-settings-btn'));
- const more=button('inspect-skills',pausedNav,'Skills',()=>{resumeGame();openSkillMenu()});
+ const more=button('inspect-skills',pausedNav,'Skills',()=>{resumeGame();globalThis.Highway?.fromPause();openSkillMenu()});
  pausedNav.insertBefore(more,$('#pause-settings-btn'));
  button('trip-map',pausedNav,'Map',()=>{resumeGame();map()});
  // Native controls retain the settings descriptors, storage and update functions.
- const settingsSheet=node('section','cab-controls',stage,`<header><h2>Cab setup</h2></header><div id="cab-rows"></div><details><summary>Driver’s guide</summary><p>W / S · drive and reverse. A / D steer. Hold Space or Turbo for continuous thrust, Shift drifts and X brakes hard. Q launches minis. E braces armor for two hits. Equip Pulse in Skills to charge a forward wave and surge. C switches to close chase. M opens the atlas, U builds skills and F repairs or recovers. R restarts. Esc pauses.</p><p>Drive through a colored gate and deliver to blue. Wide protects the load. Hold Express between the posts without hitting anything. On touch, pause for Skills and Map. A missed receiver costs the premium. Clean passes earn XP.</p></details>`);
+ const settingsSheet=node('section','cab-controls',stage,`<header><h2>Cab setup</h2></header><div id="cab-rows"></div><details><summary>Driver’s guide</summary><p>W / S · drive and reverse. A / D steer. Hold Space or Turbo for continuous thrust, Shift drifts and X brakes hard. Q and E trigger your left and right skills. Mouse buttons and controller bumpers work too. Open Skills to select a slot and a path. The second rank locks your path. Listen for a rival on the CB. Disable their rig or stay 120 m ahead for five seconds to win. C switches to close chase. M opens the atlas, U builds skills and F repairs or recovers. R restarts. Esc pauses.</p><p>Drive through a colored gate and deliver to blue. Wide protects the load. Hold Express between the posts without hitting anything. On touch, pause for Skills and Map. A missed receiver costs the premium. Clean passes earn XP.</p></details>`);
  settingsSheet.hidden=true;
  const back=button('cab-back',settingsSheet.firstElementChild,'Back',()=>$('#settings-back-btn').click());
  const controls=[
   ['steering','Steering',75,125],['motion','Camera motion'],['hitStop','Impact pause',0,100],
   ['sound','Sound'],['masterVolume','Volume',0,100],['effectsVolume','Effects',0,100],
-  ['graphicsQuality','Detail',['Low','Medium','High']],['renderResolution','Resolution',['Performance','Balanced','Sharp']],
+  ['reflections','Reflections',['Off','Low','High']],['graphicsQuality','Detail',['Low','Medium','High']],['renderResolution','Resolution',['Performance','Balanced','Sharp']],
   ['uiScale','HUD scale',75,150],['hudOpacity','HUD opacity',75,100],['fov','Field of view',50,90],['reducedEffects','Reduce effects']
  ];
+ settings.reflections??=settings.quality?'High':'Low';
  const sync=[];
  for(const [id,label,min,max] of controls){
    const row=document.createElement('label');$('#cab-rows').append(row);
@@ -98,7 +99,7 @@
  const mobile=()=>body.classList.toggle('handheld',coarse.matches||navigator.maxTouchPoints>0);
  mobile();coarse.addEventListener('change',mobile);
  const act=name=>touchControls.querySelector('[data-action="'+name+'"]');
- for(const [name,title] of Object.entries({steerLeft:'◀',steerRight:'▶',throttle:'GO',brake:'STOP',boost:'TURBO',drift:'SLIDE',interact:'FIX',upgrades:'Build',map:'Map',pause:'Ⅱ'}))act(name).textContent=title;
+ for(const [name,title] of Object.entries({steerLeft:'◀',steerRight:'▶',throttle:'GO',brake:'STOP',boost:'TURBO',drift:'SLIDE',interact:'FIX',upgrades:'Build',map:'Map',pause:'Pause'}))act(name).textContent=title;
  for(const el of touchControls.querySelectorAll('button')){
    el.addEventListener('click',e=>{if(e.detail===0){const code=LONG_HAUL_CONTROLS[el.dataset.action].keys[0];if(touchDrivingAllowed(code)){setDrivingControl(code,true);setDrivingControl(code,false)}}});
  }
@@ -251,15 +252,15 @@
    if(show){
      const rp=split.risky.point,sp=split.safe.point;
      const side=(rp.x-sp.x)*Math.cos(sp.heading)-(rp.z-sp.z)*Math.sin(sp.heading)<0;
-     text('fork-wide',`${side?'↖':'↗'} WIDE   ${clause?.target??90}%  +$${clause?.possible??35}`);
-     text('fork-express',`${side?'↗':'↖'} EXPRESS   ${(clause?.target??90)-4}% CLEAN  +$${(clause?.possible??35)+65}`);
+     text('fork-wide',`${side?'LEFT':'RIGHT'} WIDE   ${clause?.target??90}%  +$${clause?.possible??35}`);
+     text('fork-express',`${side?'RIGHT':'LEFT'} EXPRESS   ${(clause?.target??90)-4}% CLEAN  +$${(clause?.possible??35)+65}`);
      $('#fork-wide').style.order=side?0:1;
    }
    if(missed&&f.onboard&&lastEvent!=='Missed exit'){lastEvent='Missed exit';audio.freight('miss');notice.unshift({message:'Express bonus lost',duration:2200,until:0})}
    const frame=endlessHighwayPoint(course,s),preview=endlessHighwayPoint(course,s+clamp(Math.abs(t.speed)*2.4,38,145));
    const grade=Math.round(frame.grade*100),delta=preview.heading-frame.heading;
    const angle=Math.atan2(Math.sin(delta),Math.cos(delta));
-   const turn=Math.abs(angle)>.28?(angle>0?'↰':'↱')+(Math.abs(angle)>1?' Hairpin':' Bend'):'';
+   const turn=Math.abs(angle)>.28?(angle>0?'Left':'Right')+(Math.abs(angle)>1?' Hairpin':' Bend'):'';
    text('haul-region',`${turn||road}  ·  ${Number.isFinite(grade)?(grade>0?'+':'')+grade+'%':'—'}  ·  ${Math.floor(s)} m`);
    const sk=skillProgression.snapshot(),score=arcadeScore.snapshot(),a=activeAbilities.snapshot();
    text('combo-now',`×${score.multiplier}  ${score.pending} pts`);
@@ -275,7 +276,7 @@
      const n=Math.round(meters.get(id)?.value||0);
      text(name+'-read',n+'%');$('#'+name+'-gauge').value=n;
    }
-   for(const key of ['q','e']){
+   if(!globalThis.Highway)for(const key of ['q','e']){
      const el=act(key==='q'?'abilityQ':'abilityE'),id=sk.slots[key],rest=Math.ceil(a.cooldowns[id]||0);
      const charging=a.pulses.find(p=>p.charge>0);
      const caption=id==='road-shield'&&a.shield.charges?`${a.shield.charges} HIT · ${Math.ceil(a.shield.remaining)}s`:id==='shockwave'&&charging?Math.round(100-200*charging.charge)+'%':rest?rest+'s':ABILITY_DEFINITIONS[id].shortName;
@@ -363,16 +364,16 @@
  }
  // Navigation only emits existing control intents and never advances the simulation.
  let padInputs=new Set(),heldButtons=new Set();
- function clearPad(){
+ function clearPad(keepEdges=false){
    for(const code of padInputs)setDrivingControl(code,false);
-   padInputs.clear();heldButtons.clear();
+   padInputs.clear();if(keepEdges!==true)heldButtons.clear();
  }
  addEventListener('gamepaddisconnected',clearPad);
  addEventListener('blur',clearPad);
  function poll(){
    if(!navigator.getGamepads||!document.hasFocus()||document.hidden)return;
    let pad;try{pad=Array.from(navigator.getGamepads()).find(p=>p?.mapping==='standard')}catch{return}
-   if(!pad){if(padInputs.size)clearPad();return}
+   if(!pad){if(padInputs.size||heldButtons.size)clearPad();return}
    const down=i=>!!pad.buttons[i]?.pressed,buttons=new Set(pad.buttons.flatMap((b,i)=>b.pressed?[i]:[]));
    const edge=i=>down(i)&&!heldButtons.has(i);
    if(currentScene()==='driving'&&!simulationFrozen()){
@@ -384,7 +385,8 @@
      for(const code of next)if(!padInputs.has(code))setDrivingControl(code,true);
      padInputs=next;
    }else{
-     if(padInputs.size)clearPad();
+     // Keep the edge that opened this menu until the user lets go.
+     if(padInputs.size)clearPad(true);
      if(edge(1)||edge(9)){
        if(currentScene()==='settings')back.click();
        else if(currentScene()==='paused')resumeGame();

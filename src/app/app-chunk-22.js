@@ -19,14 +19,82 @@ function clearComicPresentation(){
  for(const p of comicPuffs){p.life=0;p.mesh.visible=false;}
  for(const f of comicFragments){f.life=0;f.root.visible=false;f.root.clear();}
 }
-function resetComicCrashes(){clearComicPresentation();comicPreviousTruckCollider=null;comicRun=runKey;engine.n.longHaulImpact.reset();engine.n.longHaulDestructibles.reset();for(const v of arcadeVehicles){v.previousCollider=null;v.comicFlight=null;v.comicBreakup=null;v.group.scale.set(1,1,1);} }
+function resetComicCrashes(){clearComicPresentation();comicPreviousTruckCollider=null;comicRun=runKey;engine.n.longHaulImpact.reset();engine.n.longHaulDestructibles.reset();for(const v of arcadeVehicles){v.restoreBody?.();v.previousCollider=null;v.comicFlight=null;v.comicBreakup=null;v.group.scale.set(1,1,1);} }
 const comicPreviousReset=resetArcadeOverhaul;
 resetArcadeOverhaul=function(){resetComicCrashes();comicPreviousReset();};
 window.addEventListener('blur',()=>{comicClock.reset();comicHitStopHeld=false;comicPreviousTruckCollider=null;});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){comicClock.reset();comicHitStopHeld=false;comicPreviousTruckCollider=null;}});
+function crashDeck(center,y){
+ const p={x:center.x,y,z:center.z};
+ return roadV3GroundContact(course,p,1.2)?.height??terrainHeight(course,p.x,p.z);
+}
+function debrisPuff(point,material,speed=1){
+ const p=comicPuffs.find(x=>x.life<=0);if(!p)return;
+ p.total=p.life=.36*speed;p.mesh.position.copy(point);p.velocity.set(0,2*speed,0);
+ p.size=.48*speed;p.mesh.material=comicPuffMats[material];p.mesh.visible=true;
+}
+function advanceWreck(vehicle,dt,truck){
+ const f=vehicle.comicFlight,group=vehicle.group,p=group.position;
+ const floor=point=>f.floor=crashDeck(point,f.floor??p.y);
+ TrafficPhysics.fly(f,group,vehicle.collider,dt,floor,THREE);
+ if(!f.asleep&&p.y<(f.floor??p.y)+1.1&&course.endless){
+   const rail=nearestRoad(course,p);
+   if(rail&&Math.abs((rail.y??p.y)-p.y)<2){
+     const edge=rail.edge,limit=edge.width*.5-vehicle.collider.width*.43;
+     if(rail.distance>limit&&rail.distance<limit+2&&(edge.structure==='bridge'||edge.chunk?.kind==='bridge'||edge.guardrail||edge.chunk?.kind==='tunnel')){
+       const point=endlessHighwayPoint(course,rail.progress);
+       if(point){
+         const d=Math.hypot(p.x-point.x,p.z-point.z)||1,nx=(p.x-point.x)/d,nz=(p.z-point.z)/d;
+         const toward=f.vx*nx+f.vz*nz;
+         if(toward>0){f.vx-=1.36*toward*nx;f.vz-=1.36*toward*nz;f.spin[1]*=-.55;debrisPuff(p,0)}
+       }
+     }
+   }
+ }
+ const box=createVehicleCollider(p,group.rotation.y,vehicle.collider);
+ for(const other of arcadeVehicles){
+   if(other===vehicle||!other.active||!other.group.visible||!other.id||f.contacts.has(other.id)||p.distanceToSquared(other.group.position)>180)continue;
+   const ob=createVehicleCollider(other.group.position,other.group.rotation.y,other.collider);
+   const hit=sweptVehicleImpact(vehicle.previousCollider||box,box,other.previousCollider||ob,ob);
+   if(!hit)continue;
+   if(f.asleep&&!other.comicFlight){
+     const h=other.group.rotation.y;
+     const event={...hit,normal:{x:-hit.normal.x,z:-hit.normal.z},id:other.id+'>'+vehicle.id,targetId:vehicle.id,
+         tick:f.event.tick+Math.round(f.age*120),closingSpeed:other.speed,response:{severity:Math.min(1,other.speed/26),targetDamage:other.speed*3}};
+     const v={x:Math.sin(h)*other.speed,z:Math.cos(h)*other.speed};
+     if(v.x*hit.normal.x+v.z*hit.normal.z<=.8)continue;
+     const wake=TrafficPhysics.launch(N.solveCoupled,{position:other.group.position,velocity:v,effectiveMass:other.collider.mass},
+       {position:p,...vehicle.collider},event,{x:0,z:0});
+     wake.body.contacts=f.contacts;wake.body.contacts.add(other.id);vehicle.comicFlight=wake.body;
+     other.speed*=.25;other.skillDisabled=1.1;
+     const damage=engine.n.longHaulDestructibles.impact(vehicle.id,event);
+     wake.body.destroyed=!!damage.destroyed;vehicle.crumple?.(event);break;
+   }
+   if(f.asleep)continue;
+   const event=TrafficPhysics.transfer(N.solveCoupled,vehicle,other,hit,f.event.tick+Math.round(f.age*120));
+   if(!event)continue;
+   const damage=engine.n.longHaulDestructibles.impact(other.id,event);
+   other.comicFlight.destroyed||=damage.destroyed;
+   other.hit=true;other.crumple?.(event);
+   debrisPuff(event.point,0);
+ }
+ vehicle.previousCollider=box;
+ if(settings.motion&&Math.floor(f.age*8)!==Math.floor((f.age-dt)*8)){
+   if(f.power>.2)debrisPuff({x:p.x,y:p.y+vehicle.collider.height*.72,z:p.z},2,1.4);
+   if(f.age<.45&&f.event.response?.tier==='scrape'&&Math.hypot(p.x-truck.position.x,p.z-truck.position.z)<7){
+     debrisPuff(p,0,.45);audio.tone(122,.06,'sawtooth',.014);
+   }
+   if(!f.asleep&&p.y<(f.floor??0)+.4)debrisPuff(p,arcadeWetness>.3?2:1,.75);
+ }
+ const away=Math.hypot(p.x-truck.position.x,p.z-truck.position.z)>210;
+ if((f.destroyed&&f.bounces>0)||away||f.age>16){
+   if(f.destroyed&&!away)spawnComicBreakup(vehicle,f.event,{x:f.vx,z:f.vz});
+   group.visible=false;vehicle.active=false;vehicle.comicFlight=null;
+ }
+}
 function resetComicTrafficVehicle(v){
  if(v.id){engine.n.longHaulDestructibles.remove(v.id);engine.n.longHaulImpact.release(v.id);}
- v.previousCollider=null;v.comicFlight=null;v.comicBreakup=null;v.group.scale.set(1,1,1);
+ v.restoreBody?.();v.previousCollider=null;v.comicFlight=null;v.comicBreakup=null;v.group.scale.set(1,1,1);
 }
 function queueComicImpulse(truck,impulse){
  // Movement owns cargo momentum scaling. Remove its existing scalar here to
@@ -42,26 +110,23 @@ function spendComicTruckDamage(amount,reason,event){
  try{return spendTruckDamage(amount,reason);}finally{comicDamageSide=null;}
 }
 function applyComicTrafficImpact(vehicle,event,targetVelocity){
+ // No score, damage or body mutation until the physics step is accepted.
+ const solved=TrafficPhysics.launch(N.solveCoupled,readTruck(),{width:2,length:4.7,height:2,...vehicle.collider,position:vehicle.group.position},event,targetVelocity,globalThis.Highway?.effects({nose:-(event.normal.x*Math.sin(event.heading)+event.normal.z*Math.cos(event.heading))>.65}));
  const response=event.response,receipt=applyLongHaulOperationOnce(engine,runKey,event.id,()=>({seconds:response.tier==='scrape'?0:5}));
  if(!receipt.applied)return;
  vehicle.hit=true;
+ globalThis.Highway?.contact(event);
  // Keep the existing armor/shield, cargo protection and score owners.
  const damage=spendComicTruckDamage(response.truckDamage,'traffic-collision',event);spendCargoDamage(response.cargoDamage,'traffic-collision');
- queueComicImpulse(readTruck(),response.impulse);
+ queueComicImpulse(readTruck(),solved.impulse);
+ globalThis.Highway?.impact(event);
  engine.n.longHaulRun.penalty({id:event.id,kind:'traffic',label:'Traffic collision',seconds:response.tier==='scrape'?0:5,collision:true});
  const destruction=engine.n.longHaulDestructibles.impact(vehicle.id,event);
- // Propel the visible car away from the impact, with forward momentum.
- const truck=readTruck(),heading=finite(truck.heading),forwardX=Math.sin(heading),forwardZ=Math.cos(heading);
- const speed=Math.max(18,Math.abs(finite(truck.speed))+12+response.severity*8);
- const awayX=-event.normal.x,awayZ=-event.normal.z;
- const glance=1-Math.abs(forwardX*awayX+forwardZ*awayZ);
- const side=Math.sign(awayX*forwardZ-awayZ*forwardX)||(vehicle.lane<0?-1:1);
- const kick=.55+glance*.32;
- const dx=forwardX*.68+forwardZ*side*kick,dz=forwardZ*.68-forwardX*side*kick,len=Math.hypot(dx,dz)||1;
- vehicle.comicFlight={vx:dx/len*speed,vz:dz/len*speed,vy:5+response.severity*4,age:0,distance:0,event,destroyed:destruction.destroyed===true};
+ vehicle.comicFlight={...solved.body,destroyed:destruction.destroyed===true};
+ vehicle.crumple?.(event);
  vehicle.previousCollider=null;
  if(destruction.destroyed){comicDestructionCount++;}
- else if(destruction.state==='damaged')vehicle.group.scale.y=Math.max(.88,destruction.health/DESTRUCTIBLE_PROFILES[vehicle.kind].health*.12+.88);
+
  presentComicImpact({...event,response:{...response,hitStop:Math.min(.13,.025+response.severity*.1)}},destruction.destroyed);
  arcadeRecord('comic-impact',{id:event.id,target:event.targetId,tier:response.tier,closingSpeed:event.closingSpeed,normal:event.normal,damage,destroyed:destruction.destroyed===true});
  audio.hit();
@@ -88,9 +153,9 @@ function presentComicImpact(event,destroyed=false){
   const angle=i*2.399;p.velocity.set(Math.cos(angle)*(2+i*.2),2+i*.35,Math.sin(angle)*(2+i*.2));
  }
 }
-function spawnComicBreakup(vehicle,event,velocity){
+function spawnComicBreakup(vehicle,event,velocity,parts){
  vehicle.group.updateWorldMatrix(true,true);
- const pieces=vehicle.comicBreakup?vehicle.comicBreakup():vehicle.group.children.filter(p=>p.visible).slice(0,12).map(p=>p.clone(true));
+ const pieces=parts?parts:vehicle.comicBreakup?vehicle.comicBreakup():vehicle.group.children.filter(p=>p.visible).slice(0,12).map(p=>p.clone(true));
  const matrix=vehicle.group.matrixWorld;
  for(let i=0;i<Math.min(14,pieces.length);i++){
   const f=comicFragments.find(x=>x.life<=0);if(!f)break;
@@ -99,7 +164,8 @@ function spawnComicBreakup(vehicle,event,velocity){
   worldMatrix.decompose(f.root.position,f.root.quaternion,f.root.scale);
   const angle=(i+event.tick%7)*2.399,spread=2+event.response.severity*5;
   f.velocity.set(velocity.x-event.normal.x*spread+Math.cos(angle)*spread,3+i%3,velocity.z-event.normal.z*spread+Math.sin(angle)*spread);
-  f.spin.set(Math.sin(angle)*4,Math.cos(angle)*3,2);f.floor=vehicle.group.position.y;
+  f.spin.set(Math.sin(angle)*4,Math.cos(angle)*3,2);if(vehicle.comicFlight?.spin)f.spin.add(new THREE.Vector3(...vehicle.comicFlight.spin));
+  f.floor=vehicle.group.position.y;
   const box=new THREE.Box3().setFromObject(f.root);f.radius=Math.max(.1,(box.max.y-box.min.y)*.5);
   f.root.position.y=Math.max(f.root.position.y,f.floor+f.radius);f.life=3.4;f.root.visible=true;
  }
@@ -122,6 +188,7 @@ function updateComicCrashPresentation(dt,sceneId,simulate,simulationDt=dt){
  const truck=readTruck();
  for(const f of comicFragments){if(f.life<=0)continue;
   if(simulate){const step=simulationDt;f.life=Math.max(0,f.life-step);f.velocity.y-=14*step;f.root.position.addScaledVector(f.velocity,step);
+   if(typeof roadV3GroundContact==='function'&&course&&f.velocity.y<0)f.floor=crashDeck(f.root.position,f.floor);
    if(f.root.position.y<f.floor+f.radius){f.root.position.y=f.floor+f.radius;f.velocity.y=Math.abs(f.velocity.y)*.25;f.velocity.x*=.72;f.velocity.z*=.72;}
    f.root.rotation.x+=f.spin.x*step;f.root.rotation.y+=f.spin.y*step;f.root.rotation.z+=f.spin.z*step;
   }

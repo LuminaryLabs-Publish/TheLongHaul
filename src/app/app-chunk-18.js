@@ -82,29 +82,26 @@
       const width=Number(edge?.laneWidth)||3.4,count=Math.max(1,Math.floor(Number(edge?.laneCount)||2));
       return width*(index%count-(count-1)/2);
     }
+    let previousTrailerBox=null;
     function arcadeTrafficUpdate(dt){
       if(!course||currentScene()!=="driving"||launchIntro.active||readRun().status!=="running"){arcadeTrafficRoot.visible=false;return}
       ensureArcadeNetwork();arcadeTrafficRoot.visible=true;if(arcadeTrafficRoot.parent!==dynamicRoot)dynamicRoot.add(arcadeTrafficRoot);
       const truck=readTruck(),road=nearestRoad(course,truck.position),progress=arcadeRoadProgress(road,arcadeNetwork);
       if(!progress){for(const vehicle of arcadeVehicles)vehicle.group.visible=false;return}
       const direction=arcadeRoadForward(road,truck.heading),freightPacing=course.endless?(freightState?.difficulty??freightDifficulty(endlessHighwayProgress(course,truck.position))):null,difficulty=freightPacing?.level??Math.min(3,readRun().rawTime/75),nearEvent=arcadeEncounters.find(event=>event.path===progress.path&&event.distance-progress.distance>-55&&event.distance-progress.distance<200);
-      const count=freightPacing?(Math.floor(Math.max(0,endlessHighwayProgress(course,truck.position))/960)%4===3?2:nearEvent&&nearEvent.kind!=="weave"?2:freightPacing.trafficLimit):(nearEvent?.kind==="weave"?6:nearEvent&&nearEvent.kind!=="breakables"?2:4+Math.floor(difficulty/2));
+      const plannedCount=freightPacing?(Math.floor(Math.max(0,endlessHighwayProgress(course,truck.position))/960)%4===3?2:nearEvent&&nearEvent.kind!=="weave"?2:freightPacing.trafficLimit):(nearEvent?.kind==="weave"?6:nearEvent&&nearEvent.kind!=="breakables"?2:4+Math.floor(difficulty/2));
+      const count=Math.min(arcadeVehicles.length,plannedCount+(globalThis.Highway?.density()??0));
+      const roadAbilities=globalThis.Highway?.effects();
+      const gapAssist=roadAbilities?.gap??0;
       const truckCollider=createVehicleCollider(truck.position,truck.heading,LONG_HAUL_TRUCK_COLLIDER);
+      const trailer=truck.trailer;
+      const trailerBox=trailer?createVehicleCollider(trailer,trailer.yaw,{width:2.96,length:6.88,height:3.5,groundOffsetY:-.92}):null;
+      if(!comicPreviousTruckCollider)previousTrailerBox=null;
       engine.n.longHaulImpact.beginFrame();
       for(let i=0;i<arcadeVehicles.length;i++){
         const vehicle=arcadeVehicles[i];
         if(vehicle.comicFlight){
-          const flight=vehicle.comicFlight;flight.age+=dt;flight.distance+=Math.hypot(flight.vx,flight.vz)*dt;
-          vehicle.group.position.x+=flight.vx*dt;vehicle.group.position.z+=flight.vz*dt;
-          flight.vy-=9.8*dt;vehicle.group.position.y+=flight.vy*dt;
-          const floor=terrainHeight(course,vehicle.group.position.x,vehicle.group.position.z)+1;
-          if(vehicle.group.position.y<floor){vehicle.group.position.y=floor;flight.vy=Math.abs(flight.vy)*.45;}
-          vehicle.group.rotation.z+=dt*(1+flight.event.response.severity*2);vehicle.group.rotation.x+=dt*.7;
-          if(flight.distance>=300||flight.age>=24){
-            if(flight.destroyed)spawnComicBreakup(vehicle,flight.event,{x:flight.vx,z:flight.vz});
-            vehicle.group.visible=false;vehicle.active=false;vehicle.comicFlight=null;
-          }
-          continue;
+          advanceWreck(vehicle,dt,truck);continue;
         }
         const oldRelative=vehicle.path===progress.path?(vehicle.progress-progress.distance)*direction:Infinity;
         if(!vehicle.active||vehicle.path!==progress.path||oldRelative < -90||oldRelative>720){
@@ -121,7 +118,27 @@
           if(overlap?.kind==="ramp")vehicle.lane=-Math.sign(overlap.lane)*Math.min(5,spawn.edge.width*.22);
           if(overlap?.kind==="roadblock")vehicle.lane=overlap.safeLane;
           resetComicTrafficVehicle(vehicle);
+          const climate=globalThis.Highway?.region()||0;
+          const variant=hashText(String(course.seed)+':'+arcadeTrafficSerial)%47;
+          vehicle.kind=globalThis.Highway?.trafficKind(variant,i)??vehicle.kind;
+          vehicle.profileId=TrafficPhysics.chooseFleet(vehicle.kind,i,arcadeTrafficSerial,variant+climate);
+          vehicle.collider=TrafficPhysics.spec(vehicle.profileId,TRAFFIC_FLEET_PROFILES);
+          vehicle.collisionReach=Math.hypot(vehicle.collider.width,vehicle.collider.length)*.5+6;
+          vehicle.group.quaternion.identity();vehicle.merge=null;vehicle.articulation=null;vehicle.previousRear=null;vehicle.think=0;vehicle.sampleTime=0;vehicle.turn=0;vehicle.wheels=null;
           vehicle.cruise=vehicle.speed=(freightPacing?.trafficSpeed??12)+vehicle.kind*2+(freightPacing?0:difficulty);vehicle.hit=false;vehicle.passed=false;vehicle.skillDisabled=0;vehicle.minClearance=Infinity;vehicle.nearSpeed=0;vehicle.active=true;vehicle.id=`traffic:${++arcadeTrafficSerial}`;engine.n.longHaulDestructibles.register(vehicle.id,vehicle.kind);
+        }
+        vehicle.distant=vehicle.distant?oldRelative>115:oldRelative>155;
+        if(vehicle.distant&&oldRelative<700&&oldRelative>0){
+          vehicle.progress+=vehicle.direction*vehicle.speed*dt;
+          vehicle.think=(vehicle.think||0)-dt;
+          if(vehicle.think>0)continue;
+          vehicle.think=.09;
+          const pos=arcadePathPoint(vehicle.path,vehicle.progress,vehicle.lane);
+          if(!pos){vehicle.active=false;vehicle.group.visible=false;continue}
+          vehicle.group.visible=oldRelative<540;
+          vehicle.group.position.set(pos.x,pos.y??terrainHeight(course,pos.x,pos.z),pos.z);
+          vehicle.group.rotation.set(0,pos.heading+(vehicle.direction<0?Math.PI:0),0);
+          vehicle.previousCollider=null;continue;
         }
         if(["destroyed","retired"].includes(engine.n.longHaulDestructibles.get(vehicle.id)?.state)){vehicle.group.visible=false;continue;}
         // Traffic advances in road coordinates independently of the player.
@@ -138,7 +155,22 @@
           follow((other.progress-vehicle.progress)*vehicle.direction,other.speed);
         if(vehicle.direction===direction&&here&&Math.abs((truck.position.x-here.x)*Math.cos(here.heading)-(truck.position.z-here.z)*Math.sin(here.heading))<3.4)
           follow(-oldRelative,truck.speed);
-        vehicle.speed+=clamp(target-vehicle.speed,-8*dt,2.8*dt);
+        if(here){
+          for(const wreck of arcadeVehicles)if(wreck.comicFlight&&wreck.active){
+            const wp=wreck.group.position,delta=(wp.z-here.z)*Math.cos(here.heading)+(wp.x-here.x)*Math.sin(here.heading);
+            const side=(wp.x-here.x)*Math.cos(here.heading)-(wp.z-here.z)*Math.sin(here.heading);
+            if(Math.abs(side)<3.4&&Math.abs(wp.y-here.y)<3)follow(delta*vehicle.direction,0);
+          }
+          if(target<vehicle.speed-3&&vehicle.merge==null&&Math.abs(oldRelative)>45){
+            const next=vehicle.lane+(vehicle.lane>0?-3.7:3.7);
+            if(Math.abs(next)<here.edge.width*.5-1.5&&!arcadeVehicles.some(v=>v!==vehicle&&v.active&&Math.abs(v.progress-vehicle.progress)<40&&Math.abs(v.lane-next)<3.5))vehicle.merge=next;
+          }
+          const step=clamp((vehicle.merge??vehicle.lane)-vehicle.lane,-dt*1.9,dt*1.9);
+          vehicle.lane+=step;if(vehicle.lane===vehicle.merge)vehicle.merge=null;
+          vehicle.turn=clamp((preview?Math.sin(preview.heading-here.heading):0)+Math.sign(step)*.22,-.45,.45);
+        }
+        if(gapAssist&&Math.abs(oldRelative)<48)target=Math.max(1,target-gapAssist);
+        vehicle.speed+=clamp(target-vehicle.speed,-8*dt*vehicle.collider.grip,2.8*dt);
         vehicle.skillDisabled=Math.max(0,(vehicle.skillDisabled||0)-dt);vehicle.progress+=vehicle.direction*vehicle.speed*dt*(vehicle.skillDisabled>0?.35:1);
         const pos=arcadePathPoint(vehicle.path,vehicle.progress,vehicle.lane);if(!pos){vehicle.active=false;vehicle.group.visible=false;continue}
         if(course.endless&&freightProtectedProgress(endlessHighwayProgress(course,pos))&&Math.hypot(pos.x-truck.position.x,pos.z-truck.position.z)>60){vehicle.active=false;vehicle.group.visible=false;continue}
@@ -148,14 +180,44 @@
           const d=vehicle.direction<0?-1:1;
           vehicle.group.rotation.x=-Math.atan(pos.grade*d);vehicle.group.rotation.z=Math.atan(pos.bank*d);
         }else{vehicle.group.rotation.x=0;vehicle.group.rotation.z=0;}
+        if(Math.abs(relative)<55 && (!vehicle.wheels||vehicle.sampleTime<=0)){
+          vehicle.sampleTime=.055;
+          const cs=Math.cos(vehicleHeading),sn=Math.sin(vehicleHeading);
+          vehicle.wheels=[1,-1].flatMap(a=>[-1,1].map(b=>{
+            const l=a*vehicle.collider.length*.32,w=b*vehicle.collider.width*.43;
+            const y=height+(l*(pos.grade||0)+w*(pos.bank||0))*vehicle.direction;
+            const deck=groundSample({x:pos.x+l*sn+w*cs,y,z:pos.z+l*cs-w*sn});
+            return {compression:clamp(deck.height-y+.05,-.18,.18)};
+          }));
+        }else vehicle.sampleTime-=dt;
         const dx=pos.x-truck.position.x,dz=pos.z-truck.position.z,separation=Math.hypot(dx,dz);
         const collider=createVehicleCollider({...pos,y:height},vehicleHeading,vehicle.collider),verticalOverlap=verticalContactOverlaps(truckCollider.minY,truckCollider.maxY,collider.minY,collider.maxY),overlaps=verticalOverlap&&separation<=vehicle.collisionReach&&vehicleCollidersOverlap(truckCollider,collider);
-        const contact=sweptVehicleImpact(comicPreviousTruckCollider||truckCollider,truckCollider,vehicle.previousCollider||collider,collider);
-        vehicle.previousCollider=collider;
+        // Only promote a nearby actor to the multi-part narrow phase.
+        const split=vehicle.profileId==='semi'?TrafficPhysics.semiPoses(vehicle.group.position,vehicleHeading,vehicle.collider,
+          vehicle.articulation?.trailerYaw,dt,vehicle.speed):null;
+        vehicle.articulation=split;
+        const frontBox=split?createVehicleCollider(vehicle.group.position,vehicleHeading,split.tractor):collider;
+        const rearBox=split?createVehicleCollider(split.pin,split.trailerYaw,split.trailer):null;
+        let contact=null;
+        if(separation<30){
+          const parts=[['cab',comicPreviousTruckCollider,truckCollider],['front',vehicle.previousCollider,frontBox]];
+          if(trailerBox)parts.push(['load',previousTrailerBox,trailerBox]);
+          if(rearBox)parts.push(['rear',vehicle.previousRear,rearBox]);
+          const pairs=N.detectBroadPhase(parts.map(([id,prev,box])=>TrafficPhysics.sweptProxy(id,prev,box))).pairs;
+          const own=id=>id==='cab'||id==='load';
+          for(const pair of pairs){
+            if(own(pair.proxyAId)===own(pair.proxyBId))continue;
+            const a=parts.find(p=>p[0]===(own(pair.proxyAId)?pair.proxyAId:pair.proxyBId));
+            const b=parts.find(p=>p[0]===(own(pair.proxyAId)?pair.proxyBId:pair.proxyAId));
+            const touch=sweptVehicleImpact(a[1]||a[2],a[2],b[1]||b[2],b[2]);
+            if(touch&&(!contact||touch.time<contact.time))contact={...touch,loadContact:a[0]==='load'};
+          }
+        }
+        vehicle.previousCollider=frontBox;vehicle.previousRear=rearBox;
         if(arcadeRecoveryGrace<=0&&contact){
           const targetVelocity={x:Math.sin(vehicleHeading)*vehicle.speed,z:Math.cos(vehicleHeading)*vehicle.speed};
-          const event=engine.n.longHaulImpact.contact({targetId:vehicle.id,contact,truck,targetVelocity,targetMass:DESTRUCTIBLE_PROFILES[vehicle.kind].mass,seed:course.seed});
-          if(event)applyComicTrafficImpact(vehicle,event,targetVelocity);
+          const event=engine.n.longHaulImpact.contact({targetId:vehicle.id,contact,truck,targetVelocity,targetMass:vehicle.collider.mass,seed:course.seed});
+          if(event)applyComicTrafficImpact(vehicle,{...event,loadContact:contact.loadContact},targetVelocity);
         }
         const alignment=Math.cos(truck.heading-pos.heading)*direction;
         if(verticalOverlap&&!overlaps&&alignment>.85&&Math.abs(relative)<(LONG_HAUL_TRUCK_COLLIDER.length+vehicle.collider.length)*.5){
@@ -167,7 +229,7 @@
           if(!vehicle.hit&&vehicle.minClearance<Infinity&&truck.speed>0&&alignment>.85)awardArcadeEvent({id:vehicle.id,kind:"near-miss",speed:Math.min(truck.speed,vehicle.nearSpeed),forward:true,clearance:vehicle.minClearance});
         }
       }
-      engine.n.longHaulImpact.endFrame();comicPreviousTruckCollider=truckCollider;
+      engine.n.longHaulImpact.endFrame();comicPreviousTruckCollider=truckCollider;previousTrailerBox=trailerBox;
     }
     let arcadeBonuses=0,arcadeAttemptId="";
     const arcadeStartGeneration=startGeneration;

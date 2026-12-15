@@ -61,6 +61,9 @@ function persistSkills(model = skillProgression) {
       skillPersistence = "conflict";
       return false;
     }
+    if((latest.skillProgression?.road?.version??1)>1||(latest.skillProgression?.version??1)>1){
+      skillPersistence='newer-save';return false;
+    }
     latest.skillProgression = model.serialize();
     localStorage.setItem(SKILL_SAVE_KEY, JSON.stringify(latest));
     skillSavedRevision = latest.skillProgression.revision;
@@ -168,11 +171,12 @@ function openSkillMenu() {
   ensureSkillRun();
   refreshSkillSave();
   releaseDrivingInput();
+  globalThis.Highway?.open();
   skillMenuPage = 0;
   skillUpgradePanel.hidden = false;
   document.body.classList.add("skill-menu-open");
   renderSkillMenu();
-  skillUpgradePanel.querySelector("button:not(:disabled)")?.focus({ preventScroll: true });
+  (skillUpgradePanel.querySelector(".tree-slots .on")??skillUpgradePanel.querySelector("button:not(:disabled)"))?.focus({ preventScroll: true });
   arcadeRecord("skills-open");
   return true;
 }
@@ -183,6 +187,7 @@ function closeSkillMenu() {
   releaseDrivingInput();
   $("#game-canvas").focus({ preventScroll: true });
   arcadeRecord("skills-close");
+  globalThis.Highway?.close();
 }
 function skillPurchase(id, slot) {
   if (!skillMenuOpen()) return { accepted: false, reason: "menu-closed" };
@@ -195,6 +200,7 @@ function skillPurchase(id, slot) {
     return { accepted: false, reason: skillPersistence };
   }
   skillProgression = candidate;
+  globalThis.Highway?.refresh();
   activeAbilities.configure({ slots: candidate.snapshot().slots, levels: candidate.snapshot().abilities });
   skillTuningKey = "";
   arcadeConfiguredRun = "";
@@ -208,8 +214,13 @@ function skillPurchase(id, slot) {
 function equipSkillAbility(id, slot) {
   if (!skillMenuOpen()) return false;
   const candidate = createSkillProgression(skillProgression.serialize()), result = candidate.equip(id, slot);
+  if(result.accepted&&globalThis.Highway){
+    const next=candidate.roadAction({kind:"equip",slot,id,revision:candidate.snapshot().revision});
+    if(!next.accepted)return false;
+  }
   if (!result.accepted || !persistSkills(candidate)) return false;
   skillProgression = candidate;
+  globalThis.Highway?.refresh();
   activeAbilities.configure({ slots: candidate.snapshot().slots, levels: candidate.snapshot().abilities });
   updateSkillVehicleAppearance();
   renderSkillMenu();
@@ -223,6 +234,10 @@ function skillNode(tag, className, content) {
   return node;
 }
 function renderSkillMenu() {
+  if(globalThis.Highway?.menu())return;
+  renderClassicMenu();
+}
+function renderClassicMenu() {
   const state = skillProgression.snapshot();
   skillUpgradePanel.replaceChildren();
   const header = skillNode("header", "skill-menu-header"), intro = skillNode("div");
@@ -321,7 +336,7 @@ spendTruckDamage = function(amount, reason) {
   skillProtectedImpact = protection.shielded ? { reason, time } : null;
   applyAbilityEvents(protection.events);
   if (protection.shielded) { arcadeRecord("shield-protected", { amount, reason }); return 0; }
-  const damage = skillLegacyTruckDamage(protection.damage * skillProgression.effects().armorMultiplier, reason);
+  const damage = skillLegacyTruckDamage((globalThis.Highway?.protect(protection.damage)??protection.damage) * skillProgression.effects().armorMultiplier, reason);
   if (damage >= 6 && !["off-road", "recovery"].includes(reason)) {
     const side = comicDamageSide ?? (Math.sign(readTruck().input.steer) || (skillImpactId % 2 ? 1 : -1));
     skillSteeringDamage = clamp(skillSteeringDamage + side * damage * .012, -.8, .8);
@@ -331,7 +346,7 @@ spendTruckDamage = function(amount, reason) {
 const skillLegacyCargoDamage = spendCargoDamage;
 spendCargoDamage = function(amount, reason) {
   if (skillProtectedImpact?.reason === reason && skillProtectedImpact.time === readRun().rawTime) return 0;
-  return skillLegacyCargoDamage(amount, reason);
+  return skillLegacyCargoDamage(amount*(globalThis.Highway?.effects({landing:reason.includes("landing")}).cargo??1), reason);
 };
 const skillLegacyInteraction = handleInteraction;
 handleInteraction = function(state, run, condition, surface) {
@@ -407,6 +422,8 @@ function applyAbilityEvents(events = []) {
   }
 }
 function activateSkillAbility(slot) {
+  const roadResult=globalThis.Highway?.activate(slot);
+  if(roadResult)return roadResult;
   const active = !simulationFrozen() && readRun().status === "running";
   const result = activeAbilities.activate(slot,{ active, truck:readTruck(), enhancement:skillProgression.effects().abilityEnhancement+drivingPickups.snapshot().abilityEnhancement });
   applyAbilityEvents(result.events);

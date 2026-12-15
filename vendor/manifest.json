@@ -1,5 +1,5 @@
 {
-  "nexusEngineRevision": "0c393ff8d936af59ee330355c860f218b459503b",
+  "nexusEngineRevision": "e3f7411de36a2f8269643723194917eb93781b5d",
   "threeVersion": "0.165.0",
   "exports": [
     "createCoreCameraKit",
@@ -21,11 +21,13 @@
     "defineDomainServiceKit",
     "defineEvent",
     "defineResource",
-    "defineWorldEffectProvider"
+    "defineWorldEffectProvider",
+    "detectBroadPhase",
+    "solveCoupled"
   ],
   "sha256": {
-    "nexusengine.mjs": "f3f348be3aa07cfdcbcee02a137ac55dedc7106a966c3f6f179182d4fc36ef37",
+    "nexusengine.mjs": "c32ac9c666ee1565fc7f68c34faba41a492f059bc26bb65e6038f1df69edeb8f",
     "three.module.js": "5916c8dfb5f4e3eede312de305345868d4a0a8105383b080c6985565d6e79b46",
-    "app-runtime.js": "17ba0ce400f76b42c59bf2c73e1b049ea2ee72b3bce995da084e407cd61ce6e1"
+    "app-runtime.js": "7208571875f386cf1617b43b9a6e0a1f52a6679fe0e459b92e44ee4de7e7b104"
   }
 }

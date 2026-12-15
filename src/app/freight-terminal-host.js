@@ -135,7 +135,7 @@
     root.add(authored.root);
     const trailer=new THREE.Mesh(new THREE.BoxGeometry(2.9,3.55,10.5),
       new THREE.MeshToonMaterial({color:[0xe7ded0,0x23778c,0xc97446][index],
-        gradientMap:materials.truckRed.gradientMap}));
+        gradientMap:materials.truckRed.gradientMap??null}));
     trailer.name='TLH_AUTHORED_FREIGHT_TRAILER';trailer.position.set(0,2.65,-9.1);
     trailer.castShadow=true;trailer.receiveShadow=true;root.add(trailer);
     const wheels=new THREE.CylinderGeometry(.68,.68,.38,12),rubber=new THREE.MeshStandardMaterial({color:0x202932,roughness:1});

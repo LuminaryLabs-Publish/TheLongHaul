@@ -82,7 +82,7 @@ const THREE={BufferGeometry,Float32BufferAttribute:Attr,Shape,ExtrudeGeometry,Cy
   Group,Mesh,InstancedMesh,MeshToonMaterial,Object3D:ThreeObject,DoubleSide:2};
 const gradient={id:'game-four-tone-gradient'};
 const factory=createTrafficVehicleFactory({THREE,materials:{truckRed:{gradientMap:gradient}}});
-assert.deepEqual(TRAFFIC_FLEET_SOURCE.vehicleIds,['sedan','muscle','pickup','van','suv','box']);
+assert.deepEqual(TRAFFIC_FLEET_SOURCE.vehicleIds,['sedan','muscle','pickup','van','suv','box','compact','bus','semi']);
 assert.equal(TRAFFIC_FLEET_SOURCE.authoringPaths.includes('n:authoring:assembly'),true);
 const collider=[{width:2.5,length:4.82},{width:2.68,length:5.9},{width:2.76,length:7.55},{width:3.02,length:10.9}];
 for(const p of Object.values(TRAFFIC_FLEET_PROFILES)){
@@ -93,9 +93,9 @@ assert.equal(trafficVariantForClass(3,3,5),'box');
 assert.notEqual(trafficVariantForClass(1,1,0),trafficVariantForClass(1,1,2));
 assert.notEqual(trafficVariantForClass(2,2,0),trafficVariantForClass(2,2,2));
 const now=performance.now();factory.prewarm();const info=factory.stats();
-assert.equal(info.templates,12);
+assert.equal(info.templates,18);
 assert.ok(info.primitives>10);
-assert.equal(info.variants.length,6);
+assert.equal(info.variants.length,9);
 for(const desc of info.variants){
  assert.ok(desc.nearParts>=55,`${desc.id} has materially authored individual pieces (${desc.nearParts})`);
  assert.ok(desc.nearTriangles>desc.farTriangles*1.35,`${desc.id} near/far triangle difference`);

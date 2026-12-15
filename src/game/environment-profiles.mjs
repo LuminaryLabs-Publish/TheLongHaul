@@ -1,3 +1,4 @@
+import territories from '../../game/profiles/territories.json' with {type:'json'};
 // All controls are normalized 0..1. World seed + absolute coordinates supply
 // geography. Never use observer position to decide which objects exist.
 import {hashText} from './shared.mjs';
@@ -230,6 +231,32 @@ export function endlessSeed(seed,region){
  if(index<0)throw RangeError('Unknown region');
  return seed+'-geo2-'+String(index).padStart(2,'0');
 }
+// The geo2 suffix keeps freight and terrain readers compatible. Tour seeds add
+// a versioned schedule. Each band consumes seven entries in its own permutation.
+let tourSeed,pools,bounds,bandKey;
+export function territorySeed(seed){return endlessSeed(seed+'-tour3')}
+function tourRoute(seed,s,out){
+ if(seed!==tourSeed){
+   tourSeed=seed;bandKey=-1;
+   pools=territories.map(t=>catalog.filter(x=>t.families.includes(x.family)).sort((x,y)=>hashText(seed+x.id)-hashText(seed+y.id)));
+   if(pools.some(p=>p.length!==20))throw Error('Invalid territory roster');
+ }
+ const band=Math.floor(s/10000),base=band*10000;
+ if(band!==bandKey){
+   bandKey=band;
+   bounds=[0];
+   for(let i=1;i<=6;i++)bounds.push(1400*i+hashText(seed+':'+band+':'+i)%201-100);
+   bounds.push(10000);
+ }
+ let part=0;while(part<6&&s>=base+bounds[part+1])part++;
+ const slot=band*7+part;
+ function at(i){return pools[Math.floor(i/7)%5][(Math.floor(i/35)*7+i%7)%20]}
+ const start=base+bounds[part],end=base+bounds[part+1],enter=slot>0&&s<start+fadeHalf;
+ out.index=slot;out.start=start;out.end=end;out.remaining=end-s;out.current=at(slot);
+ out.a=enter?at(slot-1):out.current;out.b=enter?out.current:at(slot+1);
+ const t=clamp(.5+(s-(enter?start:end))/(2*fadeHalf));out.t=t*t*(3-2*t);
+ return out;
+}
 function initRoute(seed){
  const index=Number(seed.slice(-2)),h=hashText(seed);
  origin=order.indexOf(Math.floor(index/10));
@@ -253,6 +280,7 @@ function split(seed,pair){
 }
 export function routeAt(seed,progress,out={}){
  if(!Number.isFinite(progress)||!routeVersion.test(seed))throw RangeError('Expected regional route and finite progress');
+ if(seed.includes('-tour3-geo2-'))return tourRoute(seed,Math.max(0,progress),out);
  if(cachedSeed!==seed)initRoute(seed);
  // Clamp the opening approach to the first profile, including terrain behind spawn.
  const s=Math.max(0,progress),pair=Math.floor(s/pairMeters),base=pair*pairMeters;

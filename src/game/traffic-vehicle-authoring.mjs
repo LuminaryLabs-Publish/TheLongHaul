@@ -8,14 +8,17 @@ export const TRAFFIC_FLEET_SOURCE = Object.freeze({
   authoringPaths: Object.freeze(['n:authoring:mesh', 'n:authoring:material', 'n:authoring:assembly', 'n:authoring:art']),
   style: 'illustrated-3d/toon-4-band',
   reference: '2026-11-04 six-vehicle approved concept lineup',
-  physicalAuthority: 'unchanged:ARCADE_TRAFFIC_COLLIDERS',
-  materialAuthority: 'illustrated-host/gradient-map',
-  vehicleIds: Object.freeze(['sedan','muscle','pickup','van','suv','box']),
+  physicalAuthority: 'traffic-body-kit:profile-bounds',
+  materialAuthority: 'road-materials/illustrated',
+  vehicleIds: Object.freeze(['sedan','muscle','pickup','van','suv','box','compact','bus','semi']),
 });
 // Collision class 0=car, 1=pickup, 2=box truck, 3=semi. The visual
 // dimensions fit within the existing generous collision footprints.
 export const TRAFFIC_FLEET_PROFILES = Object.freeze({
-  sedan:  Object.freeze({id:'sedan',  category:'compact sedan',kind:0,length:4.65,width:2.18,height:2.08,wheelRadius:.49,paint:0x237fe2,accent:0xbeeafa,cab:'sedan'}),
+  compact:Object.freeze({id:'compact',category:'three-door hatch',kind:0,length:3.87,width:1.95,height:2.12,wheelRadius:.43,paint:0x79b35d,accent:0xe6f3b5,cab:'compact'}),
+  bus:Object.freeze({id:'bus',category:'mountain coach',kind:3,length:10.78,width:2.88,height:3.85,wheelRadius:.66,paint:0xd77e35,accent:0xe7c67b,cab:'bus'}),
+  semi:Object.freeze({id:'semi',category:'sleeper tractor',kind:3,length:10.86,width:2.94,height:4.18,wheelRadius:.69,paint:0x963e38,accent:0xffb24c,cab:'semi'}),
+  sedan:  Object.freeze({id:'sedan',  category:'touring sedan',kind:0,length:4.65,width:2.18,height:2.08,wheelRadius:.49,paint:0x237fe2,accent:0xbeeafa,cab:'sedan'}),
   muscle: Object.freeze({id:'muscle', category:'muscle coupe',kind:1,length:5.64,width:2.48,height:1.98,wheelRadius:.55,paint:0xd52d37,accent:0xed8b50,cab:'muscle'}),
   pickup: Object.freeze({id:'pickup', category:'crew-cab pickup',kind:2,length:7.32,width:2.55,height:2.60,wheelRadius:.62,paint:0x20884b,accent:0x75d09a,cab:'pickup'}),
   van:    Object.freeze({id:'van',    category:'high-roof cargo van',kind:2,length:7.33,width:2.53,height:3.22,wheelRadius:.61,paint:0xf4a91f,accent:0xffdf88,cab:'van'}),
@@ -51,8 +54,12 @@ export function createTrafficVehicleFactory({THREE, materials}) {
     const extra=k==='light'?{emissive:0xfabe78,emissiveIntensity:.46}:
       k==='amber'?{emissive:0x9d4d11,emissiveIntensity:.4}:
       k==='tail'?{emissive:0x90211d,emissiveIntensity:.35}:{};
-    defaults[k]=tone(v,extra);
+    defaults[k]=tone(v,extra);defaults[k].userData.finish=k;
   }
+  // Bake one pair of direction markers per side, independent of the headlamps.
+  const opposite=tone(trimPalette.amber,{emissive:0x9d4d11,emissiveIntensity:.25});
+  opposite.userData.finish='amber';opposite.userData.side=1;defaults.amber.userData.side=-1;
+  const indicator=side=>side>0?opposite:defaults.amber;
   const shared=(key,producer)=>{if(!shapes.has(key))shapes.set(key,producer());return shapes.get(key)};
   function roundedBox(w,h,d,b=.055){
     b=Math.min(b,w*.20,h*.20,d*.20);const key=`box:${w}:${h}:${d}:${b}`;
@@ -136,7 +143,7 @@ export function createTrafficVehicleFactory({THREE, materials}) {
     const add=(id,g,material,pos=[0,0,0],rot=[0,0,0],scale=[1,1,1])=>parts.push({id,geometry:g,material,position:pos,rotation:rot,scale});
     const box=(id,w,h,d,mat,pos,rot=[0,0,0])=>add(id,roundedBox(w,h,d,near?.055:.025),mat,pos,rot);
     const pair=(fn)=>{for(const s of [-1,1])fn(s)};
-    const isBox=p.id==='box',isVan=p.id==='van',isPickup=p.id==='pickup',isSUV=p.id==='suv',isMuscle=p.id==='muscle';
+    const isBus=p.id==='bus',isSemi=p.id==='semi',isBox=p.id==='box'||isSemi,isVan=p.id==='van'||isBus,isPickup=p.id==='pickup',isSUV=p.id==='suv',isMuscle=p.id==='muscle';
     const wheelFront=isBox?L*.325:isPickup||isVan?L*.31:L*.31;
     const wheelRear=isBox?-L*.33:isPickup||isVan?-L*.34:-L*.31;
     const wheels=isBox?[[wheelFront,0],[wheelRear,0],[-L*.42,0]]:[[wheelFront,0],[wheelRear,0]];
@@ -148,9 +155,28 @@ export function createTrafficVehicleFactory({THREE, materials}) {
       [L*.36,W*.49,R+.14,1.40,1.63,W*.37],[L*.48,W*.39,R+.14,1.14,1.37,W*.24]];
     add('sculpted_lower_body',bodyLoft(stations),paint);
     box('beltline_front',W*.78,.065,L*.38,shade,[0,1.58,L*.24]);
-    if(isBox){
+    if(isBus){
+      box('coach_shell',W*.98,2.68,L*.974,paint,[0,2.34,0]);
+      box('roof_cap',W*.94,.16,L*.90,defaults.cream,[0,3.74,0]);
+      box('coach_windshield',W*.92,1.38,.07,defaults.glass,[0,2.66,L*.489]);
+      pair(s=>{
+        for(let j=0;j<8;j++){
+          const z=L*(j-3.5)*.117;
+          box('coach_glass_'+s+j,.04,1.18,L*.108,defaults.glass,[s*W*.493,2.73,z]);
+          if(near)box('coach_trim_'+s+j,.06,.07,L*.109,defaults.chrome,[s*W*.495,2.08,z]);
+        }
+        if(near)for(let j=-2;j<=2;j++)box('coach_storage_'+s+j,.04,.5,1.08,shade,[s*W*.495,1.69,j*1.16]);
+      });
+    }else if(isBox){
       // Tall riveted box with separate cab, corner frames and reflector stripe.
       const cargoLen=L*.60,cargoZ=-L*.185;
+      if(isSemi){
+        pair(s=>{
+          box('vertical_exhaust_'+s,.16,2.9,.16,defaults.chrome,[s*W*.41,2.54,L*.18]);
+          box('fuel_step_'+s,.35,.5,L*.21,defaults.steel,[s*W*.42,1.02,L*.29]);
+        });
+        box('cab_fairing',W*.77,.62,L*.16,paint,[0,3.25,L*.29]);
+      }
       box('rear_box',W*.92,2.95,cargoLen,defaults.cream,[0,2.55,cargoZ]);
       box('box_roof',W*.95,.14,cargoLen+.12,defaults.chrome,[0,4.07,cargoZ]);
       box('cab_lower',W*.84,1.75,L*.27,paint,[0,1.76,L*.34]);
@@ -185,7 +211,8 @@ export function createTrafficVehicleFactory({THREE, materials}) {
       });
     }else{
       let roofLoft;
-      if(isMuscle)roofLoft=[[-L*.31,W*.40,1.31,1.58,1.67,W*.32],[-L*.21,W*.41,1.31,1.77,H,W*.30],
+      if(p.id==='compact')roofLoft=[[-L*.41,W*.39,1.25,1.78,1.86,W*.33],[-L*.31,W*.46,1.25,2.03,2.12,W*.36],[L*.11,W*.45,1.3,1.91,2.08,W*.34],[L*.29,W*.39,1.31,1.5,1.65,W*.30]];
+      else if(isMuscle)roofLoft=[[-L*.31,W*.40,1.31,1.58,1.67,W*.32],[-L*.21,W*.41,1.31,1.77,H,W*.30],
         [L*.05,W*.42,1.31,1.77,H,W*.31],[L*.19,W*.38,1.31,1.58,1.66,W*.28]];
       else if(isSUV)roofLoft=[[-L*.34,W*.41,1.30,2.19,2.35,W*.31],[-L*.27,W*.43,1.30,2.34,H,W*.34],
         [L*.12,W*.43,1.30,2.34,H,W*.34],[L*.30,W*.38,1.30,2.06,2.30,W*.29]];
@@ -208,11 +235,11 @@ export function createTrafficVehicleFactory({THREE, materials}) {
     pair(s=>{
       box(`headlight_recess_${s}`,W*.265,.34,.10,defaults.frame,[s*W*.358,1.29,front+.025]);
       for(let i=0;i<(near?2:1);i++)box(`headlamp_${s}_${i}`,W*.105,.225,.055,defaults.light,[s*(W*.32+(i-.5)*W*.1),1.30,front+.092]);
-      box(`turn_marker_${s}`,W*.24,.063,.053,defaults.amber,[s*W*.36,1.09,front+.102]);
+      box(`turn_marker_${s}`,W*.24,.063,.053,indicator(s),[s*W*.36,1.09,front+.102]);
       box(`rear_lamp_${s}`,W*.18,.26,.065,defaults.tail,[s*W*.37,1.25,-front-.04]);
-      if(near)box(`rear_amber_${s}`,W*.15,.052,.07,defaults.amber,[s*W*.38,1.10,-front-.047]);
+      if(near)box(`rear_amber_${s}`,W*.15,.052,.07,indicator(s),[s*W*.38,1.10,-front-.047]);
       if(near){
-        box(`front_fog_${s}`,W*.21,.14,.055,defaults.amber,[s*W*.35,.91,front+.12]);
+        box(`front_fog_${s}`,W*.21,.14,.055,defaults.light,[s*W*.35,.91,front+.12]);
         box(`mirror_arm_${s}`,.32,.065,.075,defaults.frame,[s*W*.48,glassY,L*.14]);
         box(`mirror_${s}`,.14,.31,.26,defaults.chrome,[s*W*.50,glassY,L*.16]);
         box(`mirror_reflect_${s}`,.035,.24,.18,defaults.glassHighlight,[s*W*.517,glassY,L*.16]);
@@ -224,6 +251,13 @@ export function createTrafficVehicleFactory({THREE, materials}) {
     box('windshield_black_seal',windW+.11,windshieldH+.09,.055,defaults.frame,[0,glassY,windZ],[isBox?-.14:-.26,0,0]);
     box('windshield_blue_glass',windW,windshieldH,.045,defaults.glass,[0,glassY,windZ+.045],[isBox?-.14:-.26,0,0]);
     if(near){
+      box('dashboard',windW,.14,.29,defaults.frame,[0,glassY-.24,windZ-.19]);
+      pair(s=>{
+        box('seat_back_'+s,.48,.57,.23,defaults.trim||defaults.frame,[s*W*.2,glassY-.1,windZ-.8]);
+        box('headrest_'+s,.28,.20,.16,defaults.steel,[s*W*.2,glassY+.24,windZ-.8]);
+        box('door_panel_'+s,.035,.56,L*.21,paint,[s*W*.487,1.17,windZ-L*.17]);
+        box('indicator_'+s,.15,.10,.06,defaults.amber,[s*W*.37,1.06,-L*.49]);
+      });
       box('windshield_sheen',windW*.3,windshieldH*.92,.012,defaults.glassHighlight,[windW*.15,glassY,windZ+.082],[-.22,0,-.29]);
       pair(s=>box(`wiper_${s}`,windW*.39,.025,.025,defaults.frame,[s*windW*.23,glassY-windshieldH*.44,windZ+.11],[0,0,s*.11]));
     }
@@ -266,8 +300,10 @@ export function createTrafficVehicleFactory({THREE, materials}) {
       add(`far_tire_${s}_${z}`,cylinder(R,R*.54,10),defaults.rubber,[s*W*.45,R,z],[0,0,PI/2]);
       add(`far_hub_${s}_${z}`,cylinder(R*.5,.025,9),defaults.chrome,[s*W*.48,R,z],[0,0,PI/2]);
     });
-    const baked=bakeParts(parts);
-    return {parts,partIds:parts.map(x=>x.id),meshes:baked.outputs,triangles:baked.triangleCount,wheels,profile:p,level};
+    const tailPart=part=>isSemi&&near&&(/^(rear_|box_)/.test(part.id)||part.position[2]<-L*.1);
+    // Use one rear metal batch to keep the articulating rig inside its draw limit.
+    const rear=bakeParts(parts.filter(tailPart).map(part=>part.material===defaults.chrome?{...part,material:defaults.steel}:part)),baked=bakeParts(parts.filter(x=>!tailPart(x)));
+    return {rear:rear.outputs,parts,partIds:parts.map(x=>x.id),meshes:baked.outputs,triangles:baked.triangleCount+rear.triangleCount,wheels,profile:p,level};
   }
   function sFor(i){return i%2?-1:1}
   function getTemplate(id,level){const key=`${id}:${level}`;if(!templates.has(key)){
@@ -302,25 +338,65 @@ export function createTrafficVehicleFactory({THREE, materials}) {
     const p=TRAFFIC_FLEET_PROFILES[id];if(!p)throw new RangeError(`Unknown traffic source: ${id}`);
     const root=new THREE.Group(),hi=new THREE.Group(),far=new THREE.Group(),rotors=[];
     root.name=`LH_Traffic_${id}`;root.userData.source=TRAFFIC_FLEET_SOURCE.id;
+    const pivot=new THREE.Group(),lamps=[];
+    function bakedMesh(geometry,material){
+      const light=['tail','light','amber'].includes(material.userData?.finish);
+      const mesh=new THREE.Mesh(geometry,light&&material.clone?material.clone():material);
+      if(light)lamps.push(mesh);
+      return mesh;
+    }
+    if(id==='semi'){
+      pivot.position.z=p.length*.12;hi.add(pivot);
+      for(const {geometry,material} of getTemplate(id,'near').rear){
+        const part=bakedMesh(geometry,material);part.position.z=-pivot.position.z;part.castShadow=true;
+        pivot.add(part);
+      }
+    }
+    let lastSpeed=0;
     hi.name=`LH_Traffic_${id}_near`;far.name=`LH_Traffic_${id}_far`;
     for(const [level,group] of [['near',hi],['far',far]]){
       const template=getTemplate(id,level);
-      for(const {geometry,material} of template.meshes){const mesh=new THREE.Mesh(geometry,material);
+      for(const {geometry,material} of template.meshes){const mesh=bakedMesh(geometry,material);
         mesh.name=`LH_${id}_${level}_${geometry.uuid??'baked'}`;mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh)}
     }
     for(const [z] of getTemplate(id,'near').wheels)for(const side of [-1,1]){
-      const wheel=wheelPart(id,p.wheelRadius,side,z,true);hi.add(wheel);rotors.push(wheel);
+      const wheel=wheelPart(id,p.wheelRadius,side,z,true);if(id==='semi'&&z<0){wheel.position.z-=pivot.position.z;pivot.add(wheel)}
+      else hi.add(wheel);
+      rotors.push(wheel);
     }
     root.add(hi,far);far.visible=false;
     const nearTriangles=getTemplate(id,'near').triangles,farTriangles=getTemplate(id,'far').triangles;
     let lastLevel='near';
-    return {root,profile:p,rotors,authoring:{source:TRAFFIC_FLEET_SOURCE.id,parts:getTemplate(id,'near').partIds,
+    return {root,profile:p,rotors,pivot,authoring:{source:TRAFFIC_FLEET_SOURCE.id,parts:getTemplate(id,'near').partIds,
       triangles:nearTriangles,farTriangles},
       setDistance(distance){
         const next=distance>155?'far':distance<115?'near':lastLevel;
         if(next!==lastLevel){hi.visible=next==='near';far.visible=next==='far';lastLevel=next}
       },
-      spin(dt,speed){if(lastLevel!=='near')return;for(const wheel of rotors)wheel.rotation.x+=Math.max(-40,Math.min(40,speed))*dt/p.wheelRadius;},
+      reset(){
+        lastSpeed=0;pivot.rotation.y=0;
+        for(const wheel of rotors){wheel.rotation.set(0,0,0);wheel.position.y=p.wheelRadius}
+        for(const lamp of lamps)lamp.material.emissiveIntensity=0;
+      },
+      spin(dt,speed,turn=0,clock=0,contact=null,daylight=1){
+        const brake=dt>0?Math.max(-1,Math.min(1,(lastSpeed-speed)/dt*.12)):0;
+        lastSpeed=speed;
+        const dark=1-Math.min(1,Math.max(0,daylight));
+        for(const lamp of lamps){
+          const mat=lamp.material,{finish,side}=mat.userData;
+          if(finish==='tail')mat.emissiveIntensity=brake>.08?2.8:.28+.47*dark;
+          if(finish==='light')mat.emissiveIntensity=.42+2.3*dark;
+          if(finish==='amber')mat.emissiveIntensity=turn*side>.06&&Math.sin(clock*9)>0?2.2:.13;
+        }
+        if(lastLevel!=='near')return;
+        for(const wheel of rotors){
+          wheel.rotation.x+=speed*dt/p.wheelRadius;
+          wheel.rotation.y=wheel.position.z>0?turn:0;
+          const patch=contact?.[(wheel.position.z>0?0:2)+(wheel.position.x>0?1:0)];
+          const target=p.wheelRadius+(patch?.compression||0)+(wheel.position.z>0?1:-1)*brake*.05;
+          wheel.position.y+=(target-wheel.position.y)*(1-Math.exp(-18*dt));
+        }
+      },
       get lod(){return lastLevel}
     };
   }
@@ -340,18 +416,46 @@ export function createTrafficVehicleFactory({THREE, materials}) {
         for(const [name,vertices]of [['hood_panel',hood],['sculpted_lower_body',body]])if(vertices.length){const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));breakParts.push({...part,id:name,geometry});}
       }
       for(const part of breakParts){
-        const key=/door/.test(part.id)?(part.position[0]<0?'door-left':'door-right'):
+        const key=/window|glass|windshield/.test(part.id)?'glass':/rear_bumper|tailgate|rear_rollup|rear_shutter/.test(part.id)?'rear':/door/.test(part.id)?(part.position[0]<0?'door-left':'door-right'):
           /hood|bonnet/.test(part.id)?'hood':/bumper|grille/.test(part.id)?'bumper':
-          /roof|cab|glass|window/.test(part.id)?'cab':'body';
+          id!=='semi'&&/roof|cab/.test(part.id)?'cab':'body';
         if(!groups.has(key))groups.set(key,[]);groups.get(key).push(part);
       }
       const outputs=[];
       for(const [name,parts]of groups){
-        const baked=bakeParts(parts),group=new THREE.Group();group.name=`LH_${id}_break_${name}`;
-        for(const part of baked.outputs)group.add(new THREE.Mesh(part.geometry,part.material));
-        const center=new THREE.Box3().setFromObject(group).getCenter(new THREE.Vector3());
-        for(const part of group.children)part.geometry.translate(-center.x,-center.y,-center.z);
-        group.position.copy(center);outputs.push(group);
+        const baked=bakeParts(parts);
+        // Separate the original glazing into spatial chunks. Each triangle
+        // belongs to one fragment, with a local pivot for independent spin.
+        const chunks=new Map();
+        for(const {geometry,material} of baked.outputs){
+          if(name!=='glass'){
+            if(!chunks.has(0))chunks.set(0,new THREE.Group());
+            chunks.get(0).add(new THREE.Mesh(geometry,material));continue;
+          }
+          const array=geometry.getAttribute('position').array,sets=new Map();
+          for(let j=0;j<array.length;j+=9){
+            const x=(array[j]+array[j+3]+array[j+6])/3;
+            const z=(array[j+2]+array[j+5]+array[j+8])/3;
+            // Reserve sockets for the doors, cab, bumpers and every axle
+            // within the existing fourteen-piece per-vehicle budget.
+            const zone=recipe.wheels.length===2&&z< -p.length*.16?2:x>0?1:0;
+            if(!sets.has(zone))sets.set(zone,[]);
+            sets.get(zone).push(...array.slice(j,j+9));
+          }
+          for(const [zone,vertices] of sets){
+            const geo=new THREE.BufferGeometry();
+            geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.computeVertexNormals();
+            if(!chunks.has(zone))chunks.set(zone,new THREE.Group());
+            chunks.get(zone).add(new THREE.Mesh(geo,material));
+          }
+          geometry.dispose();
+        }
+        for(const [zone,group] of chunks){
+          group.name=`LH_${id}_break_${zone}_${name}`;
+          const center=new THREE.Box3().setFromObject(group).getCenter(new THREE.Vector3());
+          for(const part of group.children)part.geometry.translate(-center.x,-center.y,-center.z);
+          group.position.copy(center);outputs.push(group);
+        }
       }
       for(const [z]of recipe.wheels)for(const side of [-1,1])outputs.push(wheelPart(id,p.wheelRadius,side,z,false));
       breakupTemplates.set(id,outputs);
@@ -362,6 +466,6 @@ export function createTrafficVehicleFactory({THREE, materials}) {
   function stats(){return {templates:templates.size,primitives:shapes.size,materials:ownedMaterials.length,
       variants:TRAFFIC_FLEET_SOURCE.vehicleIds.map(id=>({id,nearParts:getTemplate(id,'near').partIds.length,
        nearTriangles:getTemplate(id,'near').triangles,farTriangles:getTemplate(id,'far').triangles,
-       renderMeshesNear:getTemplate(id,'near').meshes.length,renderMeshesFar:getTemplate(id,'far').meshes.length}))}}
+       renderMeshesNear:getTemplate(id,'near').meshes.length+getTemplate(id,'near').rear.length,renderMeshesFar:getTemplate(id,'far').meshes.length}))}}
   return {createVehicle,createBreakup,prewarm,stats,source:TRAFFIC_FLEET_SOURCE};
 }

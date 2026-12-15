@@ -11,7 +11,8 @@ const nodes=[],stage={append:n=>nodes.push(n),getBoundingClientRect:()=>({left:0
 const node=()=>({style:{},dataset:{},hidden:true,setAttribute(){}});
 let damage=0,cargo=0,scene='driving';const truck={position:{x:0,y:0,z:0},velocity:{x:0,y:0,z:30},heading:0,speed:30,effectiveMass:6500};
 const seen=new Set(),worldRoot=new THREE.Group(),camera=new THREE.PerspectiveCamera(60,16/9,.1,1000);camera.position.set(0,8,-24);camera.lookAt(0,1,0);
-const sandbox={THREE,N,engine,createImpactClock,window:{addEventListener(){}},document:{createElement:node,addEventListener(){},hidden:false},worldRoot,camera,
+import * as TrafficPhysics from '../src/game/traffic-body-kit.mjs';
+const sandbox={THREE,N,TrafficPhysics,engine,createImpactClock,window:{addEventListener(){}},document:{createElement:node,addEventListener(){},hidden:false},worldRoot,camera,
  $:s=>s==='#game-stage'?stage:null,readTruck:()=>truck,runKey:'run1',course:{seed:'test'},settings:{motion:true,hitStop:1},arcadeVehicles:[],
  resetArcadeOverhaul(){},mapOpen:false,skillMenuOpen:()=>false,arcadeGaragePanel:{hidden:true},launchIntro:{active:false},currentScene:()=>scene,
  clamp:(x,a,b)=>Math.max(a,Math.min(b,x)),finite:(x,f=0)=>Number.isFinite(Number(x))?Number(x):f,

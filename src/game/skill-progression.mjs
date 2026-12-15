@@ -1,6 +1,7 @@
 // Career XP is independent of delivery cash and the temporary arcade multiplier.
 // The host supplies completed, physical maneuvers; this ledger owns qualification,
 // deduplication, milestone points, purchases, and the compatible save payload.
+import {normalizeRoad,roadChoice} from './highway-skills.mjs';
 import {GAMEPLAY_PROFILE} from './scene-profiles.mjs';
 export const SKILL_LIMITS=Object.freeze({...GAMEPLAY_PROFILE.skillLimits,maxRevision:Number.MAX_SAFE_INTEGER-1});
 
@@ -80,6 +81,8 @@ export function normalizeSkillProgression(value) {
   if (state.slots.q === state.slots.e) {
     state.slots.e = Object.keys(state.abilities).find(id => id !== state.slots.q && state.abilities[id] > 0);
   }
+  state.road=normalizeRoad(source.road,state,Boolean(source.slots));
+  state.spentPoints=Math.max(state.spentPoints,minimumSpent+state.road.spent);
   if (state.runId && Array.isArray(source.seenIds)) {
     state.seenIds = [...new Set(source.seenIds.filter(validId).map(id => id.trim()))].slice(0, SKILL_LIMITS.maxSeenIds);
   }
@@ -257,6 +260,11 @@ export function createSkillProgression(saved) {
     state[group][id] += 1;
     let replaced = null;
     if (discovery) { replaced = state.slots[options.slot]; state.slots[options.slot] = id; }
+    if (id === 'shockwave') {
+      // Both menus upgrade the same earned rank. Reflect discovery immediately.
+      if (discovery && !Object.values(state.road.slots).includes(id)) state.road.slots[options.slot] = id;
+      state.road=normalizeRoad(state.road,state,true);
+    }
     revision();
     return { accepted: true, id, level: state[group][id], cost, slot: discovery ? options.slot : null, replaced, revision: state.revision, points: pointBalance() };
   }
@@ -271,6 +279,13 @@ export function createSkillProgression(saved) {
   }
   return {
     snapshot, serialize: snapshot, startRun, event, candidates, purchase, equip,
+    roadAction(action){
+      if(action.revision!==state.revision)return {accepted:false,reason:'stale-choice'};
+      const reason=roadChoice(state.road,action,pointBalance());
+      if(reason)return {accepted:false,reason};
+      if(action.kind==='rank')state.spentPoints++;
+      revision();return {accepted:true,revision:state.revision};
+    },
     effects: () => deriveEffects(state),
     setActive: value => { active = value === true; },
   };
