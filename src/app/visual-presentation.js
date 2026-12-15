@@ -64,7 +64,7 @@
   const titleFooter = titleScreen?.querySelector('.title-footer');
   const menuItems = [
     {id:'start-btn',index:'01',label:'ENDLESS DRIVE',hint:'FRESH RUN · CAREER KEPT'},
-    {id:'campaign-coming-soon',index:'03',label:'CAMPAIGN',hint:'COMING SOON'},
+
     {id:'settings-btn',index:'02',label:'SETTINGS',hint:'CONFIGURE YOUR DRIVE'}
   ];
   // Only native buttons are interactive. Text and imagery float directly
@@ -428,7 +428,7 @@
     $('#skill-drift').hidden = !drift.active && !['release','released'].includes(drift.phase) && Math.abs(skillSteeringDamage) <= .12;
     const names = { boost: 'BOOST +25%', ability: 'POWER +50%', focus: 'COMBO / XP BONUS' };
     const effects = Object.entries(pickups.timers).filter(([, time]) => time > 0).map(([id, time]) => `${names[id]} · ${Math.ceil(time)}s`);
-    if (abilities.shield.remaining > 0) effects.push(`SHIELD · ${abilities.shield.charges} HITS`);
+    if (abilities.shield.remaining > 0) effects.push(`ARMOR · ${abilities.shield.charges} HITS`);
     $('#skill-effects').textContent = effects.join('  /  ');
     $('#skill-effects').hidden = effects.length === 0;
   };
@@ -554,6 +554,85 @@
     }`});
   skyUniforms.sunDirection.value.copy(sun.position).sub(sun.target.position).normalize();
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1500,32,18),domeMaterial); dome.renderOrder=-100; atmosphere.add(dome);
+  // Three distant mountain belts, drawn after sky and before cloud banks.
+  // The surface belongs to the atmosphere, so it creates no hidden colliders.
+  // All layers share one indexed buffer and the existing sun / weather values.
+  function buildPassHorizon(){
+    const positions=[], relief=[], triangles=[], cols=432, rows=4, tau=2*Math.PI;
+    const peak=(x,power)=>Math.pow(.5+.5*Math.cos(x),power);
+    for(let band=0;band<3;band++){
+      const base=positions.length/3, distance=1320-band*245;
+      for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+        const u=j/rows, a=i/cols*tau, f=a+band*1.89;
+        // Break the skyline into asymmetric massifs, with long low saddles.
+        const fold=Math.sin(f*31+2*Math.sin(f*14))*.009+Math.cos(79*f)*.005+Math.sin(161*f)*.003;
+        const wave=f+.037*Math.sin(13*f)+.008*Math.sin(34*f);
+        const crest=.048+peak(wave*4+.8,1.3)*.084+peak(wave*9-.6,3)*.061+peak(f*17,1.6)*.036+fold;
+        const jagged=crest*(1-.235*band)-.012*band;
+        const flank=(1-u)*(.26+.087*Math.sin(7*f)+fold*2);
+        const r=distance*(1-flank), height=-.084+(jagged+.084)*u;
+        // Splay spurs laterally toward their feet. Keep UV contours continuous.
+        const angle=a+.054*(1-u)*Math.cos(6*f);
+        positions.push(r*Math.sin(angle),distance*height,r*Math.cos(angle));
+        relief.push(height,fold,band);
+        if(i<cols&&j<rows){
+          const v=base+j*(cols+1)+i, w=v+cols+1;
+          triangles.push(v,v+1,w,w,v+1,w+1);
+        }
+      }
+    }
+    const mesh=new THREE.BufferGeometry();
+    mesh.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+    mesh.setAttribute('relief',new THREE.Float32BufferAttribute(relief,3));
+    mesh.setIndex(triangles);
+    const material=new THREE.ShaderMaterial({
+      uniforms:{sunDirection:skyUniforms.sunDirection,sky:skyUniforms.topColor,haze:skyUniforms.groundColor,
+        visibility:{value:1},journey:{value:new THREE.Vector2()}},
+      side:THREE.DoubleSide,depthWrite:false,fog:false,
+      vertexShader:`attribute vec3 relief;
+        uniform vec2 journey;
+        varying vec3 ramp,p;
+        void main(){
+          ramp=relief;
+          p=position;
+          p.xz+=journey*(.1+.22*relief.z);
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+          gl_Position.z=gl_Position.w*.99997;
+        }`,
+      fragmentShader:`uniform vec3 sunDirection,haze,sky;
+        uniform float visibility;
+        varying vec3 ramp,p;
+        void main(){
+          vec3 n=normalize(cross(dFdx(p),dFdy(p)));
+          if(n.y<0.)n=-n;
+          float key=smoothstep(-.26,.72,dot(n,normalize(sunDirection)));
+          float edge=ramp.x+ramp.y*1.27-.052*(1.-n.y)+.015*sin(dot(p,vec3(.069,.093,.04)));
+          float snow=smoothstep(.151,.161,edge);
+          float altitude=clamp(ramp.x*7.,0.,1.);
+          float day=clamp(.08+length(sky)*1.25,.08,1.);
+          vec3 dusk=mix(vec3(.078,.146,.235),vec3(.037,.115,.121),ramp.z*.5);
+          vec3 rock=mix(dusk,vec3(.186,.19,.31),altitude);
+          vec3 gold=mix(vec3(.17,.24,.19),vec3(.61,.37,.28),altitude);
+          vec3 face=mix(rock,gold,key*.82);
+          face=mix(face,mix(vec3(.43,.57,.84),vec3(1.,.89,.76),key),snow);
+          float glare=pow(max(0.,dot(normalize(p.xz),normalize(sunDirection.xz))),8.);
+          vec3 mist=mix(haze,vec3(.34,.52,.73)*day,.53)+day*glare*vec3(.22,.089,.02);
+          float altitudeAngle=p.y/length(p.xz);
+          // Match the opaque terrain fog all the way through the valley
+          // before introducing warm, sunlit shoulders above the tree line.
+          float valley=smoothstep(.035,.123,altitudeAngle);
+          mist=mix(haze,mist,valley);
+          float veil=visibility*valley*(.57+.185*ramp.z);
+          gl_FragColor=vec4(mix(mist,face*day,veil),1.);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`});
+    const belt=new THREE.Mesh(mesh,material);
+    belt.renderOrder=-98;belt.name='pass-horizon';belt.frustumCulled=false;
+    atmosphere.add(belt);
+    return belt;
+  }
+  const ridges=buildPassHorizon(),alpineMist=new THREE.Color(0x8699ad);
   const clouds = new THREE.Group(); clouds.name='shaped-cloud-banks'; atmosphere.add(clouds);
   // Procedural density volumes with Beer-Lambert extinction and sun-ray sampling.
   // Only 24 instanced box proxies; no toon material, billboards or dithering.
@@ -728,6 +807,9 @@
       skyUniforms.horizonColor.value.r*=.94+.3*s['atmosphere.sunset'];
       scene.fog.far*=(1.16-.74*env.fog)*(.88+.32*s['atmosphere.visibility']+.28*s['atmosphere.distance']);
       scene.fog.near*=1-.65*env.fog;
+      scene.fog.near*=.55;
+      scene.fog.far*=.79;
+      scene.fog.color.lerp(alpineMist,.69*env.daylight*(1-weather*.42));
       skyUniforms.groundColor.value.copy(scene.fog.color);
       cloudUniforms.cloudColor.value.multiplyScalar(env.daylight**1.7*(1.08-.28*s['atmosphere.cloud']-.12*s['atmosphere.overcast']));
       cloudUniforms.cloudShadow.value.multiplyScalar(env.daylight**1.5);
@@ -735,6 +817,9 @@
     }
     if(env)cloudUniforms.sunColor.value.multiplyScalar(env.daylight**2);
     cloudUniforms.weather.value=weather;
+    ridges.position.y=state.position.y*.84;
+    ridges.material.uniforms.visibility.value=Math.min(1,scene.fog.far/790)*(1-weather*.48);
+    ridges.material.uniforms.journey.value.set(-65*Math.sin(state.position.x/730),-145*Math.sin(state.position.z/1980));
     fill.position.set(state.position.x+80,state.position.y+75,state.position.z+110);
     fill.target.position.set(state.position.x,state.position.y,state.position.z);fill.target.updateMatrixWorld();
   }

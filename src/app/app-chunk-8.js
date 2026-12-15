@@ -5,9 +5,16 @@
     let lastStreamingPlanKey="",lastTerrainCoverageKey="",streamingQueued=0;
     function updateWorldStreaming(){
       if(!course||!preparation||!engine.n.coreWorld.getWorldDefinition(WORLD_ID))return;
-      const state=worldObserver(),cx=Math.floor(state.position.x/CELL_SIZE),cz=Math.floor(state.position.z/CELL_SIZE),direction=Math.round(state.heading/(Math.PI/4)),planKey=`${cx}:${cz}:${direction}:${settings.quality}`;
+      const state=worldObserver(),cx=Math.floor(state.position.x/CELL_SIZE),cz=Math.floor(state.position.z/CELL_SIZE),direction=Math.round(state.heading/(Math.PI/4)),pace=Math.min(4,Math.floor(Math.abs(state.speed||0)/25)),planKey=`${pace}:${cx}:${cz}:${direction}:${settings.quality}`;
       if(planKey!==lastStreamingPlanKey){
         lastStreamingPlanKey=planKey;const plan=createCellStreamingPlan({position:state.position,heading:state.heading,cellSize:CELL_SIZE,activeRadius:ACTIVE_RADIUS,quality:settings.quality});
+        // Reorder the bounded frontier along the future road, including blind bends.
+        if(pace>=2&&course.endless){
+          const s=endlessHighwayProgress(course,state.position);
+          const target=endlessHighwayPoint(course,s+pace*127);
+          const dist=([x,z])=>(x+.5-target.x/CELL_SIZE)**2+(z+.5-target.z/CELL_SIZE)**2;
+          plan.frontierCoordinates.sort((a,b)=>Math.min(5,dist(a))-Math.min(5,dist(b)));
+        }
         const desired=plan.desiredCoordinates.map(([x,z])=>cellFromCoordinates(x,z)),frontier=plan.frontierCoordinates.map(([x,z])=>cellFromCoordinates(x,z));
         preparation.setFocus({position:state.position,velocity:state.velocity,forward:plan.forward});
         const targets=[...desired.map(cell=>({id:cell.id,x:cell.coordinates[0],z:cell.coordinates[1],priority:0,reason:"active"})),...frontier.map((cell,i)=>({id:cell.id,x:cell.coordinates[0],z:cell.coordinates[1],priority:20+i,reason:"visual-ring"}))];

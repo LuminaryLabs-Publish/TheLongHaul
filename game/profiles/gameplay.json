@@ -87,8 +87,8 @@
     },
     "road-shield": {
       "id": "road-shield",
-      "name": "Road Shield",
-      "shortName": "SHIELD",
+      "name": "Impact Plates",
+      "shortName": "ARMOR",
       "icon": "◇",
       "description": "Absorb the next two impacts for six seconds, protecting cargo and steering.",
       "upgradeDescription": "More protected impacts, longer protection and a shorter recharge.",
@@ -101,8 +101,8 @@
       "name": "Shockwave",
       "shortName": "PULSE",
       "icon": "◉",
-      "description": "Clear nearby breakable hazards and push surrounding traffic away.",
-      "upgradeDescription": "A wider clearing radius, stronger push and a shorter recharge.",
+      "description": "Charge for half a second, then surge forward and shove traffic out of your path.",
+      "upgradeDescription": "A longer forward wave, stronger push and a shorter recharge.",
       "cooldown": 16,
       "minimumCooldown": 7,
       "requiresGround": false
@@ -122,7 +122,7 @@
       "id": "engine",
       "kind": "stat",
       "label": "Engine response",
-      "description": "Accelerate harder and raise your controlled top speed.",
+      "description": "Accelerate harder and sustain pulling power at higher speeds.",
       "component": "exhaust"
     },
     {
@@ -166,7 +166,7 @@
       "id": "boost-tuning",
       "kind": "modifier",
       "label": "Rush tuning",
-      "description": "Increase boost force; the existing recharge still applies.",
+      "description": "Increase continuous thrust. Only the double-tap rush needs to recharge.",
       "requires": {
         "engine": 1
       }
@@ -194,15 +194,15 @@
     {
       "id": "road-shield",
       "kind": "ability",
-      "label": "Road Shield",
-      "description": "Improve your temporary protection from impacts.",
+      "label": "Impact Plates",
+      "description": "Brace fitted steel plates for two hits. Extra tiers add durability.",
       "initialLevel": 1
     },
     {
       "id": "shockwave",
       "kind": "ability",
       "label": "Shockwave",
-      "description": "Clear nearby obstacles with a radial burst. Choose Q or E to equip it.",
+      "description": "Aim down the road. Tap to charge a forward wave and speed burst. Equip on Q or E.",
       "initialLevel": 0,
       "minimumLevel": 2
     }

@@ -51,7 +51,13 @@ const manifests={TOON_STYLE,TREE_SPECIES,TREE_ENVIRONMENT_KINDS,
   ENV_TILE_BIOMES,ENV_TILE_COMPOSITIONS,ENV_TILE_VARIANTS,
   TOWN_ASSET_IDS,ROAD_USE_ZONES,TOWN_LAYOUT_VERSION,CARGO_PROFILES,
   ABILITY_DEFINITIONS,ABILITY_LIMITS,SKILL_UPGRADES,SKILL_LIMITS,TERRAIN_ROAD_V3};
-for(const [name,expectedHash] of Object.entries(fixture.data))
+// Keep the immutable historical hashes. The pass1 HUD and skill cards
+// explicitly supersede the radial ability and shield display strings only.
+const pass1DisplayHashes={
+  ABILITY_DEFINITIONS:'205dd34c1371123c361445b72c590ecee3aea468f87ab9519be9926e988babac',
+  SKILL_UPGRADES:'e3f748afcd5f5c569c13e855c28e789bcd21ea90cbbf06c5a2f70889c9f55eb1'
+};
+for(const [name,expectedHash] of Object.entries({...fixture.data,...pass1DisplayHashes}))
   assert.equal(hash(manifests[name]),expectedHash,'immutable source parity: '+name);
 // Replayed from the original source commits on the named runtime.
 const runtime=[process.platform,process.arch,process.version,process.versions.v8].join('/');

@@ -84,6 +84,54 @@
   const rail = new THREE.MeshStandardMaterial({ color: 0xc4c7b9, roughness: .62 });
   const warmLight = new THREE.MeshBasicMaterial({ color: 0xffdc8e });
 
+  // Bake the gallery into two shared, mipmapped atlases. Both reuse the
+  // existing cell instance batches. No per-segment lights or texture churn.
+  const lining = {};
+  function galleryMaterial(roof) {
+    const key=roof?'ceiling':'panels';
+    if (lining[key]) return lining[key];
+    if (typeof document==='undefined' || !THREE.CanvasTexture) return concrete;
+    const tile=document.createElement('canvas');
+    tile.width=tile.height=512;
+    const c=tile.getContext('2d');
+    if(!c?.createLinearGradient) return concrete;
+    const band=(color,y,h,x=0,w=512)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
+    const wash=c.createLinearGradient(0,0,0,512);
+    for(const [i,t] of (roof?['#142131','#344154','#404d5c','#222f3e','#172432']:['#192b39','#536977','#869497','#6a7984','#24394b']).entries())wash.addColorStop(i*.25,t);
+    band(wash,0,512);
+    // Porous, stained concrete with cast joints, bolt wells and kick strip.
+    let seed=841;
+    const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+    for(let n=0;n<4600;n++)band(rand()>.5?'#ffffff36':'#0000002c',rand()*512,rand()*3,rand()*512,rand()*1.6);
+    for(let j=0;j<128;j++)band('#12243618',0,rand()*300,rand()*512,rand()*8);
+    for(let j=0;j<512;j+=128){
+      band('#0c1e2a7d',j,3);band('#cfdfdd60',j+3,1);
+      for(const x of [14,498])for(const dy of [16,110]){
+        band('#b3bfb5',j+dy,5,x,4);band('#24313e',j+dy,4,x,4);
+      }
+    }
+    if(roof){
+      for(const x of [45,161,350,457]){
+        band('#14202c',0,512,x,12);band('#859294',0,512,x,2);
+        band('#0e1a24',0,512,x+6,4);
+      }
+      band('#0c151d',3,12);band('#7b8b91',15,2);
+    }else{
+      band('#25384a',308,109);band('#162739',404,68);
+      band('#f29c34',312,14);band('#ffdd94',311,3);band('#e6d6af',331,5);
+      for(let x=0;x<512;x+=128){
+        band('#14232d',55,38,x+3,122);band('#d99950',63,22,x+6,116);band('#fff7d5',68,12,x+9,110);
+        band('#fff3c6',371,6,x+14,46);
+      }
+      for(const x of [0,505]){band('#23303b',0,512,x,7);band('#afc1bc',0,512,x,2);}
+    }
+    const texture=new THREE.CanvasTexture(tile);
+    texture.colorSpace=THREE.SRGBColorSpace;
+    texture.anisotropy=2;
+    return lining[key]=new THREE.MeshStandardMaterial({map:texture,roughness:roof ? .62:.85,metalness:roof ? .27:.08,
+      emissive:0xffffff,emissiveMap:texture,emissiveIntensity:roof ? .09:.22});
+  }
+
   function structure(entry, segment, visualOnly) {
     const a = segment.a, b = segment.b, feature = a.structure;
     // Lightweight breakaway markers at 40 m stations. One owning cell
@@ -129,7 +177,12 @@
       item.rotation.order = 'YXZ'; item.rotation.x = -Math.atan2(b.y - a.y, length); item.receiveShadow = true; entry.group.add(item); return item;
     };
     if (feature === 'bridge') {
-      addBox(0, -.55, width * 1.12, .85, length + .08);
+      // The deck is pitched along the centreline and rolled about its
+      // local tangent. Allow room for the change of camber at either end,
+      // so even a transition out of a bank never masks the asphalt.
+      const margin=Math.abs(a.bank-b.bank)*width*.28;
+      const slab=addBox(0, -.91-margin, width * 1.12, .85, length + .08);
+      slab.rotation.z=Math.atan(bank*Math.cos(slab.rotation.x));
       for (const side of [-1, 1]) {
         const lateral=side*(width/2+1);
         const railPoint={x:x+nx*lateral,z:z+nz*lateral};
@@ -153,6 +206,7 @@
         }
       }
     } else {
+      const ceiling=course?.seed?.startsWith('haul-procedural-safe-pass1-')?12.8:8.2;
       // At a same-level crossing even a gallery may not put an overhead roof
       // or side wall through the road connecting into the tunnel.
       for(const side of [-1,1]){
@@ -160,12 +214,15 @@
         const wallPoint={x:x+nx*lateral,z:z+nz*lateral};
         if(roadStructurePositionAllowed(course,wallPoint,{ownerEdgeId:segment.edgeId,
           kind:'wall',roadY:y+bank*lateral,halfWidth:.8}))
-          addBox(lateral,4.1,1.1,8.2,length+.08);
+          {
+            addBox(lateral,ceiling/2,1.1,ceiling,length+.8,galleryMaterial(false));
+            addBox(lateral-side*.59,1,.12,.14,length+.65,warmLight);
+          }
       }
       if(roadStructurePositionAllowed(course,{x,z},{ownerEdgeId:segment.edgeId,
         kind:'roof',roadY:y,halfWidth:width/2})){
-        addBox(0,8.6,width+3.5,.8,length+.08);
-        if(Math.round(a.progress/5)%4===0)addBox(0,8.12,.7,.08,2,warmLight);
+        addBox(0,ceiling+.4,width+3.5,.8,length+1.5,galleryMaterial(true));
+        if(Math.round(a.progress/5)%4===0)addBox(0,ceiling-.08,8,.08,1,warmLight);
       }
     }
 
@@ -253,8 +310,9 @@
   const priorCameraTarget = updateCameraTarget;
   updateCameraTarget = function(state, surface) {
     const progress = isV3() ? endlessHighwayProgress(course,state.position) : -state.position.z, chunk = isModular() && roadChunkAt(course.seed, progress);
-    const t = chunk ? (progress - chunk.start) / chunk.length : 0;
-    if (!chunk || chunk.kind !== 'tunnel' || cameraMode !== 0 || t <= .08 || t >= .94) return priorCameraTarget(state, surface);
+    const mountain=course?.seed?.startsWith('haul-procedural-safe-pass1-');
+    const t = mountain?((progress%3840)-1600)/220:chunk ? (progress - chunk.start) / chunk.length : 0;
+    if (!chunk || (!mountain&&chunk.kind !== 'tunnel') || cameraMode !== 0 || t <= .08 || t >= .94) return priorCameraTarget(state, surface);
     const ease = value => { const x = clamp(value, 0, 1); return x * x * (3 - 2 * x); };
     const blend = ease((t - .08) / .1) * ease((.94 - t) / .1);
     const speed = Math.hypot(state.velocity?.x ?? 0, state.velocity?.z ?? 0);

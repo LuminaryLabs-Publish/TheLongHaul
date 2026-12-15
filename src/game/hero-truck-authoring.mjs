@@ -241,9 +241,43 @@ export function createHeroTruckMesh({ THREE, materials, createTruckGrounding }) 
   // Wheel mesh, bolt heads and grouped lug rings remain anchored to exactly
   // the old six steering/spinning pivots; no replacement physics contacts.
   const tireRadius=1.06,tireHalfWidth=.36;
-  const wheelGeometry=cylinder(tireRadius,tireRadius,tireHalfWidth*2,22);
+  // Revolve a stepped section about the wheel axis. The contact patch and
+  // width stay fixed, while the paired tread grooves spin with the axle.
+  function turned(name,profile){
+    return shared(name,()=>{
+      const xyz=[],faces=[],n=28;
+      for(let j=0;j<profile.length;j++){
+        const [y,r]=profile[j];
+        for(let k=0;k<n;k++){
+          const angle=k*PI*2/n,a=j*n+k,b=j*n+(k+1)%n;
+          xyz.push(r*Math.cos(angle),y,r*Math.sin(angle));
+          if(j)faces.push(a-n,a,b-n,b-n,a,b);
+        }
+      }
+      const g=new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
+      g.setIndex(faces);g.computeVertexNormals();return g;
+    });
+  }
+  // The inner face of each lug is embedded in the tread. A chamfered
+  // eight-sided cap preserves its silhouette with 22 triangles per lug.
+  const treadLug=shared('treadLug',()=>{
+    const edge=[[-.073,-.153],[.073,-.153],[.098,-.128],[.098,.128],[.073,.153],[-.073,.153],[-.098,.128],[-.098,-.128]];
+    const xyz=[],faces=[];
+    for(const [x,y] of edge)xyz.push(x,y,-.036,x*.91,y*.94,.036);
+    for(let k=0;k<16;k+=2){
+      const next=(k+2)%16;
+      faces.push(k,next,k+1,k+1,next,next+1);
+      if(k>2)faces.push(1,k-1,k+1);
+    }
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
+    g.setIndex(faces);g.computeVertexNormals();return g;
+  });
+  const wheelGeometry=turned('groovedTire',[[-.36,.92],[-.32,1.024],[-.26,1.06],[-.145,1.06],[-.122,1.018],[-.1,1.06],[.1,1.06],[.122,1.018],[.145,1.06],[.26,1.06],[.32,1.024],[.36,.92]]);
+  const cap=turned('drumCap',[[-.55,0],[-.55,.177],[-.49,.21],[-.46,.22],[-.42,.34],[-.4,.38],[.4,.38],[.42,.34],[.46,.22],[.49,.21],[.55,.177],[.55,0]]);
   const sidewallGeometry=cylinder(.97,.97,.755,22);
-  const hubGeometry=cylinder(.46,.46,.79,18);
+  const hubGeometry=cylinder(.566,.566,.8,24);
   const ringGeometry=torus(.62,.055,24);
   for(const [side,z,isFront] of [-1,1].flatMap(side=>[[side,2.55,true],[side,-.95,false],[side,-3.15,false]])){
     const id=`wheel_${side<0?'L':'R'}_${z}`;
@@ -254,22 +288,25 @@ export function createHeroTruckMesh({ THREE, materials, createTruckGrounding }) 
     const wheelTire=part(`${id}_tire`,wheelGeometry,m.rubber,[0,0,0],[0,0,0],wheel);
     support(wheelTire);
     part(`${id}_sidewall`,sidewallGeometry,m.tireSide,[0,0,0],[0,0,0],wheel);
-    part(`${id}_hub`,hubGeometry,m.chrome,[0,0,0],[0,0,0],wheel);
+    part(`${id}_hub`,hubGeometry,m.chromeShadow,[0,0,0],[0,0,0],wheel);
+    part(`${id}_drum`,cap,m.chrome,[0,0,0],[0,0,0],wheel);
     for (const face of [-1,1])
       part(`${id}_rim_${face}`,ringGeometry,m.steel,[0,face*.40,0],[PI/2,0,0],wheel);
     // One instanced mesh per detail type prevents hundreds of draw calls.
     const boltBatch = new THREE.InstancedMesh(cylinder(.065,.065,.07,6),m.bright,16);
     boltBatch.name=`LH_${id}_rim_bolts`;
-    const treadBatch = new THREE.InstancedMesh(roundBox(.30,.72,.11,.026),m.tireSide,16);
+    const treadBatch = new THREE.InstancedMesh(treadLug,m.rubber,40);
     treadBatch.name=`LH_${id}_tread_lugs`;
     const dummy=new THREE.Object3D();
     for(let i=0;i<16;i++){
       const face=i<8?-1:1, a=2*PI*(i%8)/8;
-      dummy.position.set(Math.cos(a)*.36,face*.45,Math.sin(a)*.36);
+      dummy.position.set(Math.cos(a)*.45,face*.45,Math.sin(a)*.45);
       dummy.rotation.set(0,0,0);dummy.updateMatrix();boltBatch.setMatrixAt(i,dummy.matrix);
-      const t=2*PI*i/16;
-      dummy.position.set(Math.cos(t)*1.064,0,Math.sin(t)*1.064);
-      dummy.rotation.set(0,PI/2-t,0);dummy.updateMatrix();treadBatch.setMatrixAt(i,dummy.matrix);
+    }
+    for(let i=0;i<40;i++){
+      const dir=i%2?1:-1,t=2*PI*(Math.floor(i/2)+.085*dir)/20;
+      dummy.position.set(Math.cos(t)*1.033,.16*dir,Math.sin(t)*1.033);
+      dummy.rotation.set(0,PI/2-t,.24*dir);dummy.updateMatrix();treadBatch.setMatrixAt(i,dummy.matrix);
     }
     for(const detail of [boltBatch,treadBatch]){
       detail.castShadow=true;detail.receiveShadow=true;wheel.add(detail);visualParts.push(detail);

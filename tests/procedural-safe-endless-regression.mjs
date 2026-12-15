@@ -65,7 +65,7 @@ test('procedural starts do not attach Campaign terminal or static terminal colli
  const adapter=read('src/game/road-v3-playable-course.mjs');
  assert.match(host,/const proceduralOnly=seed\.startsWith\('haul-procedural-safe-'\)/);
  assert.match(host,/const enable=Boolean\(!proceduralOnly/);
- assert.match(adapter,/if\(safeProcedural\)edges=selectProceduralCourseEdges\(edges\)/);
+ assert.match(adapter,/if\(safeProcedural\)\{\s*edges=selectProceduralCourseEdges\(edges,\{banked:mountainRun\(seed\)\}\)/);
  assert.match(read('src/game/freight-terminal-start.mjs'),/FREIGHT_TERMINAL_COLLIDERS/);
  assert.match(read('src/game/freight-terminal-glb.mjs'),/createFreightTerminalThreeObject/);
 });

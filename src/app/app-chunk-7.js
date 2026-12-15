@@ -74,7 +74,7 @@
       const brake=heldAction(keys,"brake")?1:0,steer=(heldAction(keys,"steerLeft")?1:0)-(heldAction(keys,"steerRight")?1:0);
       const handbrake=heldAction(keys,"handbrake"),drift=heldAction(keys,"drift");
       const rush=forwardBoost.advance(dt,{cancel:Boolean(brake||handbrake||drift||condition.fuel<=0||state.tipped)});
-      const throttle=heldAction(keys,"throttle")||rush?1:0,boost=Boolean((rush||heldAction(keys,"boost")&&throttle)&&!brake&&!drift&&condition.fuel>0),steeringScale=settings.steering/100;
+      const throttle=heldAction(keys,"throttle")||heldAction(keys,"boost")||rush?1:0,boost=Boolean((rush||heldAction(keys,"boost")&&throttle)&&!brake&&!handbrake&&!drift&&condition.fuel>0),steeringScale=settings.steering/100;
       engine.n.coreInput.setIntent({throttle,brake,steer:steer*steeringScale,handbrake,drift,boost});
       engine.n.longHaulTruck.input({throttle:condition.fuel>0?throttle:0,brake,steer:steer*steeringScale,handbrake,drift,boost,rush,pitchControl:throttle-brake,steeringDamage:skillSteeringDamage,surface:surface.surface,surfaceGrip:surface.grip,roadClass:surface.road?.edge.roadClass,roadMaterial:surface.material,groundHeight:ground.height,groundNormal:ground.normal,barrierContacts:obstacleCandidates(state.position,60).filter(obstacle=>obstacle.kind==="roundabout-island"&&verticalContactOverlaps(state.position.y-.92,state.position.y+3.78,obstacle.y,Number.isFinite(obstacle.y)?obstacle.y+(obstacle.height??.75):undefined))});
       engine.n.longHaulCourse.sample(state.position);

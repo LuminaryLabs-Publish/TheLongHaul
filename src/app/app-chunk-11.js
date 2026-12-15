@@ -126,7 +126,11 @@ function frame(now) {
   const slowRemaining = comicClock.remaining;
   beginComicCrashFrame(clamp(interval / 1e3, 0, .25),beforeScene);
   const slowPart = comicHitStopHeld ? Math.min(realDt, slowRemaining) : 0;
-  const dt = realDt - slowPart * .9;
+  // Keep streamed contact, trigger crossing and terrain samples close
+  // together on slow devices without clipping velocity or advancing timers twice.
+  const travel=beforeScene==="driving"?readTruck().velocity:null;
+  const travelRate=travel?Math.hypot(travel.x,travel.z):0;
+  const dt = Math.min(realDt - slowPart * .9,5/Math.max(1,travelRate));
   const frozenAtStart = simulationFrozen();
   try {
     if (beforeScene === "generating") performanceStats.measure("generation", stepGeneration);

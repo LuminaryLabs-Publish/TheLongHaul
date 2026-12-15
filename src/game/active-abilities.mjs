@@ -193,7 +193,7 @@ export function createActiveAbilities(options = {}) {
       };
       shieldReceipts.clear();
     } else {
-      pulses.push({ id, abilityId, ...position, radius: 0, maxRadius: 13 + spec.tier * 9 + spec.bonus * 2, remaining: 0.65, duration: 0.65, push: spec.push + 4, hitIds: [] });
+      pulses.push({ id, abilityId, ...position, heading:pose.heading, charge:.5, radius: 0, maxRadius: 36 + spec.tier * 9 + spec.bonus * 2, remaining: 0.65, duration: 0.65, push: spec.push + 4, hitIds: [] });
     }
     return { accepted: true, abilityId, slot: key, cooldown: spec.cooldown, events: [{ id, kind: "ability-start", abilityId, position }] };
   }
@@ -296,10 +296,25 @@ export function createActiveAbilities(options = {}) {
 
     const nextPulses = [];
     for (const pulse of pulses) {
-      pulse.remaining = Math.max(0, pulse.remaining - step);
+      let elapsed=step;
+      if(pulse.charge>0){
+        Object.assign(pulse,{x:pose.x,y:pose.y,z:pose.z,heading:pose.heading});
+        elapsed=Math.max(0,step-pulse.charge);
+        pulse.charge=Math.max(0,pulse.charge-step);
+        if(pulse.charge>1e-8){nextPulses.push(pulse);continue;}
+        pulse.charge=0;
+        if(pose.tipped)continue;
+        pulse.maxRadius+=Math.max(0,pose.speed)*pulse.duration;
+        events.push({kind:"pulse-drive",speedDelta:12});
+      }
+      pulse.remaining = Math.max(0, pulse.remaining - elapsed);
       if (pulse.remaining < 1e-9) pulse.remaining = 0;
       pulse.radius = pulse.maxRadius * (1 - pulse.remaining / pulse.duration);
       for (const obstacle of obstacles) {
+        const x=obstacle.x-pulse.x,z=obstacle.z-pulse.z;
+        const front=x*Math.sin(pulse.heading)+z*Math.cos(pulse.heading);
+        const side=x*Math.cos(pulse.heading)-z*Math.sin(pulse.heading);
+        if(front<0||Math.abs(side)>front*.48+obstacle.radius)continue;
         if (pulse.hitIds.includes(obstacle.id) || recentHits.has(obstacle.id) || Math.hypot(obstacle.x - pulse.x, obstacle.z - pulse.z) > pulse.radius + obstacle.radius) continue;
         if (!rememberHit(obstacle.id)) continue;
         pulse.hitIds.push(obstacle.id);

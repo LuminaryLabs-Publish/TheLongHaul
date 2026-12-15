@@ -157,6 +157,17 @@ export function roadV3TerrainHeight(naturalHeight,graph,point) {
     const t=clamp((closest.distance-closest.width/2)/shoulder,0,1);
     const blend=t*t*(3-2*t);
     finalHeight=lerp(roadY-.4,naturalHeight,blend);
+    if(graph.seed?.startsWith('haul-procedural-safe-pass1-')){
+      // Match the natural field at the query boundary. Alternate rock cuts
+      // and open shoulders outside the entire paved/mesh-clearance envelope.
+      const u=clamp((closest.distance-closest.width/2-16)/54,0,1);
+      const v=clamp((110-closest.distance+closest.width/2)/43,0,1);
+      const wall=u*u*(3-2*u)*v*v*(3-2*v);
+      const rib=Math.sin(point.z*.073+point.x*.093)+.46*Math.cos(point.x*.19-point.z*.13);
+      const ridge=Math.sin(point.x*.019+point.z*.012);
+      const portal=clamp((150-Math.abs(closest.progress%3840-1710))/75,0,1);
+      finalHeight+=wall*(21+ridge*14+rib*6+portal*30);
+    }
   }
   // A junction has more than one road surface at the same X/Z. The nearest
   // *centerline* can belong to an upper approach, leaving an earth triangle
@@ -180,7 +191,15 @@ export function roadV3TerrainHeight(naturalHeight,graph,point) {
   // just above a valid elevated span can protrude through its pavement.
   // The lower road excavation above already wins where the spans intersect.
   for(const deck of surfaces){
-    if(deck.structure!=='bridge'||deck.distance>deck.width/2)continue;
+    if(deck.structure!=='bridge'||deck.distance>deck.width/2+meshPad)continue;
+    if(graph.seed?.startsWith('haul-procedural-safe-pass1-')){
+      // Cut a tapered valley even when natural noise rises above the viaduct.
+      const u=deck.progress%3840;
+      const depth=clamp(Math.min(u-1090,1230-u)/32,0,1);
+      finalHeight=Math.min(finalHeight,deck.y-1.5-22*depth);
+      continue;
+    }
+    if(deck.distance>deck.width/2)continue;
     const side=(point.x-deck.x)*deck.nx+(point.z-deck.z)*deck.nz;
     const deckY=deck.y+deck.bank*side;
     if(finalHeight>deckY-.4&&finalHeight<deckY+2)

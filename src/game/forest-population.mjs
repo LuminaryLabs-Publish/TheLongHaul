@@ -41,7 +41,8 @@ export function planForestCell(course,patch,{biome=null}={}){
   const clearing=biome?0:Math.max(0,value(r,'vegetation.clearings')-.2);
   const grove=s.includes('-geo2-')?smooth(Math.min(1,Math.max(0,(habitat-.23)*2.7))):1;
   const desert=!biome&&s.includes('-geo2-')?mix(Number(r.a.family==='desert'),Number(r.b.family==='desert'),r.t):0;
-  const canopy=biome?1:(1-desert*.84)*(.9+.12*value(r,'vegetation.canopy'))*(.14+.86*grove);
+  const thinning=s.startsWith('haul-procedural-safe-pass1-')?.64+.24*habitat:1;
+  const canopy=biome?1:thinning*(1-desert*.84)*(.9+.12*value(r,'vegetation.canopy'))*(.14+.86*grove);
   if(roll>=density*(.54+.46*habitat)*(.80+.20*regional)*canopy*(1-clearing*(1-habitat)))continue;
   if(roads.some(({a,b,edge})=>{const [d,t]=distanceSq(x,z,a,b),w=mix(a.width??edge.width??28,b.width??edge.width??28,t);return d<(w*.5+FOREST_POLICY.roadClearance)**2}))continue;
   if((course.depots??[]).some(d=>(x-d.x)**2+(z-d.z)**2<FOREST_POLICY.depotClearance**2))continue;
@@ -52,6 +53,8 @@ export function planForestCell(course,patch,{biome=null}={}){
   if(!biome)species=terrain.height<55&&unit(s,k+':palm')<value(r,'vegetation.palm')?'palm':
     speciesSelector<value(r,'vegetation.pine')?'conifer':'oak';
   // Palms belong to warm coastal pockets; no palms in alpine and northern forests.
+  if(s.startsWith('haul-procedural-safe-pass1-')&&species==='oak'&&
+     unit(s,k+':subalpine')<.24+.43*regional)species='conifer';
   const stature=species==='palm'?8.8+unit(s,k+':height')*6:species==='oak'?9+unit(s,k+':height')*7:11+unit(s,k+':height')*8;
   out.push({id:`${s}:forest:${ix}:${iz}`,x,y:terrain.height,z,species,autumn:value(r,'vegetation.autumn'),height:stature*(.78+.4*value(r,'vegetation.height'))*(s.includes('-geo2-')?.6+.6*grove+.25*unit(s,k+':crown'):1),rotation:unit(s,k+':yaw')*Math.PI*2,width:.63+.4*value(r,'vegetation.width')+unit(s,k+':width')*.26,biome:region});
  }

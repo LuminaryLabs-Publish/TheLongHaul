@@ -55,7 +55,11 @@
      const leaf=Math.sin(tree.rotation*31.2+tree.height)*.5+.5;
      const fall=tree.species==='oak'?Math.max(tree.autumn??0,globalThis.LongHaulEnvironment?.chosen.season==='autumn'?1:0):0;
      tint.setRGB(.74+.43*grove+.11*leaf,.85+.2*leaf+.08*grove,1.03-.29*grove);
-     if(fall){tint.r*=1+fall*2.5;tint.g*=1-.55*fall;tint.b*=1-.77*fall;}
+     if(fall){tint.r*=1+fall*(.68+leaf*.86);tint.g*=1-.38*fall;tint.b*=1-.59*fall;}
+     if(course.seed.startsWith('haul-procedural-safe-pass1-')){
+       tint.multiplyScalar(.67+.27*grove);
+       tint.b*=1.18;
+     }
      for(const part of model.parts){
        part.forestMesh.setMatrixAt(i,dummy.matrix);
        part.forestMesh.setColorAt(i,tint);

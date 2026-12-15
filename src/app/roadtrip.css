@@ -215,3 +215,8 @@ body.roadtrip #game-stage #settings-screen{visibility:hidden!important}
 }
 #game-stage #arcade-garage-panel button:disabled{background:#44515a;color:#d3d4ce;border-color:#77807f}
 
+/* Secondary navigation is always available on the touch pause sheet. */
+.roadtrip.handheld #game-stage #touch-controls :is([data-action=upgrades],[data-action=map]){display:none!important}
+.roadtrip.handheld #game-stage #touch-controls [data-action=boost]:active{background:#ffce4f;color:#111e25}
+.roadtrip.handheld #game-stage #touch-controls [data-action=interact]:disabled{opacity:.55}
+#road-score #points{color:#ffe3aa}

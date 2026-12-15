@@ -194,7 +194,7 @@
       if(cue==='pickup')this.tone(100,.08,'sawtooth',.04);
     },good(){this.tone(330,.28,"sine",.12);this.tone(440,.38,"sine",.11,.1);this.tone(660,.48,"sine",.1,.2)},hit(){this.tone(72,.18,"sawtooth",.15)},click(){this.tone(260,.06,"square",.04)}};
 
-    function newSeed(previous=""){const values=new Uint32Array(2);try{crypto.getRandomValues(values)}catch{values[0]=Date.now()>>>0;values[1]=Math.floor(Math.random()*0xffffffff)}let seed=`haul-procedural-safe-${values[0].toString(36)}-${values[1].toString(36)}`;
+    function newSeed(previous=""){const values=new Uint32Array(2);try{crypto.getRandomValues(values)}catch{values[0]=Date.now()>>>0;values[1]=Math.floor(Math.random()*0xffffffff)}let seed=`haul-procedural-safe-pass1-${values[0].toString(36)}-${values[1].toString(36)}`;
       const requested=new URLSearchParams(globalThis.location?.search??'').get('region');
       const regions=globalThis.LongHaulRegions;
       const start=requested&&regions?.catalog.some(p=>p.id===requested)?requested:null;
@@ -416,7 +416,7 @@
       const brake=heldAction(keys,"brake")?1:0,steer=(heldAction(keys,"steerLeft")?1:0)-(heldAction(keys,"steerRight")?1:0);
       const handbrake=heldAction(keys,"handbrake"),drift=heldAction(keys,"drift");
       const rush=forwardBoost.advance(dt,{cancel:Boolean(brake||handbrake||drift||condition.fuel<=0||state.tipped)});
-      const throttle=heldAction(keys,"throttle")||rush?1:0,boost=Boolean((rush||heldAction(keys,"boost")&&throttle)&&!brake&&!drift&&condition.fuel>0),steeringScale=settings.steering/100;
+      const throttle=heldAction(keys,"throttle")||heldAction(keys,"boost")||rush?1:0,boost=Boolean((rush||heldAction(keys,"boost")&&throttle)&&!brake&&!handbrake&&!drift&&condition.fuel>0),steeringScale=settings.steering/100;
       engine.n.coreInput.setIntent({throttle,brake,steer:steer*steeringScale,handbrake,drift,boost});
       engine.n.longHaulTruck.input({throttle:condition.fuel>0?throttle:0,brake,steer:steer*steeringScale,handbrake,drift,boost,rush,pitchControl:throttle-brake,steeringDamage:skillSteeringDamage,surface:surface.surface,surfaceGrip:surface.grip,roadClass:surface.road?.edge.roadClass,roadMaterial:surface.material,groundHeight:ground.height,groundNormal:ground.normal,barrierContacts:obstacleCandidates(state.position,60).filter(obstacle=>obstacle.kind==="roundabout-island"&&verticalContactOverlaps(state.position.y-.92,state.position.y+3.78,obstacle.y,Number.isFinite(obstacle.y)?obstacle.y+(obstacle.height??.75):undefined))});
       engine.n.longHaulCourse.sample(state.position);
@@ -453,9 +453,16 @@
     let lastStreamingPlanKey="",lastTerrainCoverageKey="",streamingQueued=0;
     function updateWorldStreaming(){
       if(!course||!preparation||!engine.n.coreWorld.getWorldDefinition(WORLD_ID))return;
-      const state=worldObserver(),cx=Math.floor(state.position.x/CELL_SIZE),cz=Math.floor(state.position.z/CELL_SIZE),direction=Math.round(state.heading/(Math.PI/4)),planKey=`${cx}:${cz}:${direction}:${settings.quality}`;
+      const state=worldObserver(),cx=Math.floor(state.position.x/CELL_SIZE),cz=Math.floor(state.position.z/CELL_SIZE),direction=Math.round(state.heading/(Math.PI/4)),pace=Math.min(4,Math.floor(Math.abs(state.speed||0)/25)),planKey=`${pace}:${cx}:${cz}:${direction}:${settings.quality}`;
       if(planKey!==lastStreamingPlanKey){
         lastStreamingPlanKey=planKey;const plan=createCellStreamingPlan({position:state.position,heading:state.heading,cellSize:CELL_SIZE,activeRadius:ACTIVE_RADIUS,quality:settings.quality});
+        // Reorder the bounded frontier along the future road, including blind bends.
+        if(pace>=2&&course.endless){
+          const s=endlessHighwayProgress(course,state.position);
+          const target=endlessHighwayPoint(course,s+pace*127);
+          const dist=([x,z])=>(x+.5-target.x/CELL_SIZE)**2+(z+.5-target.z/CELL_SIZE)**2;
+          plan.frontierCoordinates.sort((a,b)=>Math.min(5,dist(a))-Math.min(5,dist(b)));
+        }
         const desired=plan.desiredCoordinates.map(([x,z])=>cellFromCoordinates(x,z)),frontier=plan.frontierCoordinates.map(([x,z])=>cellFromCoordinates(x,z));
         preparation.setFocus({position:state.position,velocity:state.velocity,forward:plan.forward});
         const targets=[...desired.map(cell=>({id:cell.id,x:cell.coordinates[0],z:cell.coordinates[1],priority:0,reason:"active"})),...frontier.map((cell,i)=>({id:cell.id,x:cell.coordinates[0],z:cell.coordinates[1],priority:20+i,reason:"visual-ring"}))];
@@ -1001,10 +1008,24 @@
           if(overlap?.kind==="ramp")vehicle.lane=-Math.sign(overlap.lane)*Math.min(5,spawn.edge.width*.22);
           if(overlap?.kind==="roadblock")vehicle.lane=overlap.safeLane;
           resetComicTrafficVehicle(vehicle);
-          vehicle.speed=(freightPacing?.trafficSpeed??12)+vehicle.kind*2+(freightPacing?0:difficulty);vehicle.hit=false;vehicle.passed=false;vehicle.skillDisabled=0;vehicle.minClearance=Infinity;vehicle.nearSpeed=0;vehicle.active=true;vehicle.id=`traffic:${++arcadeTrafficSerial}`;engine.n.longHaulDestructibles.register(vehicle.id,vehicle.kind);
+          vehicle.cruise=vehicle.speed=(freightPacing?.trafficSpeed??12)+vehicle.kind*2+(freightPacing?0:difficulty);vehicle.hit=false;vehicle.passed=false;vehicle.skillDisabled=0;vehicle.minClearance=Infinity;vehicle.nearSpeed=0;vehicle.active=true;vehicle.id=`traffic:${++arcadeTrafficSerial}`;engine.n.longHaulDestructibles.register(vehicle.id,vehicle.kind);
         }
         if(["destroyed","retired"].includes(engine.n.longHaulDestructibles.get(vehicle.id)?.state)){vehicle.group.visible=false;continue;}
         // Traffic advances in road coordinates independently of the player.
+        // Safe headway includes braking distance, upcoming curvature and rain.
+        const preview=arcadePathPoint(vehicle.path,vehicle.progress+vehicle.direction*36,vehicle.lane);
+        const here=arcadePathPoint(vehicle.path,vehicle.progress,vehicle.lane);
+        const turn=preview&&here?Math.acos(clamp(Math.cos(preview.heading-here.heading),-1,1)):0;
+        let target=(vehicle.cruise??vehicle.speed)*(1-.19*arcadeWetness)/(1+.65*turn);
+        const follow=(gap,speed)=>{
+          if(gap>0&&gap<12+vehicle.speed*(1.4+arcadeWetness))
+            target=Math.min(target,Math.max(0,speed+(gap-10-vehicle.speed*1.25)*.62));
+        };
+        for(const other of arcadeVehicles)if(other!==vehicle&&other.active&&!other.comicFlight&&other.path===vehicle.path&&other.direction===vehicle.direction&&Math.abs(other.lane-vehicle.lane)<3.3)
+          follow((other.progress-vehicle.progress)*vehicle.direction,other.speed);
+        if(vehicle.direction===direction&&here&&Math.abs((truck.position.x-here.x)*Math.cos(here.heading)-(truck.position.z-here.z)*Math.sin(here.heading))<3.4)
+          follow(-oldRelative,truck.speed);
+        vehicle.speed+=clamp(target-vehicle.speed,-8*dt,2.8*dt);
         vehicle.skillDisabled=Math.max(0,(vehicle.skillDisabled||0)-dt);vehicle.progress+=vehicle.direction*vehicle.speed*dt*(vehicle.skillDisabled>0?.35:1);
         const pos=arcadePathPoint(vehicle.path,vehicle.progress,vehicle.lane);if(!pos){vehicle.active=false;vehicle.group.visible=false;continue}
         if(course.endless&&freightProtectedProgress(endlessHighwayProgress(course,pos))&&Math.hypot(pos.x-truck.position.x,pos.z-truck.position.z)>60){vehicle.active=false;vehicle.group.visible=false;continue}
@@ -1062,7 +1083,7 @@
         const distance=Math.max(1,Number(course.scoring?.parDistance)||1),cruiseSpeed=Math.max(1,readDynamics().maximumForwardSpeed*.65),expectedSeconds=Math.max(30,distance/cruiseSpeed);
         return 60/expectedSeconds*(.7+Math.max(0,throttle)*.3+(boost?.25:0))*dt*efficiency;
       }
-      return (.014+Math.abs(state.speed)*.0018+throttle*.026+(boost?.12:0))*dt*efficiency;
+      return (.014+Math.abs(state.speed)*.0018+throttle*.026)*dt*efficiency;
     }
     function arcadeSettleFailedRun(){
       if(!arcadeCampaign()||arcadeSettledRun===runKey)return;
@@ -1117,12 +1138,12 @@
     const arcadeGarageCatalog=[
       {id:"fuel",label:"EXTENDED TANK",description:"Adds 24% effective tank range per level",base:230,max:5},
       {id:"efficiency",label:"ECO TUNE",description:"Adds 19% effective fuel range per level",base:260,max:5},
-      {id:"transmission",label:"GEARBOX",description:"Adds 1.7 m/s top speed and 0.28 m/s² acceleration per level",base:380,max:5},
+      {id:"transmission",label:"GEARBOX",description:"Adds 1.7 m/s gearing range and 0.28 m/s² acceleration per level",base:380,max:5},
       {id:"tires",label:"HIGHWAY TIRES",description:"Adds highway and road grip per level",base:260,max:5},
       {id:"suspension",label:"SUSPENSION",description:"Adds 0.07 m suspension travel per level",base:290,max:5},
       {id:"armor",label:"CRASH GUARD",description:"Reduces truck impact damage by 8% per level",base:300,max:5},
-      {id:"boost",label:"NITRO SYSTEM",description:"Increases boost force and top speed per level",base:420,max:5},
-      {id:"engine",label:"TURBO DIESEL",description:"Adds 2.8 m/s top speed and 0.7 m/s² acceleration per level",base:650,max:5},
+      {id:"boost",label:"NITRO SYSTEM",description:"Adds thrust under boost",base:420,max:5},
+      {id:"engine",label:"TURBO DIESEL",description:"Adds 2.8 m/s gearing range and 0.7 m/s² acceleration per level",base:650,max:5},
       {id:"brakes",label:"ROAD BRAKES",description:"Adds 1.5 m/s² braking force per level",base:480,max:5},
       {id:"handling",label:"STABILITY KIT",description:"Increases steering response per level",base:550,max:5}
     ];
@@ -2218,12 +2239,13 @@ spendCargoDamage = function(amount, reason) {
 const skillLegacyInteraction = handleInteraction;
 handleInteraction = function(state, run, condition, surface) {
   const primaryInteraction = arcadeNearestGarage(state.position) || (!isContinuousFreight() && skillLegacyPrompt());
-  if (!primaryInteraction && Math.abs(skillSteeringDamage) > .12 && Math.abs(state.speed) < 1.1 && !state.tipped && run.stuckSeconds < 2.8 && condition.fuel > 0 && surface.surface === "road") {
+  if (!primaryInteraction && (Math.abs(skillSteeringDamage) > .12 || condition.truck<99) && Math.abs(state.speed) < 1.1 && !state.tipped && run.stuckSeconds < 2.8 && condition.fuel > 0 && surface.surface !== "off-road") {
     if (run.rawTime - Math.max(run.lastRecoveryTime ?? -100, skillLastRepairTime) < 8) { toast("Recovery crew is resetting", "", 1200); return; }
     skillLastRepairTime = run.rawTime;
-    engine.n.longHaulRun.penalty({ id: `steering-repair:${run.rawTime.toFixed(6)}`, kind: "repair", label: "Steering repair", seconds: 5, collision: false });
+    engine.n.longHaulRun.penalty({ id: `steering-repair:${run.rawTime.toFixed(6)}`, kind: "repair", label: "Roadside repair", seconds: 5, collision: false });
     skillSteeringDamage = 0;
-    audio.freight("repair");toast("STEERING REALIGNED · +5s", "good", 2200);
+    meters.restore("truck-condition",18,"roadside-repair");
+    audio.freight("repair");toast("RIG PATCHED · +5s", "good", 2200);
     arcadeRecord("steering-repaired", { source: "roadside" });
     return;
   }
@@ -2250,9 +2272,7 @@ const miniHosts = Array.from({ length: 12 }, () => {
   for (const x of [-.67,.67]) for (const z of [-.7,.7]) addEncounterBox(group, arcadeWheelMat,x,.3,z,.2,.45,.45);
   group.visible = false; abilityRoot.add(group); return group;
 });
-const shieldMesh = new THREE.Mesh(new THREE.SphereGeometry(1,16,10), new THREE.MeshBasicMaterial({color:0x78e4ff,wireframe:true,transparent:true,opacity:.095,depthWrite:false}));
-shieldMesh.scale.set(3.1,3.7,6); shieldMesh.visible = false; abilityRoot.add(shieldMesh);
-const pulseGeometry = new THREE.RingGeometry(.92,1,48);
+const pulseGeometry = new THREE.RingGeometry(.945,1,32,1,-Math.PI/2-.45,.9);
 const pulseHosts = Array.from({length:3},()=>{ const mesh=new THREE.Mesh(pulseGeometry,new THREE.MeshBasicMaterial({color:0xb49dff,side:THREE.DoubleSide,transparent:true,opacity:.65,depthWrite:false}));mesh.rotation.x=-Math.PI/2;mesh.visible=false;abilityRoot.add(mesh);return mesh; });
 const abilityObstacleHosts = new Map();
 function skillAbilityObstacles() {
@@ -2271,7 +2291,10 @@ function skillAbilityObstacles() {
 }
 function applyAbilityEvents(events = []) {
   for (const event of events) {
-    if (event.kind === "ability-hit") {
+    if(event.kind==="pulse-drive"){
+      engine.n.longHaulTruck.impulse({kind:"pulse-drive",speedDelta:event.speedDelta});
+      audio.tone(230,.25,"triangle",.07);
+    }else if (event.kind === "ability-hit") {
       const target = abilityObstacleHosts.get(event.obstacleId);
       if (target?.prop && !target.prop.broken) {
         target.prop.broken = true; target.prop.mesh.visible = false; arcadeBrokenProps.add(target.prop.id);
@@ -2386,7 +2409,7 @@ function updateSkillHud(now) {
   $("#skill-drift").textContent=truck.tipped?"ROLLOVER · F TO RECOVER":truck.rollMode==="critical"?"TIP RISK · COUNTERSTEER":truck.rollMode==="wheel-lift"?`WHEELS LIFTING · ${Math.round(Math.max(truck.wheelLiftLeft||0,truck.wheelLiftRight||0)*100)} CM`:drift.active?`DRIFT ${Math.round((drift.charge||0)*100)}% · COUNTERSTEER`:(drift.phase==="release"||drift.phase==="released")?"MOMENTUM RELEASED":Math.abs(skillSteeringDamage)>.12?`STEERING PULL ${skillSteeringDamage>0?"LEFT":"RIGHT"} · F TO REPAIR`:"S + TURN · SHIFT TO SLIDE";
   $("#skill-drift").classList.toggle("charged",drift.active&&drift.charge>.25);
   const effects=Object.entries(pickups.timers).filter(([,time])=>time>0).map(([id,time])=>`${id.toUpperCase()} ${Math.ceil(time)}s`);
-  if(abilities.shield.remaining>0)effects.push(`SHIELD ${abilities.shield.charges} HITS`);
+  if(abilities.shield.remaining>0)effects.push(`ARMOR ${abilities.shield.charges} HITS`);
   $("#skill-effects").textContent=effects.join(" · ");
 }
 function updateSkillVehicleAppearance() {
@@ -2401,25 +2424,121 @@ function updateSkillVehicleAppearance() {
     const armor=addEncounterBox(group,abilityMaterials.metal,0,1.5,4.25,3.5,.38,.3);
     const suspension=addEncounterBox(group,abilityMaterials.cyan,0,1.4,-1.7,2.7,.11,3.5);
     const equipment=[-1,1].map(x=>addEncounterBox(group,abilityMaterials.violet,x,2.1,-4.15,.5,.45,.7));
-    rig.skillParts={group,exhausts,armor,suspension,equipment};
+    const plates=LongHaulKit(THREE,'plates'),braced=LongHaulKit(THREE,'braced');
+    group.add(plates,braced);
+    rig.skillParts={group,exhausts,armor,suspension,equipment,plates,braced};
     for(const crate of rig.crates)crate.userData.skillBasePosition=crate.position.clone();
   }
+  rig.skillParts.plates.visible=Object.values(state.slots).includes("road-shield");
   for(const exhaust of rig.skillParts.exhausts)exhaust.scale.y=2*visual.exhaust;
   rig.skillParts.armor.visible=state.stats.armor>0||state.stats.brakes>0;
   rig.skillParts.suspension.visible=state.stats.suspension>0;
   rig.skillParts.suspension.scale.y=.11*visual.suspension;
   ["q","e"].forEach((slot,index)=>{const part=rig.skillParts.equipment[index];part.material=state.slots[slot]==="mini-trucks"?abilityMaterials.cyan:state.slots[slot]==="road-shield"?abilityMaterials.metal:abilityMaterials.violet;part.scale.y=state.slots[slot]==="mini-trucks"?.45:state.slots[slot]==="road-shield"?.7:1});
 }
+// Reuse one line draw and a fixed set of slots. Birth, ballistic motion and
+// fading run on simulation time, so pausing never advances the wake.
+const passWake=(()=>{
+  const count=88, positions=new Float32Array(count*6), colors=new Float32Array(count*6);
+  const g=new THREE.BufferGeometry();
+  for(const [name,array] of [['position',positions],['color',colors]])
+    g.setAttribute(name,new THREE.BufferAttribute(array,3).setUsage(THREE.DynamicDrawUsage));
+  const material=new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.86,depthWrite:false});
+  const mesh=new THREE.LineSegments(g,material);
+  mesh.name='LH_TIRE_WAKE';mesh.frustumCulled=false;mesh.visible=false;
+  const particles=Array.from({length:count},()=>({life:0}));
+  // A soft billowing edge complements the bright tire streaks. Share the
+  // simulation slots and issue only one additional draw during an event.
+  const mist=new THREE.BufferGeometry(),plumes=new Float32Array(count*3),tints=new Float32Array(count*4);
+  mist.setAttribute('position',new THREE.BufferAttribute(plumes,3).setUsage(THREE.DynamicDrawUsage));
+  mist.setAttribute('tint',new THREE.BufferAttribute(tints,4).setUsage(THREE.DynamicDrawUsage));
+  const cloud=new THREE.Points(mist,new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,
+    vertexShader:`attribute vec4 tint;varying vec4 pigment;
+      void main(){
+        pigment=tint;
+        vec4 pos=modelViewMatrix*vec4(position,1.);
+        gl_Position=projectionMatrix*pos;
+        gl_PointSize=clamp((620.-440.*tint.a)/max(2.,-pos.z),3.,64.);
+      }`,
+    fragmentShader:`varying vec4 pigment;
+      void main(){
+        vec2 uv=gl_PointCoord-.5;
+        float falloff=1.-smoothstep(.003,.25,dot(uv,uv));
+        gl_FragColor=vec4(pigment.rgb,falloff*.35*pigment.a);
+        #include <colorspace_fragment>
+      }`
+  }));
+  cloud.name='LH_TIRE_MIST';cloud.frustumCulled=false;mesh.add(cloud);
+  let serial=0,credit=0,owner=null;
+  return (t,dt,charging)=>{
+    if(owner!==runKey||!settings.motion||settings.reducedEffects){
+      for(const p of particles)p.life=0;
+      mesh.visible=false;credit=0;owner=runKey;
+      if(!settings.motion||settings.reducedEffects)return;
+    }
+    if(dt<=0)return;
+    const slip=t.breakaway>.09||t.drift?.active;
+    const mud=t.surface!=='road', wet=arcadeWetness>.35;
+    const jet=t.input.boost&&!slip&&!mud&&!wet;
+    const speed=Math.abs(t.speed),moving=t.grounded&&speed>5;
+    const rate=charging?95:moving&&(slip||mud||wet||jet)?Math.min(140,28+speed*1.7):0;
+    credit+=dt*rate*(settings.quality?1:.5);
+    const fx=Math.sin(t.heading),fz=Math.cos(t.heading);
+    while(credit>=1){
+      credit--;
+      const p=particles[serial++%count],side=serial%2?1:-1;
+      const r=(serial*.61803399)%1,k=(serial*.37777)%1;
+      const offset=side*(charging?2.8:1.55),along=charging?2+r*2:-4.4;
+      p.x=t.position.x+offset*fz+along*fx;p.z=t.position.z-offset*fx+along*fz;
+      p.y=t.position.y+(charging?.8:jet?.48:-.68);
+      const spray=side*(charging?-5:1+5*r),recoil=jet?13:4;
+      p.dx=t.velocity.x*.52+spray*fz-fx*recoil;
+      p.dz=t.velocity.z*.52-spray*fx-fz*recoil;
+      p.dy=charging?1:jet?k-.2:1+3*k;
+      p.life=p.total=(charging||jet?.16:.35)+.12*r;
+      p.rgb=charging?0xc985ff:jet?0xffa62a:wet?0x9ad7f2:mud?0xb87949:0xe4dec6;
+    }
+    let n=0;
+    for(const p of particles){
+      p.life-=dt;if(p.life<=0)continue;
+      p.x+=p.dx*dt;p.z+=p.dz*dt;p.y+=p.dy*dt;p.dy-=9.81*dt;
+      const f=p.life/p.total,trail=.018*f,i=6*n++;
+      const a=(n-1)*3,b=(n-1)*4;
+      plumes[a]=p.x;plumes[a+1]=p.y;plumes[a+2]=p.z;
+      tints[b]=((p.rgb>>16)&255)/255;tints[b+1]=((p.rgb>>8)&255)/255;tints[b+2]=(p.rgb&255)/255;
+      tints[b+3]=f;
+      positions[i]=p.x;positions[i+1]=p.y;positions[i+2]=p.z;
+      positions[i+3]=p.x-trail*p.dx;positions[i+4]=p.y-trail*p.dy;positions[i+5]=p.z-trail*p.dz;
+      for(let c=0;c<3;c++){
+        colors[i+c]=f*((p.rgb>>(16-c*8))&255)/255;
+        colors[i+3+c]=colors[i+c]*.32;
+      }
+    }
+    mesh.visible=n>0;
+    if(n){
+      if(mesh.parent!==abilityRoot)abilityRoot.add(mesh);
+      mist.setDrawRange(0,n);mist.attributes.position.needsUpdate=mist.attributes.tint.needsUpdate=true;
+      g.setDrawRange(0,n*2);g.attributes.position.needsUpdate=g.attributes.color.needsUpdate=true;
+    }
+  };
+})();
 function renderSkillEffects(dt=0) {
   if(!course)return;
   if(abilityRoot.parent!==dynamicRoot)dynamicRoot.add(abilityRoot);
   if(pickupRoot.parent!==dynamicRoot)dynamicRoot.add(pickupRoot);
   const state=activeAbilities.snapshot(),truck=readTruck();
+  passWake(truck,dt,state.pulses.some(p=>p.charge>0));
   miniHosts.forEach((host,index)=>{const mini=state.miniTrucks[index];host.visible=Boolean(mini);if(mini){host.position.set(mini.x,mini.y,mini.z);host.rotation.y=mini.heading}});
-  shieldMesh.visible=state.shield.remaining>0&&state.shield.charges>0;shieldMesh.position.set(truck.position.x,truck.position.y+1.4,truck.position.z);shieldMesh.rotation.y=truck.heading;
-  pulseHosts.forEach((host,index)=>{const pulse=state.pulses[index];host.visible=Boolean(pulse);if(pulse){host.position.set(pulse.x,terrainHeight(course,pulse.x,pulse.z)+.35,pulse.z);host.scale.setScalar(Math.max(.1,pulse.radius));host.material.opacity=settings.motion?.6:.35}});
+
+  pulseHosts.forEach((host,index)=>{const pulse=state.pulses[index];host.visible=Boolean(pulse);if(pulse){const r=pulse.charge?3+(1-pulse.charge*2)*3:pulse.radius;
+    const x=pulse.x+r*Math.sin(pulse.heading),z=pulse.z+r*Math.cos(pulse.heading);
+    host.position.set(pulse.x,terrainHeight(course,x,z)+.55,pulse.z);
+    host.rotation.order='YXZ';host.rotation.y=pulse.heading;host.scale.setScalar(Math.max(.1,r));host.material.opacity=settings.motion?.6:.35}});
   updateSkillVehicleAppearance();
   if(truckRig){
+    truckRig.skillParts.braced.visible=state.shield.charges>0&&state.shield.remaining>0;
+    truckRig.skillParts.braced.position.y=state.shield.charges===1?-.08:0;
     for(const crate of truckRig.crates){const base=crate.userData.skillBasePosition;if(!base)continue;crate.position.x=base.x+(settings.motion?clamp(truck.cargoShift||0,-.35,.35):0);crate.rotation.z=settings.motion?clamp((truck.cargoShift||0)*.18,-.12,.12):0}
     if(!settings.motion&&truck.movementVersion!=="v2"){truckRig.leanPivot.rotation.set(0,0,truck.tipped?truck.rollAngle:0)}
   }
@@ -2447,7 +2566,7 @@ resetArcadeOverhaul = function(){
   skillResetArcade();skillUpgradePanel.hidden=true;document.body.classList.remove("skill-menu-open");
   activeAbilities.reset({slots:skillProgression.snapshot().slots,levels:skillProgression.snapshot().abilities});drivingPickups.reset();
   skillRunId="";skillSteeringDamage=0;skillLastRepairTime=-100;skillLastDrift=skillLastLanding=skillLastCombo=skillComboStarted=0;skillTuningKey="";skillVisualTime=0;skillPreviousPosition=null;skillProtectedImpact=null;
-  skillPickupNetwork=null;skillPickupPlan=[];pickupHosts.clear();pickupRoot.clear();for(const host of miniHosts)host.visible=false;shieldMesh.visible=false;for(const host of pulseHosts)host.visible=false;
+  skillPickupNetwork=null;skillPickupPlan=[];pickupHosts.clear();pickupRoot.clear();for(const host of miniHosts)host.visible=false;for(const host of pulseHosts)host.visible=false;
 };
 function skillSnapshot(){return{progression:skillProgression.snapshot(),abilities:activeAbilities.snapshot(),pickups:drivingPickups.snapshot(),steeringDamage:skillSteeringDamage,menuOpen:skillMenuOpen(),cargoMass:currentCargoMass(),persistence:skillPersistence,visualTime:skillVisualTime,pickupHosts:pickupHosts.size,miniHosts:miniHosts.filter(host=>host.visible).length}}
 window.longHaulSkills={snapshot:skillSnapshot};
@@ -2510,12 +2629,15 @@ function applyComicTrafficImpact(vehicle,event,targetVelocity){
  const truck=readTruck(),heading=finite(truck.heading),forwardX=Math.sin(heading),forwardZ=Math.cos(heading);
  const speed=Math.max(18,Math.abs(finite(truck.speed))+12+response.severity*8);
  const awayX=-event.normal.x,awayZ=-event.normal.z;
- const dx=forwardX*.82+awayX*.18,dz=forwardZ*.82+awayZ*.18,len=Math.hypot(dx,dz)||1;
+ const glance=1-Math.abs(forwardX*awayX+forwardZ*awayZ);
+ const side=Math.sign(awayX*forwardZ-awayZ*forwardX)||(vehicle.lane<0?-1:1);
+ const kick=.55+glance*.32;
+ const dx=forwardX*.68+forwardZ*side*kick,dz=forwardZ*.68-forwardX*side*kick,len=Math.hypot(dx,dz)||1;
  vehicle.comicFlight={vx:dx/len*speed,vz:dz/len*speed,vy:5+response.severity*4,age:0,distance:0,event,destroyed:destruction.destroyed===true};
  vehicle.previousCollider=null;
  if(destruction.destroyed){comicDestructionCount++;}
  else if(destruction.state==='damaged')vehicle.group.scale.y=Math.max(.88,destruction.health/DESTRUCTIBLE_PROFILES[vehicle.kind].health*.12+.88);
- presentComicImpact({...event,response:{...response,hitStop:.2}},destruction.destroyed);
+ presentComicImpact({...event,response:{...response,hitStop:Math.min(.13,.025+response.severity*.1)}},destruction.destroyed);
  arcadeRecord('comic-impact',{id:event.id,target:event.targetId,tier:response.tier,closingSpeed:event.closingSpeed,normal:event.normal,damage,destroyed:destruction.destroyed===true});
  audio.hit();
 }
@@ -2583,15 +2705,16 @@ function updateComicCrashPresentation(dt,sceneId,simulate,simulationDt=dt){
  for(const p of comicPuffs){if(p.life<=0)continue;p.life=Math.max(0,p.life-dt);p.mesh.visible=p.life>0;p.mesh.position.addScaledVector(p.velocity,dt);p.mesh.scale.setScalar(p.size*(1-p.life/p.total)*2+.1);}
  for(const v of engine.n.longHaulDestructibles.snapshot())if(v.state==='destroyed'&&!arcadeVehicles.some(car=>car.id===v.id&&car.comicFlight)&&!comicFragments.some(f=>f.life>0&&f.ownerId===v.id))engine.n.longHaulDestructibles.retire(v.id);
  const stage=comicStage.getBoundingClientRect();
- const protectedRects=['#freight-hud','#journey-objective','#skill-hud','#risk-hud','#drive-box'].flatMap(selector=>{const el=$(selector);if(!el||el.hidden)return[];const r=el.getBoundingClientRect();return r.width&&r.height?[r]:[];});
+ const protectedRects=['#road-score','#freight-ticket','#fork-signs','#dash-meters','#dispatch-note','#trip-actions','#freight-hud','#journey-objective','#skill-hud','#risk-hud','#drive-box'].flatMap(selector=>{const el=$(selector);if(!el||el.hidden)return[];const r=el.getBoundingClientRect();return r.width&&r.height?[r]:[];});
  camera.updateMatrixWorld();
  for(const b of comicBursts){if(b.life<=0)continue;b.life=Math.max(0,b.life-dt);b.node.hidden=b.life<=0;
   const p=b.point.clone().project(camera);if(p.z< -1||p.z>1){b.node.hidden=true;continue;}
-  const w=Math.min(stage.width*.5,b.tier==='heavy'?240:180),h=100;
+  const w=Math.min(stage.width*.19,127),h=68;
   const baseX=clamp((p.x*.5+.5)*stage.width,w*.5+8,stage.width-w*.5-8),baseY=clamp((-p.y*.5+.5)*stage.height,h*.5+8,stage.height-h*.5-8);
   let position=null;
   for(const [dx,dy]of [[0,0],[0,-120],[180,0],[-180,0],[0,120]]){
    const x=clamp(baseX+dx,w*.5+8,stage.width-w*.5-8),y=clamp(baseY+dy,h*.5+8,stage.height-h*.5-8);
+   if(Math.abs(x-stage.width*.5)<stage.width*.22+w*.5)continue;
    if(!protectedRects.some(r=>x+w*.5>r.left-stage.left&&x-w*.5<r.right-stage.left&&y+h*.5>r.top-stage.top&&y-h*.5<r.bottom-stage.top)){position={x,y};break;}
   }
   if(!position){b.node.hidden=true;continue;}
@@ -2735,7 +2858,11 @@ function frame(now) {
   const slowRemaining = comicClock.remaining;
   beginComicCrashFrame(clamp(interval / 1e3, 0, .25),beforeScene);
   const slowPart = comicHitStopHeld ? Math.min(realDt, slowRemaining) : 0;
-  const dt = realDt - slowPart * .9;
+  // Keep streamed contact, trigger crossing and terrain samples close
+  // together on slow devices without clipping velocity or advancing timers twice.
+  const travel=beforeScene==="driving"?readTruck().velocity:null;
+  const travelRate=travel?Math.hypot(travel.x,travel.z):0;
+  const dt = Math.min(realDt - slowPart * .9,5/Math.max(1,travelRate));
   const frozenAtStart = simulationFrozen();
   try {
     if (beforeScene === "generating") performanceStats.measure("generation", stepGeneration);

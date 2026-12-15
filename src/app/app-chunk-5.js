@@ -102,7 +102,7 @@
       if(cue==='pickup')this.tone(100,.08,'sawtooth',.04);
     },good(){this.tone(330,.28,"sine",.12);this.tone(440,.38,"sine",.11,.1);this.tone(660,.48,"sine",.1,.2)},hit(){this.tone(72,.18,"sawtooth",.15)},click(){this.tone(260,.06,"square",.04)}};
 
-    function newSeed(previous=""){const values=new Uint32Array(2);try{crypto.getRandomValues(values)}catch{values[0]=Date.now()>>>0;values[1]=Math.floor(Math.random()*0xffffffff)}let seed=`haul-procedural-safe-${values[0].toString(36)}-${values[1].toString(36)}`;
+    function newSeed(previous=""){const values=new Uint32Array(2);try{crypto.getRandomValues(values)}catch{values[0]=Date.now()>>>0;values[1]=Math.floor(Math.random()*0xffffffff)}let seed=`haul-procedural-safe-pass1-${values[0].toString(36)}-${values[1].toString(36)}`;
       const requested=new URLSearchParams(globalThis.location?.search??'').get('region');
       const regions=globalThis.LongHaulRegions;
       const start=requested&&regions?.catalog.some(p=>p.id===requested)?requested:null;

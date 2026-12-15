@@ -50,11 +50,11 @@ export function validateProceduralRoads(edges, {maxGrade=.12,minWidth=8,joinTole
   return [...new Set(problems)];
 }
 
-export function selectProceduralCourseEdges(edges) {
+export function selectProceduralCourseEdges(edges,{banked=false}={}) {
   // No post-hoc invisible collision proxy or extra roadway may survive this gate.
   const accepted=(edges??[]).filter(eligibleProceduralEdge).map(edge=>{
-    let samples=edge.samples.map(p=>({...p,structure:null,bank:0}));
-    if(edge.type==='loading-shortcut'){
+    let samples=edge.samples.map(p=>({...p,structure:null,bank:banked?p.bank:0}));
+    if(edge.type==='loading-shortcut'&&!banked){
       // Freight alternatives share exact junction endpoints with the trunk.
       // Regrade by the actual travelled length to prevent a short shortcut
       // segment inheriting a huge grade from its source road template.

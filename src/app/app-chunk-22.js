@@ -54,12 +54,15 @@ function applyComicTrafficImpact(vehicle,event,targetVelocity){
  const truck=readTruck(),heading=finite(truck.heading),forwardX=Math.sin(heading),forwardZ=Math.cos(heading);
  const speed=Math.max(18,Math.abs(finite(truck.speed))+12+response.severity*8);
  const awayX=-event.normal.x,awayZ=-event.normal.z;
- const dx=forwardX*.82+awayX*.18,dz=forwardZ*.82+awayZ*.18,len=Math.hypot(dx,dz)||1;
+ const glance=1-Math.abs(forwardX*awayX+forwardZ*awayZ);
+ const side=Math.sign(awayX*forwardZ-awayZ*forwardX)||(vehicle.lane<0?-1:1);
+ const kick=.55+glance*.32;
+ const dx=forwardX*.68+forwardZ*side*kick,dz=forwardZ*.68-forwardX*side*kick,len=Math.hypot(dx,dz)||1;
  vehicle.comicFlight={vx:dx/len*speed,vz:dz/len*speed,vy:5+response.severity*4,age:0,distance:0,event,destroyed:destruction.destroyed===true};
  vehicle.previousCollider=null;
  if(destruction.destroyed){comicDestructionCount++;}
  else if(destruction.state==='damaged')vehicle.group.scale.y=Math.max(.88,destruction.health/DESTRUCTIBLE_PROFILES[vehicle.kind].health*.12+.88);
- presentComicImpact({...event,response:{...response,hitStop:.2}},destruction.destroyed);
+ presentComicImpact({...event,response:{...response,hitStop:Math.min(.13,.025+response.severity*.1)}},destruction.destroyed);
  arcadeRecord('comic-impact',{id:event.id,target:event.targetId,tier:response.tier,closingSpeed:event.closingSpeed,normal:event.normal,damage,destroyed:destruction.destroyed===true});
  audio.hit();
 }
@@ -127,15 +130,16 @@ function updateComicCrashPresentation(dt,sceneId,simulate,simulationDt=dt){
  for(const p of comicPuffs){if(p.life<=0)continue;p.life=Math.max(0,p.life-dt);p.mesh.visible=p.life>0;p.mesh.position.addScaledVector(p.velocity,dt);p.mesh.scale.setScalar(p.size*(1-p.life/p.total)*2+.1);}
  for(const v of engine.n.longHaulDestructibles.snapshot())if(v.state==='destroyed'&&!arcadeVehicles.some(car=>car.id===v.id&&car.comicFlight)&&!comicFragments.some(f=>f.life>0&&f.ownerId===v.id))engine.n.longHaulDestructibles.retire(v.id);
  const stage=comicStage.getBoundingClientRect();
- const protectedRects=['#freight-hud','#journey-objective','#skill-hud','#risk-hud','#drive-box'].flatMap(selector=>{const el=$(selector);if(!el||el.hidden)return[];const r=el.getBoundingClientRect();return r.width&&r.height?[r]:[];});
+ const protectedRects=['#road-score','#freight-ticket','#fork-signs','#dash-meters','#dispatch-note','#trip-actions','#freight-hud','#journey-objective','#skill-hud','#risk-hud','#drive-box'].flatMap(selector=>{const el=$(selector);if(!el||el.hidden)return[];const r=el.getBoundingClientRect();return r.width&&r.height?[r]:[];});
  camera.updateMatrixWorld();
  for(const b of comicBursts){if(b.life<=0)continue;b.life=Math.max(0,b.life-dt);b.node.hidden=b.life<=0;
   const p=b.point.clone().project(camera);if(p.z< -1||p.z>1){b.node.hidden=true;continue;}
-  const w=Math.min(stage.width*.5,b.tier==='heavy'?240:180),h=100;
+  const w=Math.min(stage.width*.19,127),h=68;
   const baseX=clamp((p.x*.5+.5)*stage.width,w*.5+8,stage.width-w*.5-8),baseY=clamp((-p.y*.5+.5)*stage.height,h*.5+8,stage.height-h*.5-8);
   let position=null;
   for(const [dx,dy]of [[0,0],[0,-120],[180,0],[-180,0],[0,120]]){
    const x=clamp(baseX+dx,w*.5+8,stage.width-w*.5-8),y=clamp(baseY+dy,h*.5+8,stage.height-h*.5-8);
+   if(Math.abs(x-stage.width*.5)<stage.width*.22+w*.5)continue;
    if(!protectedRects.some(r=>x+w*.5>r.left-stage.left&&x-w*.5<r.right-stage.left&&y+h*.5>r.top-stage.top&&y-h*.5<r.bottom-stage.top)){position={x,y};break;}
   }
   if(!position){b.node.hidden=true;continue;}

@@ -57,7 +57,7 @@
  pausedNav.insertBefore(more,$('#pause-settings-btn'));
  button('trip-map',pausedNav,'Map',()=>{resumeGame();map()});
  // Native controls retain the settings descriptors, storage and update functions.
- const settingsSheet=node('section','cab-controls',stage,`<header><h2>Cab setup</h2></header><div id="cab-rows"></div><details><summary>Driver’s guide</summary><p>W / S · drive and reverse. A / D steer. Space boosts, Shift drifts and X brakes hard. Q and E use abilities. C switches to close chase. M opens the atlas, U builds skills and F repairs or recovers. R restarts. Esc pauses.</p><p>Drive through a colored gate and deliver to blue. Wide protects the load. Hold Express between the posts without hitting anything. A missed receiver costs the premium. Clean passes earn XP.</p></details>`);
+ const settingsSheet=node('section','cab-controls',stage,`<header><h2>Cab setup</h2></header><div id="cab-rows"></div><details><summary>Driver’s guide</summary><p>W / S · drive and reverse. A / D steer. Hold Space or Turbo for continuous thrust, Shift drifts and X brakes hard. Q launches minis. E braces armor for two hits. Equip Pulse in Skills to charge a forward wave and surge. C switches to close chase. M opens the atlas, U builds skills and F repairs or recovers. R restarts. Esc pauses.</p><p>Drive through a colored gate and deliver to blue. Wide protects the load. Hold Express between the posts without hitting anything. On touch, pause for Skills and Map. A missed receiver costs the premium. Clean passes earn XP.</p></details>`);
  settingsSheet.hidden=true;
  const back=button('cab-back',settingsSheet.firstElementChild,'Back',()=>$('#settings-back-btn').click());
  const controls=[
@@ -98,7 +98,7 @@
  const mobile=()=>body.classList.toggle('handheld',coarse.matches||navigator.maxTouchPoints>0);
  mobile();coarse.addEventListener('change',mobile);
  const act=name=>touchControls.querySelector('[data-action="'+name+'"]');
- for(const [name,title] of Object.entries({steerLeft:'◀',steerRight:'▶',throttle:'GO',brake:'STOP',interact:'ACT',upgrades:'Build',map:'Map',pause:'Ⅱ'}))act(name).textContent=title;
+ for(const [name,title] of Object.entries({steerLeft:'◀',steerRight:'▶',throttle:'GO',brake:'STOP',boost:'TURBO',drift:'SLIDE',interact:'FIX',upgrades:'Build',map:'Map',pause:'Ⅱ'}))act(name).textContent=title;
  for(const el of touchControls.querySelectorAll('button')){
    el.addEventListener('click',e=>{if(e.detail===0){const code=LONG_HAUL_CONTROLS[el.dataset.action].keys[0];if(touchDrivingAllowed(code)){setDrivingControl(code,true);setDrivingControl(code,false)}}});
  }
@@ -141,29 +141,53 @@
  const enamel=[0x51ebba,0xffc537].map(color=>new THREE.MeshBasicMaterial({
    color,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-5
  }));
+ const grovePaint=new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true});
+ grovePaint.userData.lhCelKind='grove';
+ function retire(object){
+   if(object.material===grovePaint)object.geometry.dispose();
+   object.removeFromParent();
+ }
  let scenicCourse=null,cell=-1;
  function scenery(s){
    if(root.parent!==dynamicRoot)dynamicRoot.add(root);
-   if(scenicCourse!==course){root.clear();sights.clear();scenicCourse=course;cell=-1}
+   if(scenicCourse!==course){for(const object of sights.values())retire(object);root.clear();sights.clear();scenicCourse=course;cell=-1}
    const current=Math.floor(Math.max(0,s)/100);
    if(current===cell)return;
    cell=current;
    const active=new Set();
+   if(course.seed.startsWith('haul-procedural-safe-pass1-')){
+     for(let lot=Math.max(0,current-2);lot<=current+7;lot++){
+       const key='grove:'+lot;active.add(key);
+       const previous=sights.get(key);
+       if(previous){
+         const g=previous.geometry;
+         g.setDrawRange(0,lot>current+3?g.userData.distantCount:g.index.count);
+         continue;
+       }
+       const family=LongHaulRegions.routeAt(course.seed,lot*100+50).current.family;
+       const geometry=LongHaulGrove(THREE,lot,hashText(course.seed+key),family,
+         at=>endlessHighwayPoint(course,at),(x,z)=>terrainHeight(course,x,z),
+         (x,z,margin)=>roadSceneryPositionAllowed(course,x,z,margin));
+       if(lot>current+3)geometry.setDrawRange(0,geometry.userData.distantCount);
+       const mesh=new THREE.Mesh(geometry,grovePaint);
+       mesh.name=key;mesh.receiveShadow=true;root.add(mesh);sights.set(key,mesh);
+     }
+   }
    for(let i=Math.max(0,Math.floor((s-300)/300));i<=(s+1050)/300;i++){
      const hash=hashText(course.seed+':lot:'+i)>>>0;
      const at=155+i*300+hash%78;
      const p=endlessHighwayPoint(course,at);
      if(!p||!Number.isFinite(p.heading))continue;
      const family=LongHaulRegions.routeAt(course.seed,at).current.family;
-     const asset={desert:'mesa',east:'mill',plains:'silo'}[family];
+     const asset=i%2===0&&course.seed.startsWith('haul-procedural-safe-pass1-')?'summit':{desert:'mesa',east:'mill',plains:'silo'}[family];
      if(!asset||asset==='mill'&&i%2===1)continue;
      for(const side of asset==='mesa'&&i%3===1?[-1,1]:[(hash%3===0?-1:1)*(i%2?-1:1)]){
        const key=i+':'+side;active.add(key);if(sights.has(key))continue;
-       const offset=side*((asset==='mesa'?102:78)+hash%24);
+       const offset=side*((asset==='summit'?243:asset==='mesa'?102:78)+hash%24);
        const x=p.x+Math.cos(p.heading)*offset,z=p.z-Math.sin(p.heading)*offset;
        // Road projection is local to the drivable area. Distant props need
        // full swept segment clearance, even outside the projection radius.
-       const radius=asset==='mesa'?57:32;
+       const radius=asset==='summit'?174:asset==='mesa'?57:32;
        if(course.edges.some(edge=>edge.samples.some((b,j,points)=>{
          if(!j)return false;
          const a=points[j-1],dx=b.x-a.x,dz=b.z-a.z;
@@ -174,6 +198,10 @@
        const obj=LongHaulKit(THREE,asset);
        obj.position.set(x,terrainHeight(course,x,z)-.5,z);
        obj.rotation.y=p.heading+side*.71;obj.scale.setScalar(.86+(hash%22)*.014);
+       if(asset==='summit'){
+         obj.scale.set(1.12,.47+.13*(hash%3),1.12);
+         obj.position.y-=18;
+       }
        root.add(obj);sights.set(key,obj);
      }
    }
@@ -193,7 +221,7 @@
        root.add(group);sights.set(key,group);
      }
    }
-   for(const [key,object] of sights)if(!active.has(key)){object.removeFromParent();sights.delete(key)}
+   for(const [key,object] of sights)if(!active.has(key)){retire(object);sights.delete(key)}
  }
 
  function cockpit(){
@@ -228,10 +256,14 @@
      $('#fork-wide').style.order=side?0:1;
    }
    if(missed&&f.onboard&&lastEvent!=='Missed exit'){lastEvent='Missed exit';audio.freight('miss');notice.unshift({message:'Express bonus lost',duration:2200,until:0})}
-   text('haul-region',`${road}   /   ${Math.floor(s)} m`);
+   const frame=endlessHighwayPoint(course,s),preview=endlessHighwayPoint(course,s+clamp(Math.abs(t.speed)*2.4,38,145));
+   const grade=Math.round(frame.grade*100),delta=preview.heading-frame.heading;
+   const angle=Math.atan2(Math.sin(delta),Math.cos(delta));
+   const turn=Math.abs(angle)>.28?(angle>0?'↰':'↱')+(Math.abs(angle)>1?' Hairpin':' Bend'):'';
+   text('haul-region',`${turn||road}  ·  ${Number.isFinite(grade)?(grade>0?'+':'')+grade+'%':'—'}  ·  ${Math.floor(s)} m`);
    const sk=skillProgression.snapshot(),score=arcadeScore.snapshot(),a=activeAbilities.snapshot();
    text('combo-now',`×${score.multiplier}  ${score.pending} pts`);
-   text('points',`${score.banked} banked${arcadeBonuses?' · $'+arcadeBonuses:''}`);
+   text('points',`Combo $${arcadeBonuses||0} · Freight $${f.earnedCash||0}`);
    text('level',`Rig ${LongHaulRating(arcadeCachedSave?.deliveries).rank}  ·  ${sk.xpIntoLevel} XP`);
    // The chase camera crosses the lower HUD during a skipped intro.
    // Use run time so slow rendering cannot reveal the gauges too early.
@@ -245,7 +277,8 @@
    }
    for(const key of ['q','e']){
      const el=act(key==='q'?'abilityQ':'abilityE'),id=sk.slots[key],rest=Math.ceil(a.cooldowns[id]||0);
-     const caption=rest?rest+'s':ABILITY_DEFINITIONS[id].shortName;
+     const charging=a.pulses.find(p=>p.charge>0);
+     const caption=id==='road-shield'&&a.shield.charges?`${a.shield.charges} HIT · ${Math.ceil(a.shield.remaining)}s`:id==='shockwave'&&charging?Math.round(100-200*charging.charge)+'%':rest?rest+'s':ABILITY_DEFINITIONS[id].shortName;
      const hotkey=$('#trigger-'+key.toUpperCase());
      hotkey.disabled=rest>0;text(hotkey.id,key.toUpperCase()+' · '+caption);
      if(el.textContent!==caption)el.textContent=caption;el.disabled=rest>0;
@@ -253,10 +286,19 @@
    const now=r.rawTime;
    while(notice.length&&notice[0].until&&notice[0].until<now)notice.shift();
    let warning=t.tipped?'Rolled · recover':t.rollMode==='critical'?'Tip risk · countersteer':r.stuckSeconds>2.8?'Stuck · recover':meters.get('fuel').value<=.01?'Empty · recover':'';
-   const key=body.classList.contains('handheld')?'ACT':'F';
+   const key=body.classList.contains('handheld')?'FIX':'F';
    if(warning&&!warning.startsWith('Tip risk'))warning+=' · '+key;
+   else if(!warning&&Math.abs(t.speed)<1.1&&meters.get('truck-condition').value<99&&surfaceAt(t.position).surface!=='off-road'){
+     const reset=8-(r.rawTime-Math.max(r.lastRecoveryTime??-100,skillLastRepairTime));
+     warning=reset>0?'Crew · '+Math.ceil(reset)+'s':key+' · Repair +18% / 5s';
+   }
+   else if(!warning&&t.breakaway>.55)warning='Sliding · ease off and countersteer';
+   else if(!warning&&t.drift?.active)warning='Drift · '+Math.round(t.drift.charge*100)+'%';
    else if(!warning&&Math.abs(skillSteeringDamage)>.12)warning=Math.abs(t.speed)<1.1&&surfaceAt(t.position).surface==='road'?`${key} · Repair +5s`:`Pull ${skillSteeringDamage>0?'left':'right'} · stop to repair`;
    else if(!warning&&!/^OPEN ROAD|^RAIN/.test(arcadeEventLabel))warning=arcadeEventLabel;
+   const action=act('interact');
+   const actionText=t.tipped||r.stuckSeconds>2.8||meters.get('fuel').value<=.01?'RESET':'FIX';
+   if(action.textContent!==actionText)action.textContent=actionText;
    const current=notice[0];
    if(!warning&&current&&!current.until)current.until=now+current.duration/1000;
    const msg=warning||current?.message||freightStorageStatus||(!settings.reducedEffects&&arcadeWetness>.35?'Rain · reduced grip':'');

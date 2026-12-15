@@ -121,10 +121,24 @@
           if(overlap?.kind==="ramp")vehicle.lane=-Math.sign(overlap.lane)*Math.min(5,spawn.edge.width*.22);
           if(overlap?.kind==="roadblock")vehicle.lane=overlap.safeLane;
           resetComicTrafficVehicle(vehicle);
-          vehicle.speed=(freightPacing?.trafficSpeed??12)+vehicle.kind*2+(freightPacing?0:difficulty);vehicle.hit=false;vehicle.passed=false;vehicle.skillDisabled=0;vehicle.minClearance=Infinity;vehicle.nearSpeed=0;vehicle.active=true;vehicle.id=`traffic:${++arcadeTrafficSerial}`;engine.n.longHaulDestructibles.register(vehicle.id,vehicle.kind);
+          vehicle.cruise=vehicle.speed=(freightPacing?.trafficSpeed??12)+vehicle.kind*2+(freightPacing?0:difficulty);vehicle.hit=false;vehicle.passed=false;vehicle.skillDisabled=0;vehicle.minClearance=Infinity;vehicle.nearSpeed=0;vehicle.active=true;vehicle.id=`traffic:${++arcadeTrafficSerial}`;engine.n.longHaulDestructibles.register(vehicle.id,vehicle.kind);
         }
         if(["destroyed","retired"].includes(engine.n.longHaulDestructibles.get(vehicle.id)?.state)){vehicle.group.visible=false;continue;}
         // Traffic advances in road coordinates independently of the player.
+        // Safe headway includes braking distance, upcoming curvature and rain.
+        const preview=arcadePathPoint(vehicle.path,vehicle.progress+vehicle.direction*36,vehicle.lane);
+        const here=arcadePathPoint(vehicle.path,vehicle.progress,vehicle.lane);
+        const turn=preview&&here?Math.acos(clamp(Math.cos(preview.heading-here.heading),-1,1)):0;
+        let target=(vehicle.cruise??vehicle.speed)*(1-.19*arcadeWetness)/(1+.65*turn);
+        const follow=(gap,speed)=>{
+          if(gap>0&&gap<12+vehicle.speed*(1.4+arcadeWetness))
+            target=Math.min(target,Math.max(0,speed+(gap-10-vehicle.speed*1.25)*.62));
+        };
+        for(const other of arcadeVehicles)if(other!==vehicle&&other.active&&!other.comicFlight&&other.path===vehicle.path&&other.direction===vehicle.direction&&Math.abs(other.lane-vehicle.lane)<3.3)
+          follow((other.progress-vehicle.progress)*vehicle.direction,other.speed);
+        if(vehicle.direction===direction&&here&&Math.abs((truck.position.x-here.x)*Math.cos(here.heading)-(truck.position.z-here.z)*Math.sin(here.heading))<3.4)
+          follow(-oldRelative,truck.speed);
+        vehicle.speed+=clamp(target-vehicle.speed,-8*dt,2.8*dt);
         vehicle.skillDisabled=Math.max(0,(vehicle.skillDisabled||0)-dt);vehicle.progress+=vehicle.direction*vehicle.speed*dt*(vehicle.skillDisabled>0?.35:1);
         const pos=arcadePathPoint(vehicle.path,vehicle.progress,vehicle.lane);if(!pos){vehicle.active=false;vehicle.group.visible=false;continue}
         if(course.endless&&freightProtectedProgress(endlessHighwayProgress(course,pos))&&Math.hypot(pos.x-truck.position.x,pos.z-truck.position.z)>60){vehicle.active=false;vehicle.group.visible=false;continue}
@@ -182,7 +196,7 @@
         const distance=Math.max(1,Number(course.scoring?.parDistance)||1),cruiseSpeed=Math.max(1,readDynamics().maximumForwardSpeed*.65),expectedSeconds=Math.max(30,distance/cruiseSpeed);
         return 60/expectedSeconds*(.7+Math.max(0,throttle)*.3+(boost?.25:0))*dt*efficiency;
       }
-      return (.014+Math.abs(state.speed)*.0018+throttle*.026+(boost?.12:0))*dt*efficiency;
+      return (.014+Math.abs(state.speed)*.0018+throttle*.026)*dt*efficiency;
     }
     function arcadeSettleFailedRun(){
       if(!arcadeCampaign()||arcadeSettledRun===runKey)return;
@@ -237,12 +251,12 @@
     const arcadeGarageCatalog=[
       {id:"fuel",label:"EXTENDED TANK",description:"Adds 24% effective tank range per level",base:230,max:5},
       {id:"efficiency",label:"ECO TUNE",description:"Adds 19% effective fuel range per level",base:260,max:5},
-      {id:"transmission",label:"GEARBOX",description:"Adds 1.7 m/s top speed and 0.28 m/s² acceleration per level",base:380,max:5},
+      {id:"transmission",label:"GEARBOX",description:"Adds 1.7 m/s gearing range and 0.28 m/s² acceleration per level",base:380,max:5},
       {id:"tires",label:"HIGHWAY TIRES",description:"Adds highway and road grip per level",base:260,max:5},
       {id:"suspension",label:"SUSPENSION",description:"Adds 0.07 m suspension travel per level",base:290,max:5},
       {id:"armor",label:"CRASH GUARD",description:"Reduces truck impact damage by 8% per level",base:300,max:5},
-      {id:"boost",label:"NITRO SYSTEM",description:"Increases boost force and top speed per level",base:420,max:5},
-      {id:"engine",label:"TURBO DIESEL",description:"Adds 2.8 m/s top speed and 0.7 m/s² acceleration per level",base:650,max:5},
+      {id:"boost",label:"NITRO SYSTEM",description:"Adds thrust under boost",base:420,max:5},
+      {id:"engine",label:"TURBO DIESEL",description:"Adds 2.8 m/s gearing range and 0.7 m/s² acceleration per level",base:650,max:5},
       {id:"brakes",label:"ROAD BRAKES",description:"Adds 1.5 m/s² braking force per level",base:480,max:5},
       {id:"handling",label:"STABILITY KIT",description:"Increases steering response per level",base:550,max:5}
     ];

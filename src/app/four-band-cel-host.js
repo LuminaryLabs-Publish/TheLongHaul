@@ -43,28 +43,65 @@
     terrain:`
       float meadow=lhNoise(lhXZ*.039+lhNoise(lhXZ*.12)*.38);
       float tuft=lhNoise(lhXZ*.61)*(1.0-smoothstep(.4,2.5,lhPixel));
-      vec3 cover=texture2D(uLHGrain,lhXZ/13.).rgb-.5;
+      vec3 cover=texture2D(uLHGrain,lhXZ/13.+.12*meadow).rgb-.5;
+      cover+=.63*(texture2D(uLHGrain,mat2(.84,.54,-.54,.84)*lhXZ/29.).gbr-.5);
       float mixField=lhNoise(lhXZ*.011+meadow*.36);
       float bank=1.-abs((normal*mat3(viewMatrix)).y);
+      float strata=sin((cameraPosition-vViewPosition*mat3(viewMatrix)).y*.75+meadow*4.);
+      lhBody*=1.+.13*strata*smoothstep(.1,.6,bank)*(1.-smoothstep(.3,2.,lhPixel));
       float soil=smoothstep(.18,.52,bank+meadow*.24+mixField*.36);
       vec3 pasture=mix(vec3(.65,.88,.68),vec3(1.41,1.18,.69),smoothstep(-.32,.28,mixField+meadow*.5));
       lhBody=mix(lhBody*uLHSeason,vec3(.78,.84,.9),uLHClimate.y);
-      lhBody*=mix(pasture,vec3(1.36,.86,.71),soil);
+      // Deep green understory shifts toward slate and ochre at exposed cuts.
+      vec3 shale=mix(vec3(.097,.113,.136),vec3(.34,.236,.159),clamp(.46+.29*strata+meadow,0.,1.));
+      float cliff=smoothstep(.07,.32,bank+meadow*.09);
+      vec3 forestFloor=mix(vec3(.26,.48,.52),vec3(.92,.71,.43),smoothstep(-.3,.35,mixField+meadow*.51));
+      lhBody*=mix(pasture*forestFloor,vec3(.9,.69,.53),soil);
+      lhBody=mix(lhBody,shale*lhBand*lhShadowFactor,cliff);
       lhBody*=max(.32,1.+.27*tuft+.24*meadow+dot(cover,vec3(.91,.51,-.18))*uLHReady);`,
     road:`
       float aggregate=lhNoise(lhXZ*6.0)*(1.0-smoothstep(.04,.2,lhPixel));
       vec3 detailSample=texture2D(uLHGrain,lhXZ/8.).rgb-.5;
+      detailSample+=.65*(texture2D(uLHGrain,mat2(.8,.6,-.6,.8)*lhXZ/19.).rgb-.5);
       float wear=dot(detailSample,vec3(.87,.32,-.17))*uLHReady;
       float across=abs(vLHPaving.x-.5)*2.;
       float edge=smoothstep(.85,.998,across);
       float tracks=sin(across*31.416);
       float dry=1.-uLHWeather*.6;
+      // Painted edge ticks stay attached to the arc-length UVs; attenuate the
+      // pattern before it reaches subpixel frequency.
+      float roadPhase=vLHPaving.y*4.;
+      float tooth=(1.-smoothstep(.07,.21,abs(fract(roadPhase)-.5)))*(1.-smoothstep(.12,.48,fwidth(roadPhase)));
+      float rumble=smoothstep(.918,.932,across)*(1.-smoothstep(.967,.981,across));
+      float verge=smoothstep(.979,.985,across);
+      float skyBreak=lhNoise(lhXZ*.016+lhNoise(lhXZ*.09)*.06);
+      lhBody*=vec3(.89,.99,1.11)*mix(.63,1.16,smoothstep(-.23,.15,skyBreak));
+      lhBody=mix(lhBody,vec3(.91,.47,.094)*lhShadowFactor,(.74*rumble*tooth+.86*verge)*clamp(.89+wear*.42,.45,1.));
       lhBody*=max(.48,1.+.19*lhNoise(lhXZ*.27)+.23*uLHRoad.x*aggregate+wear*(.55+1.45*uLHClimate.z)-.09*uLHRoad.y*tracks*tracks);
       lhBody+=vec3(.034,.024,.014)*edge*dry*uLHRoad.z*(1.+wear);
+      // Wet aggregate breaks up both sky reflections and the solar streak.
+      vec3 wetEye=normalize(vViewPosition);
+      float sky=pow(1.-clamp(dot(normal,wetEye),0.,1.),4.);
+      float streak=pow(max(0.,dot(reflect(-wetEye,normal),normalize(uLHFourBandSun))),32.);
+      float film=uLHWeather*smoothstep(-.45,.48,wear+.35*tracks*tracks+.21);
       lhBody*=1.-.19*uLHWeather*uLHRoad.w;
+      lhBody+=film*(vec3(.19,.26,.33)*sky+vec3(.68,.52,.31)*streak*lhShadowFactor);
       lhBody=mix(lhBody,vec3(.64,.7,.74),uLHClimate.y*.36);
       lhBody+=uLHClimate.w*vec3(.14,.068,.022)*pow(max(0.,cos(lhXZ.y*.09817477)),8.)*smoothstep(.2,.94,across);`
   };
+  // Weathered ledges and broken leaf masses share a single draw per lot.
+  groundFinish.grove=`
+    vec3 world=cameraPosition-vViewPosition*mat3(viewMatrix);
+    vec2 st=world.xz+world.y*vec2(.41,.83);
+    float grain=lhNoise(st*1.74);
+    float chips=lhNoise(st*.35+grain*.26);
+    float crack=fract(world.y*.47+lhXZ.x*.071+chips*.43+grain*.14);
+    float veins=smoothstep(.04,.17,crack)*(1.-smoothstep(.23,.87,lhPixel));
+    float leaves=step(.035,max(lhPigment.g-lhPigment.r,lhPigment.r-lhPigment.b-.19));
+    float mottled=step(.08,grain+chips*.73)*.51+grain*.41+chips*.7;
+    lhBody*=mix(.67+.29*veins+chips*.64+grain*.19,.81+mottled,leaves);
+    lhBody+=vec3(.098,.067,.029)*smoothstep(.25,.5,chips+grain*.37)*lhFacing;
+    lhBody=mix(lhBody,vec3(.68,.77,.87),uLHClimate.y*lhFacing);`;
   function role(m){return m.userData?.lhCelKind||(m.alphaTest>0?'foliage':m.metalness>.4?'metal':'structure');}
   function eligible(m,obj){
     const policy=style.roles[role(m)]??style.roles.structure;
@@ -159,6 +196,8 @@
           vec2 lhXZ=(cameraPosition-vViewPosition*mat3(viewMatrix)).xz;
           float lhPixel=length(fwidth(lhXZ));
           ${finish}`:""}
+        float sunlight=lhFacing*lhShadowFactor;
+        lhBody*=mix(vec3(.73,.85,1.1),vec3(1.23,1.055,.83),sunlight)*(1.-uLHWeather*.18);
         lhBody*=mix(vec3(.06,.115,.22),vec3(1.),uLHClimate.x);
         outgoingLight=max(lhBody+lhSpecular+lhPigment*lhRim,vec3(0.0))+totalEmissiveRadiance;
         #include <opaque_fragment>`);

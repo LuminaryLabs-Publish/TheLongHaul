@@ -38,7 +38,12 @@ export function sweptVehicleImpact(a0,a1,b0,b1){
 export const IMPACT_PROFILE=Object.freeze({id:'comic-truck-impact-v1',truckId:'long-haul-truck',scrapeSpeed:.75,solidSpeed:5,heavySpeed:18,maxContacts:64,maxRecentEvents:256,maxVelocityDelta:22,maxYaw:.22,hitStopScale:1});
 export function resolveImpactResponse(event,profile=IMPACT_PROFILE){
  const speed=event.closingSpeed,mass=clamp(finite(event.effectiveMass,6500),100,100000),target=clamp(finite(event.targetMass,1400),100,100000);
- const delta=clamp(speed*(1+.18)*target/(mass+target),0,profile.maxVelocityDelta);
+ // Relative normal speed already excludes tangential motion. A high
+ // speed scrape dissipates less energy than a head-on hit at the same pace.
+ const planar=Math.hypot(finite(event.relativeVelocity?.x),finite(event.relativeVelocity?.z));
+ const incidence=clamp(speed/Math.max(speed,planar,.001),0,1);
+ const crush=clamp((speed-30)/65,0,1)*incidence;
+ const delta=clamp(speed*(1+.18*incidence)*target/(mass+target),0,profile.maxVelocityDelta);
  const x=event.normal.x*delta,z=event.normal.z*delta;
  const torque=event.contactOffset.z*x-event.contactOffset.x*z;
  const headingDelta=clamp(torque*.008,-profile.maxYaw,profile.maxYaw);
@@ -47,7 +52,7 @@ export function resolveImpactResponse(event,profile=IMPACT_PROFILE){
  return {tier,severity,impulse:{x,z,y:0,headingDelta,yawDelta:headingDelta*2,
   rollDelta:clamp((x*Math.cos(event.heading)-z*Math.sin(event.heading))*.06,-.8,.8),kind:'comic-impact',allowTip:severity>.85},
   hitStop:(tier==='scrape'?0:.2)*clamp(finite(profile.hitStopScale,1),0,1),
-  truckDamage:tier==='scrape'?speed*.35:12+Math.min(10,speed*.3),cargoDamage:tier==='scrape'?0:4,
+  truckDamage:tier==='scrape'?speed*.35:12+Math.min(10,speed*.3)+20*crush,cargoDamage:tier==='scrape'?0:4+10*crush,
   targetDamage:speed*speed*mass/(mass+target)*.23};
 }
 export function createImpactKit(options={}){

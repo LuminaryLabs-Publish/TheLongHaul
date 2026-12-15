@@ -16,7 +16,7 @@ try {
   observations=await preparePage(context,server.url,{seed:'road-matrix-1',quality:true});page=observations.page;
   await page.waitForFunction(()=>Boolean(window.__longHaulRoadsReady),null,{timeout:15000});
   const menu=page.locator('#campaign-coming-soon');
-  check('Campaign is disabled with preserved title',await menu.isDisabled()&&(await menu.textContent()).includes('Coming Soon')&&await menu.locator('s').textContent()==='Campaign');
+  check('Campaign removed from title',await menu.count()===0);
   await page.screenshot({path:path.join(output,'title.png')});
   await beginRun(page);await freezeClock(page);await page.keyboard.press('w');
   for(let i=0;i<90;i++)await stepClock(page,1/60);

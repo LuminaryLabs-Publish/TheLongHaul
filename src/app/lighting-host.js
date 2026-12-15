@@ -20,18 +20,22 @@
     [hemi.groundColor,policy.groundColor,0x726f67],
     ...(fill?[[fill.color,policy.fillColor,0xb6c6d8]]:[])
   ].map(([target,clear,storm])=>({target,clear:new THREE.Color(clear),storm:new THREE.Color(storm)}));
+  const sunGold=new THREE.Color(0xffcf92),skyBlue=new THREE.Color(0x95caff);
+  tones[0].clear.lerp(sunGold,.71);
+  tones[1].clear.lerp(skyBlue,.6);
   const prior=arcadeVisualFrame;
   let updates=0,weather=0;
   arcadeVisualFrame=function finalIlluminationFrame(now){
     prior(now); // Existing host chooses shadow candidates and its snapped anchor.
     const amount=clamp(arcadeWeatherAmount,0,1);
-    if(amount!==weather){
+    if(amount!==weather||updates===0){
       weather=amount;
       for(const tone of tones)tone.target.copy(tone.clear).lerp(tone.storm,weather);
+
     }
     const base=policy.clear,rain=policy.rain;
-    sun.intensity=mix(base.sun,rain.sun,weather);
-    hemi.intensity=mix(base.hemisphere,rain.hemisphere,weather);
+    sun.intensity=mix(base.sun*1.19,rain.sun,weather);
+    hemi.intensity=mix(base.hemisphere*.86,rain.hemisphere,weather);
     if(fill)fill.intensity=mix(base.fill,rain.fill,weather);
     const focus=(typeof worldPresentationActive==='function'?worldPresentationActive():currentScene()==='driving'&&course)
       ?window.__longHaulShadowFocus??(typeof worldObserver==='function'?worldObserver():readTruck()).position:null;

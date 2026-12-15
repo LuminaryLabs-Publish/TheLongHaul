@@ -11,7 +11,7 @@ assert.match(presentation,/menuButtons\s*=\s*menuItems\.map/);
 assert.match(presentation,/window\.addEventListener\('resize',arrangeTitle/);
 assert.doesNotMatch(presentation,/\.replaceWith\(.*start-btn/);
 assert.match(markup,/id="start-btn"[^>]*type="button"/);
-assert.match(markup,/id="campaign-coming-soon"[^>]*disabled/);
+assert.doesNotMatch(markup,/campaign-coming-soon/);
 assert.match(markup,/id="settings-btn"[^>]*type="button"/);
 assert.match(markup,/class="title-wordmark" role="heading"/);
 assert.match(markup,/style="visibility:hidden"/);

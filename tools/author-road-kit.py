@@ -108,6 +108,63 @@ cube('silo.conveyor','honey',0,25,2,27,1.5,3)
 cube('silo.hatch','blue',0,28,7,6.3,3.5,7.3)
 
 
+# Replaceable side plates with recessed ribs and a deployed reflector strip.
+for side in (-1,1):
+    for i in range(3):
+        z=-3.42+i*1.21
+        cube('plates.shell','ink',side*1.79,1.94,z,.25,1.24,1.19,r=.09)
+        cube('plates.face','steel',side*1.922,1.96,z,.105,1,1.04,r=.11)
+        cube('plates.rib','ink',side*1.99,1.96,z,.05,.14,.73)
+        cube('braced.stripe','honey',side*2.026,1.96,z,.05,.09,.68)
+    cube('plates.wrap','steel',side*1.42,1.92,-4.17,.87,1.08,.21,r=.1)
+    for j in range(3):
+        cube('plates.slot','ink',side*1.44,1.63+j*.28,-4.3,.61,.15,.059,side*16)
+        cube('braced.led','honey',side*1.44,1.63+j*.28,-4.35,.51,.09,.055,side*16)
+    cube('plates.bumper','ink',side*1.59,1.22,-4.37,.76,.25,.5,r=.07)
+
+palette.update(lacquer=(0xe43d18,.32,.29),signal=(0xff331e,.26,.13))
+# Switchback edition. All fixed hardware shares the falcon paint batches.
+# Recessed chevron tailboard, double D-ring hitch and underride bar.
+cube('falcon.recess','ink',0,2.48,-4.39,2.69,.93,.12,r=.06)
+cube('falcon.enamel','lacquer',0,2.48,-4.464,2.52,.78,.08)
+cube('falcon.trim','steel',0,2.98,-4.43,3.55,.095,.1)
+cube('falcon.lock','ink',0,2.45,-4.56,.48,.48,.1,45)
+cube('falcon.lockCore','honey',0,2.45,-4.63,.35,.35,.09,45)
+cube('falcon.underbar','ink',0,.83,-4.43,3.59,.31,.29)
+cube('falcon.hitch','steel',0,.78,-4.56,.6,.51,.22)
+cube('falcon.socket','ink',0,.78,-4.7,.35,.3,.11)
+for side in (-1,1):
+    for j in range(2):
+        cube('falcon.tailwing','ivory',side*(.79+.1*j),2.59-.21*j,-4.54,.86-.26*j,.126,.055,side*15)
+    cube('falcon.flap','ink',side*1.45,.65,-4.22,.98,.94,.145,r=.05)
+    cube('falcon.flapTrim','steel',side*1.45,.28,-4.32,.94,.084,.083)
+    cube('falcon.flapLogo','lacquer',side*1.45,.51,-4.32,.3,.3,.064,45)
+    cube('falcon.hook','honey',side*.75,.74,-4.61,.39,.4,.23,r=.085)
+    cube('falcon.hookSlot','ink',side*.75,.74,-4.74,.19,.16,.056)
+    cube('falcon.lightWell','ink',side*1.54,2.23,-4.43,.59,1.43,.27,r=.1)
+    for i in range(3):
+        for radius,depth,z,c in [(.213,.11,-4.59,'steel'),(.178,.094,-4.665,'honey' if i==2 else 'signal')]:
+            cone('falcon.lens',c,side*1.54,1.79+i*.446,z,radius,radius,depth,12,True)
+    # Swept exhaust fairings and spun collars, roof air horns, side fairing.
+    for radius,y,height,c in [(.218,3.47,1.91,'ink'),(.224,3.55,1.58,'steel'),(.211,5.35,.78,'steel'),(.219,5.69,.096,'ink'),(.16,5.74,.03,'ink')]:
+        cone('falcon.stack',c,side*1.41,y,-.08,radius,radius,height)
+    for i in range(5):
+        cone('falcon.vent','ink',side*1.41,3.19+i*.225,-.08,.23,.23,.092)
+    cone('falcon.horn','steel',side*1.29,5.05,1.91,.093,.203,1.47,12,True)
+    cone('falcon.hornInner','ink',side*1.29,5.05,2.655,.16,.16,.026,12,True)
+    cube('falcon.tankStep','steel',side*1.84,1.15,.8,.46,.185,1.38,r=.054)
+    cube('falcon.door','lacquer',side*1.73,2.12,1.32,.12,1.22,1.45,r=.04)
+    for i in range(3):
+        cube('falcon.gill','ink',side*1.81,1.79+i*.16,1.36,.074,.082,.97)
+    cube('falcon.fairing','lacquer',side*1.76,2.47,-1.98,.236,.71,4.31,r=.08)
+    for j in range(4):
+        cube('falcon.pinstripe','ivory',side*1.896,2.51,-3.63+1.042*j,.05,.155,.88)
+        cube('falcon.tieDown','ink',side*1.91,2.45,-4.1+1.042*j,.08,.75,.117)
+    cube('falcon.sill','steel',side*1.78,2.96,-1.98,.255,.129,4.34)
+    cube('falcon.visor','lacquer',side*.86,4.69,2.96,1.72,.154,.75)
+    cone('falcon.beam','ivory',side*1.47,2.28,4.41,.238,.238,.14,16,True)
+    for j in range(3):
+        cube('falcon.intake','ink',side*1.586,2.67+j*.147,3.49,.083,.084,.79)
 bpy.context.view_layer.update()
 data={}
 for kind,colors in parts.items():

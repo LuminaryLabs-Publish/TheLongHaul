@@ -265,7 +265,7 @@ export function createLongHaulMovementV2Kit(N, options = {}) {
           const launchImpulse = finite(request.y) * (request.kind === "launch" ? load.launchScale : load.momentumScale);
           const launch = launchImpulse > 0.6;
           const impactStrength = Math.hypot(finite(request.speedDelta), finite(request.x), finite(request.z)) + Math.abs(rollImpulse) * 4;
-          const impact = request.kind !== "launch" && impactStrength > 0.01;
+          const impact = request.kind !== "launch" && request.kind !== "pulse-drive" && impactStrength > 0.01;
           state = {
             ...state,
             velocity: {
@@ -296,7 +296,9 @@ export function createLongHaulMovementV2Kit(N, options = {}) {
         if (frameDelta <= 0) { world.setResource(TruckState, state); return; }
         const maximumSubstep = Math.max(1 / 240, finite(profile.air?.maximumSubstep, 1 / 120));
         const maximumSubsteps = Math.max(1, Math.floor(finite(profile.air?.maximumSubsteps, 8)));
-        const steps = Math.min(maximumSubsteps, Math.max(1, Math.ceil(frameDelta / maximumSubstep)));
+        // At high closing speeds resolve axle forces at most 0.55 m apart.
+        const distanceSteps=Math.ceil(Math.hypot(state.velocity.x,state.velocity.z)*frameDelta/.55);
+        const steps = Math.min(Math.max(maximumSubsteps,24),Math.max(1,distanceSteps,Math.ceil(frameDelta/maximumSubstep)));
         const dt = steps > 0 ? frameDelta / steps : 0;
         const roundaboutContactImpacts = new Map();
 
@@ -330,29 +332,17 @@ export function createLongHaulMovementV2Kit(N, options = {}) {
           const boostForce = input.rush
             ? clamp(finite(profile.boost?.rushForceMultiplier, 3.8) + Math.max(0, finite(profile.boost?.forceMultiplier, 1.65) - 1.65), 1, 6)
             : input.boost ? clamp(finite(profile.boost?.forceMultiplier, 1.65), 1, 4) : 1;
-          const speedMultiplier = input.rush
-            ? clamp(finite(profile.boost?.rushSpeedMultiplier, 1.8) + Math.max(0, finite(profile.boost?.speedMultiplier, 1.22) - 1.22), 1, 2.2)
-            : input.boost ? clamp(finite(profile.boost?.speedMultiplier, 1.22), 1, 1.8) : 1;
           const normalMaximum = finite(profile.maximumForwardSpeed, 34)
             * (state.surface === "road" ? 1 : state.surface === "shoulder" ? 0.86 : 0.66);
-          const maximumForward = normalMaximum * speedMultiplier;
-          // Sustained overspeed is earned by boost, not by ordinary throttle.
-          // Letting go, braking, leaving reliable road traction, tipping or an
-          // actual impact releases the reserve instead of restoring speed.
-          const holdingThrottle = input.throttle >= 0.5 && input.brake <= 0
-            && !input.handbrake && !input.drift && state.grounded
-            && state.driveTraction >= 0.7 && state.surface === "road";
-          const boosting = input.boost || input.rush;
-          const speedBeforeThrust = Math.max(0, longitudinal);
-          const retainedCruise = holdingThrottle ? Math.max(0, finite(state.boostCruiseSpeed)) : 0;
-          const driveMaximum = Math.max(maximumForward, retainedCruise);
+          // Reference speed sets gearing and steering response only.
+          const boosting=input.boost||input.rush;
           const maximumReverse = finite(profile.maximumReverseSpeed, 10);
 
           const traction = state.grounded ? clamp(finite(state.driveTraction, 1), 0, 1) : 0;
           const effectiveThrottle = input.throttle * traction;
           const effectiveBrake = Math.max(input.brake, drift.active && input.drift ? 0.24 : 0) * traction;
-          const normalizedSpeed = clamp(Math.abs(longitudinal) / Math.max(1, driveMaximum), 0, 1);
-          const torqueCurve = 1 - normalizedSpeed * 0.5;
+          const ratio=Math.abs(longitudinal)/Math.max(1,normalMaximum);
+          const torqueCurve=boosting?.43+.57/(1+.55*ratio):1/(1+.48*ratio);
           if (effectiveThrottle > 0) {
             if (longitudinal < -0.2) longitudinal = Math.min(0, longitudinal + finite(profile.brakeForce, 17) * load.brakeScale * input.throttle * dt);
             else longitudinal += finite(profile.engineAcceleration, 6.1) * load.forceScale * torqueCurve * boostForce * state.surfaceGrip * effectiveThrottle * dt;
@@ -366,7 +356,11 @@ export function createLongHaulMovementV2Kit(N, options = {}) {
             longitudinal = Math.abs(longitudinal) <= resistance ? 0 : longitudinal - Math.sign(longitudinal) * resistance;
           }
           if (state.grounded) {
-            longitudinal -= longitudinal * Math.abs(longitudinal) * finite(profile.aerodynamicDrag, 0.00085) * load.massRatio * dt;
+            // Arcade overdrive compensates rising wind resistance while engaged.
+            // Once released, full drag resumes without resetting momentum.
+            const drag=longitudinal*Math.abs(longitudinal)*finite(profile.aerodynamicDrag,.00085)/load.massRatio;
+            const compensation=boosting&&effectiveThrottle>0&&longitudinal>0?1/(2.4+drag/2):1;
+            longitudinal-=drag*compensation*dt;
             const forwardGrade = -(state.groundNormal.x * forward.x + state.groundNormal.z * forward.z) / Math.max(0.25, state.groundNormal.y);
             // Gravity is mass-independent; the heavier load's reduced available
             // traction above is what makes hills harder to climb.
@@ -376,16 +370,7 @@ export function createLongHaulMovementV2Kit(N, options = {}) {
             // Sliding dissipates motion before the bounded reserve recovers any.
             if (drift.active) longitudinal *= Math.exp(-0.3 * dt);
           }
-          // Ordinary throttle cannot create new overspeed by itself. With no
-          // boost-earned reserve, it may hold the current speed but never
-          // accelerate above the higher of that speed and the normal cap.
-          if (!boosting && retainedCruise <= normalMaximum && longitudinal > normalMaximum)
-            longitudinal = Math.min(longitudinal, Math.max(normalMaximum, speedBeforeThrust));
-          // No automatic post-boost deceleration: throttle can sustain the
-          // speed earned by boost. Coast, grade and brake use their real forces.
-          if (state.grounded) longitudinal = clamp(longitudinal, -maximumReverse,
-            Math.max(driveMaximum, Math.max(0, state.speed)));
-
+          if(state.grounded)longitudinal=Math.max(-maximumReverse,longitudinal);
           const speedRatio = clamp(Math.abs(longitudinal) / Math.max(1, finite(profile.maximumForwardSpeed, 38)), 0, 1);
           const steering = profile.steering ?? DEFAULT_TRUCK_DYNAMICS_PROFILE.steering;
           // Damage produces a stable, bounded pull and weaker steering. A full
@@ -413,24 +398,24 @@ export function createLongHaulMovementV2Kit(N, options = {}) {
           });
           longitudinal += tire.forwardAcceleration * dt;
           lateral += tire.lateralAcceleration * dt;
-          // Preserve the *velocity vector* at boost-earned cruising speed,
-          // including its slip direction, instead of snapping it to the nose.
-          // Only a held accelerator and stable traction can sustain it.
-          if (holdingThrottle && !boosting && retainedCruise > normalMaximum) {
-            const planarSpeed = Math.hypot(longitudinal, lateral);
-            if (planarSpeed > 0.1 && planarSpeed < retainedCruise) {
-              const scale = retainedCruise / planarSpeed;
-              longitudinal *= scale;
-              lateral *= scale;
-            }
-          }
-          const boostCruiseSpeed = holdingThrottle && (boosting || retainedCruise > 0)
-            ? Math.min(normalMaximum * 2.2,
-              Math.max(retainedCruise, boosting ? Math.max(0, Math.hypot(longitudinal, lateral)) : 0))
-            : 0;
-          // Angular velocity is integrated from axle torque. The safety bound
-          // is for numerical robustness, not a steering-derived yaw target.
-          const yawRate = clamp(state.yawRate + tire.yawAcceleration * dt, -3, 3);
+          // This legacy checkpoint field now reports thrust only. No speed floor.
+          const boostCruiseSpeed=boosting?Math.max(0,longitudinal):0;
+          // A locked rear axle can break away. Countersteering reduces the
+          // spin torque while the velocity vector continues along its path.
+          const slip=Math.abs(lateral)/Math.max(4,previousPlanarSpeed);
+          const lock=input.handbrake?1:drift.active?.47:0;
+          const breakaway=state.grounded?clamp((slip-.12)*3+lock*.46,0,1)
+            *clamp((previousPlanarSpeed-12)/13,0,1):0;
+          const spin=breakaway*(1+.35*loadRatio)*(1.6-.6*state.surfaceGrip)
+            *(steerIntent*3.1-Math.sign(lateral)*lock*1.4);
+          // At full slip both axles saturate and cancel their yaw moments.
+          // Ease the nose back into the velocity vector as the driver
+          // lets the wheel centre. Drift reduces the assist. Handbrake or lost grip disables it.
+          const align=tire.traction*(1-lock)*(1-Math.abs(steerIntent))*
+            clamp((longitudinal-8)/12,0,1)*clamp(state.surfaceGrip,0,1);
+          const slipAngle=Math.atan2(lateral,Math.max(1,longitudinal));
+          const restoring=align*clamp(6*slipAngle-3.6*state.yawRate,-1.8,1.8);
+          const yawRate=clamp(state.yawRate+(tire.yawAcceleration+spin+restoring)*dt,-3,3);
           const heading = normalizeAngle(state.heading + yawRate * dt);
           const nextForward = { x: Math.sin(heading), z: Math.cos(heading) };
           const nextRight = { x: nextForward.z, z: -nextForward.x };
@@ -571,6 +556,7 @@ export function createLongHaulMovementV2Kit(N, options = {}) {
             boostCruiseSpeed: roundaboutContactImpacts.size ? 0 : boostCruiseSpeed,
             longitudinalSpeed: longitudinal,
             lateralSpeed: lateral,
+            breakaway,
             driftAngle,
             drift,
             weightTransfer,

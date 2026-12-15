@@ -162,13 +162,16 @@ function advance(abilities, seconds, options = {}) {
   assert.equal(abilities.absorbDamage(9, { active: true }).damage, 9);
 }
 
-// Acquired Shockwave expands into nearby hazards once each, and does not clear
-// objects beyond its radius. Re-equipping never refreshes its cooldown.
+// Acquired Shockwave charges, then hits forward hazards once each and ignores
+// side and rear targets. Re-equipping never refreshes its cooldown.
 {
   const abilities = createActiveAbilities({ levels: { shockwave: 1 }, slots: { q: "shockwave", e: "road-shield" } });
   abilities.activate("q", context());
-  const obstacles = [obstacle("near", 3, 5), obstacle("edge", 0, 12), obstacle("far", 0, 20), obstacle("car", -4, 0, { destructible: false })];
-  const events = advance(abilities, 0.7, { obstacles }).filter(event => event.kind === "ability-hit");
+  const obstacles = [obstacle("near", 3, 5), obstacle("edge", 0, 12), obstacle("far", 0, 160), obstacle("rear",0,-5), obstacle("side",10,2), obstacle("car", -4, 12, { destructible: false })];
+  assert.equal(advance(abilities,.4,{obstacles}).length,0);
+  const release=advance(abilities,1,{obstacles});
+  assert.equal(release.filter(e=>e.kind==="pulse-drive"&&e.speedDelta===12).length,1);
+  const events = release.filter(event => event.kind === "ability-hit");
   assert.deepEqual(events.map(event => event.obstacleId).sort(), ["car", "edge", "near"]);
   assert.equal(events.find(event => event.obstacleId === "car").destroy, false);
   assert.equal(abilities.snapshot().pulses.length, 0);

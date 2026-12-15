@@ -1,3 +1,5 @@
+import {buildGrove} from '../game/pass-groves.mjs';
+globalThis.LongHaulGrove=buildGrove;
 import {roadKit} from '../game/road-kit.mjs';
 globalThis.LongHaulKit=roadKit;
 globalThis.LongHaulRating=haulRating;

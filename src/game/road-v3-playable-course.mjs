@@ -14,6 +14,8 @@ import { createGroundLevelAccess, validateGroundLevelAccess, removeOpeningBridge
 import { isCohesiveTerminalRun, cohesiveOpeningElevation, cohesiveOpeningWidth } from './terminal-direct-road.mjs';
 import { isProceduralSafeRun, selectProceduralCourseEdges } from './procedural-road-safety.mjs';
 
+import {mountainRun,mountainSampler,mountainStructure} from './pass-alignment.mjs';
+const samplerFor=seed=>mountainRun(seed)?mountainSampler(seed):createTerrainRoadV3Sampler(seed);
 const contexts=new WeakMap();
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const v2Course=seed=>({seed,generatorVersion:ROAD_GENERATOR_VERSION});
@@ -27,7 +29,10 @@ function translate(context,source,progress) {
   const frame=align(context,progress),dx=source.x-original.x,dz=source.z-original.z;
   const nx=original.nx??Math.cos(original.heading),nz=original.nz??-Math.sin(original.heading);
   const tx=Math.sin(original.heading),tz=Math.cos(original.heading);
-  const lateral=dx*nx+dz*nz,forward=dx*tx+dz*tz;
+  // Mountain forks run parallel to the Z axis. Transporting longitudinal
+  // offsets from the old winding V2 trunk would separate their deck heights.
+  const lateral=mountainRun(seed)?-dx:dx*nx+dz*nz;
+  const forward=mountainRun(seed)?-dz:dx*tx+dz*tz;
   const extraY=Number.isFinite(source.y)&&Number.isFinite(original.y)?clamp(source.y-original.y,-4,4):0;
   const cohesive=isCohesiveTerminalRun(seed);
   // Grade the starting highway into the same local terrain level as the
@@ -38,7 +43,7 @@ function translate(context,source,progress) {
   const roadY=cohesive?cohesiveOpeningElevation(progress,baseline,frame.y):frame.y;
   // New safe-road policy uses zero crossfall on branching roads. Otherwise
   // a narrow shortcut can exceed grade limits while the highway remains flat.
-  const bank=isProceduralSafeRun(seed)?0:frame.bank;
+  const bank=isProceduralSafeRun(seed)&&!mountainRun(seed)?0:frame.bank;
   const point={x:frame.x+frame.nx*lateral+Math.sin(frame.heading)*forward,
     y:roadY+bank*lateral+extraY,
     z:frame.z+frame.nz*lateral+Math.cos(frame.heading)*forward,
@@ -60,6 +65,9 @@ function translateEdge(context,edge) {
   for(let i=0;i<samples.length;i++){
     const a=samples[Math.max(0,i-1)],b=samples[Math.min(i+1,samples.length-1)],
       dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)||1;
+    // The analytical spine owns both sides of a chunk boundary. One-sided
+    // endpoint differences leave a wedge without tire support in a hairpin.
+    if(mountainRun(context.seed)&&edge.type==='endless-highway')continue;
     samples[i].heading=Math.atan2(dx,dz);
     samples[i].nx=dz/len;samples[i].nz=-dx/len;
     samples[i].grade=(b.y-a.y)/len;
@@ -161,7 +169,7 @@ function roundaboutAt(seed,index,context) {
 
 function fromLegacy(source,{revision=1,context=null}={}){
   const seed=source.seed;
-  context??={seed,sampler:createTerrainRoadV3Sampler(seed),edges:new Map()};
+  context??={seed,sampler:samplerFor(seed),edges:new Map()};
   const nextEdges=new Map();
   let edges=source.edges.map(edge=>{
     const cached=context.edges.get(edge.id);
@@ -173,7 +181,10 @@ function fromLegacy(source,{revision=1,context=null}={}){
   if(isCohesiveTerminalRun(seed))edges=edges.filter(edge=>
     !(edge.branchId==='trunk'&&edge.type==='endless-highway'&&edge.endProgress<=320));
   const safeProcedural=isProceduralSafeRun(seed);
-  if(safeProcedural)edges=selectProceduralCourseEdges(edges);
+  if(safeProcedural){
+    edges=selectProceduralCourseEdges(edges,{banked:mountainRun(seed)});
+    if(mountainRun(seed))for(const edge of edges)for(const p of edge.samples)p.structure=mountainStructure(p.progress);
+  }
   context.edges=nextEdges;
   const mapNode=node=>translateOther(context,node,Number.isFinite(node.progress)?node.progress:-node.z);
   const acceptedNodes=safeProcedural?new Set(edges.flatMap(e=>[e.from,e.to])):null;
@@ -303,9 +314,14 @@ export function playableRoadV3Point(course,progress,lateral=0,route='safe') {
   // Existing freight route selection uses two physical entry gates. The
   // station-specific branching remains owned by the reprojected source graph.
   const point=endlessHighwayPoint(v2Course(course.seed),progress,lateral,route);
-  const context=contexts.get(course)??{seed:course.seed,sampler:createTerrainRoadV3Sampler(course.seed)};
+  const context=contexts.get(course)??{seed:course.seed,sampler:samplerFor(course.seed)};
   if(!contexts.has(course))contexts.set(course,context);
-  return translate(context,point,progress);
+  const mapped=translate(context,point,progress);
+  if(mountainRun(course.seed)){
+    mapped.structure=mountainStructure(progress);
+    if(mapped.structure==='tunnel')mapped.clearance=12.8;
+  }
+  return mapped;
 }
 export function playableRoadV3Progress(course,position,hint=null) {
   if(course?.generatorVersion!==ROAD_V3_VERSION)return null;
