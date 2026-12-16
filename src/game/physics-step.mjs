@@ -31,7 +31,7 @@ export function sampleRigSupport(state,center,at,grip=1){
   const height=state.loadFactors?.centerOfMassHeight||1.35;
   const front=clamp(.48-(state.acceleration||0)*height/(9.81*6.1)-(state.loadShift?.z||0)*.05,.18,.82);
   const left=clamp(.5+((state.yawRate||0)*state.speed)*height/(9.81*3.1),.04,.96);
-  let displacement=0,total=0,traction=0;
+  let displacement=0,total=0,traction=0,paved=0,edge=0;
   // Same local hub coordinates as the authored cab. The rear bogie divides
   // its share across two axles while contributing one combined tire force.
   for(const [axle,offset] of [[1,2.55],[0,-.95],[-1,-3.15]])for(const side of [-1,1]){
@@ -39,15 +39,18 @@ export function sampleRigSupport(state,center,at,grip=1){
     const expected=center.height-(nx*dx+nz*dz)/ny;
     const hit=at({x:x+dx,y:y+expected-center.height,z:z+dz});
     const diff=hit.height-expected;
-    const supported=Number.isFinite(diff)&&Math.abs(diff)<.52;
+    const supported=Number.isFinite(diff)&&diff<.52&&diff>-(hit.material&&hit.surface!=="road"?.68:.52);
     const load=supported?(axle>0?front:(1-front)*.5)*(side<0?left:1-left):0;
     const compression=supported?clamp(diff,-.2,.2):-.22;
     const mu=supported?hit.grip??grip:0;
-    wheels.push({axle,side,height:supported?hit.height:expected+compression,normal:hit.normal,deck:hit.deck??null,surface:hit.surface??null,
+    if(hit.surface==='road')paved+=load;
+    if(hit.surface==='shoulder')edge+=load;
+    wheels.push({axle,side,material:hit.material,height:supported?hit.height:expected+compression,normal:hit.normal,deck:hit.deck??null,surface:hit.surface??null,
       load:load*mass*9.81,compression,grip:mu,supported});
     displacement+=compression*load;total+=load;traction+=load*mu;
   }
-  return {...center,wheels,grip:total>0?traction:grip*.35,
+  return {...center,wheels,coverage:total?paved/total:0,
+    classification:total?(paved>=total*.65?'road':paved+edge>0?'shoulder':'off-road'):center.surface,grip:total>0?traction:grip*.35,
     height:center.height+clamp(displacement,-.07,.07)};
 }
 
@@ -69,7 +72,7 @@ export function advanceHitch(solve,truck,previous,dt,length=3.65){
   if(!solved.ok)throw Error('Rejected hitch step '+solved.failedStepId);
   const b=solved.bodies.find(b=>b.id==='load');
   const yawError=angle(h-yaw);
-  const nextRate=clamp(b.angularVelocity[1]+dt*(yawError*(4+Math.abs(truck.speed)*1.55)-rate*2.8),-2,2);
+  const nextRate=clamp(b.angularVelocity[1]+dt*(yawError*(4+Math.abs(truck.speed)*1.55)-rate*(2.8+(truck.stability||0)*Math.abs(yawError)*4)),-2,2);
   const turn=clamp(angle(yaw+dt*nextRate-h),-1.02,1.02);
   const next=h+turn;
   return {pin,yaw:next,rate:nextRate,velocity:b.velocity,x:pin[0]-Math.sin(next)*length,

@@ -131,8 +131,7 @@
    }
    if(id==='recovery'){
      if(t.tipped){
-       forwardBoost.reset();engine.n.longHaulTruck.teleport({...t.lastSafe,speed:0});
-       engine.n.longHaulRun.penalty({id:'recovery-'+run+'-'+cast.sequence,kind:'recovery',label:'Recovery',seconds:lane===0?4:8});
+       RoadRescue.tow();
      }
      skillSteeringDamage*=.25;
      meters.restore('truck-condition',Math.min(14,rank===5&&lane===0?14:3*scale),'recovery');

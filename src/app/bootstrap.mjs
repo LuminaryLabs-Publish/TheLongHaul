@@ -48,7 +48,7 @@ import { createDrivingPickups, PICKUP_DEFINITIONS } from "../game/driving-pickup
 import { createArcadeScore } from "../game/arcade-score.mjs";
 import { freshCampaignSave, readCampaignSave } from "../campaign-policy.mjs";
 import { createEndlessHighway, advanceEndlessHighway, endlessHighwayPoint, endlessHighwayProgress, endlessHighwayStation, nextEndlessLoadingStation, endlessHorizonBounds, isEndlessLoadingZone } from "../game/endless-highway.mjs";
-import { haulRating, createFreightJourney, freightDifficulty, prepareFreightSave } from "../game/freight-journey.mjs?v=tlh-reentry-06";
+import { haulRating, createFreightJourney, freightDifficulty, prepareFreightSave } from "../game/freight-journey.mjs?v=tlh-terrain-07";
 import { CARGO_PROFILES, getCargoProfile, cargoDamageMultiplier } from "../game/cargo-profiles.mjs";
 import { pruneLongHaulContactLedger } from "../game/bounded-contact-ledger.mjs";
 import { buildArcadeRoutes, arcadePathPoint, arcadeRoadProgress, planArcadeEncounters } from "../game/arcade-encounters.mjs";
@@ -63,6 +63,8 @@ import { planRoadsideUtilitiesForCell, utilityCableVertices } from "../game/road
 import { ENVIRONMENT_AUTHORING_SOURCE } from "../game/environment-tile-authoring.mjs";
 import { createEnvironmentTileRenderer, ENVIRONMENT_RENDER_LIMITS } from "../game/environment-tile-renderer.mjs";
 import * as THREE from "three";
+import * as RoadResponse from '../game/road-response.mjs';
+globalThis.RoadResponse=RoadResponse;
 import * as RoadPhysics from '../game/physics-step.mjs';
 import * as TrafficPhysics from '../game/traffic-body-kit.mjs';
 import * as RoadFinish from '../game/finish-maps.mjs';
@@ -93,7 +95,7 @@ Object.assign(globalThis, { LIGHTING_SHADOW_PRESETS, LIGHTING_SOURCE, lightingPr
 Object.assign(globalThis, { ENV_TILE_METERS, ENV_CELL_METERS, ENV_TILE_VARIANTS, ENVIRONMENT_TILE_CATALOG, environmentCellPlanSteps, environmentRoadTileIndices, ENVIRONMENT_AUTHORING_SOURCE, createEnvironmentTileRenderer, ENVIRONMENT_RENDER_LIMITS, planRoadsideUtilitiesForCell, utilityCableVertices });
 Object.assign(globalThis,{PREBUILT_TREE_VERSION,TREE_SPECIES,parsePrebuiltTreeGlb,createPrebuiltTreeMeshes,speciesForTree,isTreeEnvironmentObject,selectVisibleTreeInstances});
 // One controller owns entry readiness. Keep mandatory host installation ordered.
-const RELEASE_TOKEN='tlh-reentry-06';
+const RELEASE_TOKEN='tlh-terrain-07';
 const releaseScript=name=>{
   const url=new URL(name,import.meta.url);
   url.searchParams.set('v',RELEASE_TOKEN);
@@ -116,7 +118,7 @@ try {
     throw new Error('The freight terminal model did not load. Cannot start the terminal without its scenery.');
   for (const name of ['./visual-presentation.js', './hero-truck-host.js', './traffic-vehicles-host.js',
     './lighting-shadow-host.js', './lighting-host.js', './environment-tiles-host.js', './guidance-v2.js',
-    './four-band-cel-host.js', './sobel-outline-host.js', './roadtrip.js', './highway-host.js', './road-materials.js', './comet-host.js']) {
+    './four-band-cel-host.js', './sobel-outline-host.js', './roadtrip.js', './highway-host.js', './road-materials.js', './road-rescue.js', './comet-host.js']) {
     await startup.loadScript(releaseScript(name));
   }
   if (!window.__longHaulVisualsReady) throw new Error('Presentation did not initialize');

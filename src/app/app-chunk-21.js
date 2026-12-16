@@ -20,7 +20,7 @@ skillUpgradePanel.tabIndex = -1;
 $("#game-stage").append(skillUpgradePanel);
 function skillMenuOpen() { return !skillUpgradePanel.hidden; }
 function simulationFrozen() {
-  return currentScene() !== "driving" || launchIntro.active || mapOpen || !arcadeGaragePanel.hidden || skillMenuOpen();
+  return !!globalThis.RoadRescue?.flipping || currentScene() !== "driving" || launchIntro.active || mapOpen || !arcadeGaragePanel.hidden || skillMenuOpen();
 }
 function consumeAction(action) {
   let used = false;
@@ -351,7 +351,7 @@ spendCargoDamage = function(amount, reason) {
 const skillLegacyInteraction = handleInteraction;
 handleInteraction = function(state, run, condition, surface) {
   const primaryInteraction = arcadeNearestGarage(state.position) || (!isContinuousFreight() && skillLegacyPrompt());
-  if (!primaryInteraction && (Math.abs(skillSteeringDamage) > .12 || condition.truck<99) && Math.abs(state.speed) < 1.1 && !state.tipped && run.stuckSeconds < 2.8 && condition.fuel > 0 && surface.surface !== "off-road") {
+  if (!primaryInteraction && (Math.abs(skillSteeringDamage) > .12 || condition.truck<99) && Math.abs(state.speed) < 1.1 && !state.tipped && run.stuckSeconds < 2.8 && condition.fuel > 0 && (course.endless||surface.surface !== "off-road")) {
     if (run.rawTime - Math.max(run.lastRecoveryTime ?? -100, skillLastRepairTime) < 8) { toast("Recovery crew is resetting", "", 1200); return; }
     skillLastRepairTime = run.rawTime;
     engine.n.longHaulRun.penalty({ id: `steering-repair:${run.rawTime.toFixed(6)}`, kind: "repair", label: "Roadside repair", seconds: 5, collision: false });

@@ -46,11 +46,18 @@ export function resolveTruckTireForces(motion, load, profile, contact = {}) {
   // Keep the arcade boost available but reserve steering under heavy demand.
   const demand=clamp(Math.abs(finite(contact.driveAcceleration))/(9.81*Math.max(.22,grip)),0,.91);
   const available=Math.sqrt(1-demand*demand);
-  const frontMu = grip * available * (handbrake ? 0.9 : 1);
+  // Preserve the total grip budget while assigning force to loaded rubber.
+  let front=0,rear=0;
+  if(loadSum>0)for(const w of normal){
+    const budget=w.load*Math.max(0,finite(w.grip,1));
+    if(w.axle>0)front+=budget;else rear+=budget;
+  }
+  const sum=front+rear;
+  const frontMu = grip * (sum?front/sum/frontShare:1) * available * (handbrake ? 0.9 : 1);
   // The handbrake and explicit drift reduce *rear* traction; normal steering
   // does not switch the entire truck into a low-grip animation mode.
   const slideGrip = clamp(0.5 + finite(profile.drift?.gripMultiplier, 0.16), 0.55, 0.95);
-  const rearMu = grip * available * (handbrake ? 0.35 : activeSlide ? slideGrip : 1);
+  const rearMu = grip * (sum?rear/sum/(1-frontShare):1) * available * (handbrake ? 0.35 : activeSlide ? slideGrip : 1);
 
   // Contact-point velocity includes yaw motion: v_contact = v_com + omega x r.
   // Project the front contact sideways onto the wheel's steering direction.

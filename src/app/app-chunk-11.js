@@ -131,6 +131,7 @@ function frame(now) {
   const frozenAtStart=simulationFrozen();
   try {
     if(beforeScene==="generating")performanceStats.measure("generation",stepGeneration);
+    if(beforeScene==="driving")globalThis.RoadRescue?.animate(elapsed);
     if(beforeScene==="driving"&&launchIntro.active)updateLaunchIntro(elapsed);
     if(beforeScene==="paused"&&consume("Escape"))resumeGame();
     let surface=null;
@@ -166,7 +167,7 @@ function frame(now) {
       performanceStats.measure("streaming", updateWorldStreaming);
       performanceStats.measure("horizon", updateHorizonWorld);
       performanceStats.measure("visuals", () => {
-        if (simulate || launchIntro.active) {
+        if ((simulate || launchIntro.active)&&!globalThis.RoadRescue?.flipping) {
           const visualDt = simulate ? dt : 0;
           updateTruckVisual(visualDt);
           updateCloudLayers(readTruck(), skillVisualTime * 1000);

@@ -110,24 +110,53 @@ function makeEarth(THREE) {
     color:0x174f83,roughness:.94,metalness:.02
   }));
   group.add(planet);
+  // Equirectangular map on the sphere. Keep coastlines attached as Earth turns.
+  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=512;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#155eaa';ctx.fillRect(0,0,1024,512);
+  const continents=[
+    [-166,65,-139,70,-109,71,-83,67,-59,52,-74,43,-81,26,-94,30,-89,18,-78,8,-101,17,-117,33,-126,50,-145,59,-168,55],
+    [-81,9,-64,11,-49,1,-35,-6,-47,-25,-56,-36,-67,-55,-75,-45,-71,-22,-81,-5],
+    [-17,18,-8,34,11,37,33,31,43,12,51,11,40,-8,33,-26,19,-35,11,-19,8,3,-8,5],
+    [-10,36,-8,45,6,52,19,70,39,67,66,73,112,73,159,65,176,61,141,48,124,32,106,10,99,23,79,7,68,25,52,28,44,13,33,36,24,40,19,46,13,38,3,43],
+    [113,-22,133,-12,137,-17,144,-11,153,-26,139,-38,130,-32,115,-34],
+    [-73,78,-48,83,-20,79,-43,60],[-180,-68,-90,-73,0,-68,100,-66,180,-70,180,-90,-180,-90]
+  ];
   const random=seededRandom('long-haul-earth-land');
-  for(let i=0;i<15;i++){
-    const latitude=(randomUnit(random)-.5)*2.45,longitude=randomUnit(random)*Math.PI*2;
-    const normal=new THREE.Vector3(
-      Math.cos(latitude)*Math.cos(longitude),Math.sin(latitude),Math.cos(latitude)*Math.sin(longitude)
-    ).normalize();
-    const land=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),new THREE.MeshStandardMaterial({
-      color:i%4===0?0x9b9b6a:i%3===0?0x647e54:0x427b58,roughness:1
-    }));
-    land.position.copy(normal).multiplyScalar(70.2);
-    land.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),normal);
-    land.scale.set(7+randomUnit(random)*11,1.15,4+randomUnit(random)*7);
-    group.add(land);
+  for(const points of continents){
+    ctx.beginPath();
+    for(let i=0;i<points.length;i+=2)ctx.lineTo((points[i]+180)*1024/360,(90-points[i+1])*512/180);
+    ctx.closePath();ctx.fillStyle=points[1]>75||points[1]<-60?'#ecffff':'#589564';ctx.fill();
+    ctx.save();ctx.clip();
+    for(let i=0;i<2400;i++){
+      const y=randomUnit(random)*512;
+      ctx.fillStyle=y>156&&y<220?'#daba7899':'#a7bd6844';
+      ctx.fillRect(randomUnit(random)*1024,y,12,7);
+    }
+    ctx.restore();
   }
-  const cloudMaterial=new THREE.MeshBasicMaterial({
-    color:0xe1eff6,wireframe:true,transparent:true,opacity:.11,depthWrite:false
-  });
-  const clouds=new THREE.Mesh(new THREE.SphereGeometry(71.4,36,28),cloudMaterial);
+  planet.material.color.set(0xffffff);planet.material.map=new THREE.CanvasTexture(canvas);
+  planet.material.map.colorSpace=THREE.SRGBColorSpace;
+  planet.rotation.y=.06;
+  const layer=document.createElement('canvas');layer.width=1024;layer.height=512;
+  const air=layer.getContext('2d');
+  // Narrow, curved high-altitude cloud bands on a second rotating shell.
+  const mist=air.createRadialGradient(0,0,0,0,0,1);
+  mist.addColorStop(0,'rgba(245,252,255,.24)');mist.addColorStop(1,'rgba(245,252,255,0)');
+  air.fillStyle=mist;
+  for(let i=0;i<135;i++){
+    const x=randomUnit(random)*1024,y=40+randomUnit(random)*432;
+    for(let j=0;j<32;j++){
+      const a=j/32;
+      air.setTransform(5+randomUnit(random)*10,0,0,2+randomUnit(random)*6,
+        x+j*2,y+10*Math.sin(a*4+x)+randomUnit(random)*9);
+      air.fillRect(-1,-1,2,2);
+    }
+  }
+  const clouds=new THREE.Mesh(new THREE.SphereGeometry(71,48,36),new THREE.MeshBasicMaterial({
+    map:new THREE.CanvasTexture(layer),transparent:true,depthWrite:false
+  }));
+
   const atmosphere=new THREE.Mesh(new THREE.SphereGeometry(73,40,30),new THREE.MeshBasicMaterial({
     color:0x43aaff,transparent:true,opacity:.2,side:THREE.BackSide,
     blending:THREE.AdditiveBlending,depthWrite:false
@@ -137,57 +166,39 @@ function makeEarth(THREE) {
   return group;
 }
 
-function makeComet(THREE) {
-  const group=new THREE.Group(),random=seededRandom('long-haul-comet-rock');
-  const geometry=new THREE.IcosahedronGeometry(2.9,2),positions=geometry.attributes.position;
-  for(let i=0;i<positions.count;i++){
-    const factor=.83+randomUnit(random)*.34;
-    positions.setXYZ(i,positions.getX(i)*factor,positions.getY(i)*factor,positions.getZ(i)*factor);
-  }
-  positions.needsUpdate=true;geometry.computeVertexNormals();
-  const rock=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:0x5e554e,roughness:1,metalness:.04}));
-  const core=new THREE.Mesh(new THREE.SphereGeometry(1.25,28,20),new THREE.MeshBasicMaterial({
-    color:0xffe4b0,transparent:true,opacity:.96,blending:THREE.AdditiveBlending,depthWrite:false
-  }));
-  const halo=new THREE.Mesh(new THREE.SphereGeometry(5.5,28,20),new THREE.MeshBasicMaterial({
-    color:0xff8d49,transparent:true,opacity:.2,blending:THREE.AdditiveBlending,depthWrite:false
-  }));
-  const fire=new THREE.Mesh(new THREE.SphereGeometry(3.7,24,18),new THREE.MeshBasicMaterial({
-    color:0xff5b2e,transparent:true,opacity:.08,blending:THREE.AdditiveBlending,depthWrite:false
-  }));
-  const light=new THREE.PointLight(0xffa15b,8,100,2);
-  group.add(rock,core,halo,fire,light);
-
-  const tail=new THREE.Group();
-  for(const [width,length,color,opacity] of [
-    [6.4,126,0xff6a32,.38],[4.4,108,0xffb06b,.3],[2.4,91,0x5bc9ff,.22]
-  ]){
-    const ribbon=new THREE.Mesh(new THREE.PlaneGeometry(width,length),new THREE.MeshBasicMaterial({
-      color,transparent:true,opacity,side:THREE.DoubleSide,
-      blending:THREE.AdditiveBlending,depthWrite:false
-    }));
-    ribbon.rotation.x=Math.PI/2;ribbon.position.z=length*.55;tail.add(ribbon);
-  }
-  const particlePositions=new Float32Array(720*3);
-  for(let i=0;i<720;i++){
-    const offset=i*3,t=randomUnit(random),spread=1+t*10;
-    particlePositions[offset]=(randomUnit(random)-.5)*spread;
-    particlePositions[offset+1]=(randomUnit(random)-.5)*spread*.65;
-    particlePositions[offset+2]=4+t*130;
-  }
-  const particleGeometry=new THREE.BufferGeometry();
-  particleGeometry.setAttribute('position',new THREE.Float32BufferAttribute(particlePositions,3));
-  const particles=new THREE.Points(particleGeometry,new THREE.PointsMaterial({
-    color:0xffbd82,size:1.25,sizeAttenuation:true,transparent:true,opacity:.55,
-    blending:THREE.AdditiveBlending,depthWrite:false
-  }));
-  tail.add(particles);group.add(tail);
-  group.userData={tail,core,halo,fire,particles};
-  return group;
+function makeComet(THREE){
+ const material=new THREE.ShaderMaterial({
+   uniforms:{time:{value:0},intensity:{value:1}},transparent:true,depthWrite:false,
+   blending:THREE.AdditiveBlending,
+   vertexShader:`
+     varying vec3 p;
+     void main(){
+       p=position;
+       gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+     }`,
+   fragmentShader:`
+     uniform float time,intensity;
+     varying vec3 p;
+     float hash(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}
+     float noise(vec2 q){
+       vec2 i=floor(q),f=fract(q); f=f*f*(3.-2.*f);
+       return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
+                  mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+     }
+     void main(){
+       vec2 q=p.xy*5.;
+       float r=length(p.xy);
+       vec2 flow=normalize(q+0.0001)*time*3.;
+       float n=noise(q-flow)*.6+noise(q*2.3-flow*2.)*.28+noise(q*5.-flow*4.)*.12;
+       float fire=1.-smoothstep(.28,.99,r+.45*(.5-n));
+       vec3 color=mix(vec3(1.,.075,.008),vec3(1.,.76,.12),fire);
+       color=mix(color,vec3(1.,.99,.86),smoothstep(.72,.98,fire));
+       gl_FragColor=vec4(color,intensity*fire*(1.-smoothstep(.86,1.,r)));
+     }`
+ });
+ return new THREE.Mesh(new THREE.SphereGeometry(1,36,24),material);
 }
-
 export { makeStars, makeEarth, makeComet };
-
 export function landingBoost(seconds,forward) {
   const error=forward?Math.abs(seconds):Infinity;
   if(error<=.100001)return {grade:'Perfect',mph:100,power:3};

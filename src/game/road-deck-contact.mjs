@@ -38,7 +38,7 @@ export function selectRoadDeckContact(position, segments, {travel=.92,reach=.5}=
     // Among physically reachable decks, choose the one just beneath the wheels.
     const gap=foot===null?0:Math.max(0,foot-y);
     const score=gap+distance*.04;
-    if(!best||score<best.score)best={height:y,normal:{x:gx/m,y:1/m,z:gz/m},road:{edge,segmentIndex,t,x:centerX,z:centerZ,y,distance,lateral,heading:Math.atan2(dx,dz)},score};
+    if(!best||score<best.score)best={height:y,normal:{x:gx/m,y:1/m,z:gz/m},road:{edge,width,segmentIndex,t,x:centerX,z:centerZ,y,distance,lateral,heading:Math.atan2(dx,dz)},score};
   }
   return best?{height:best.height,normal:best.normal,road:best.road}:null;
 }

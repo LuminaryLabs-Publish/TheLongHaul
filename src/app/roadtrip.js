@@ -57,7 +57,7 @@
  pausedNav.insertBefore(more,$('#pause-settings-btn'));
  button('trip-map',pausedNav,'Map',()=>{resumeGame();map()});
  // Native controls retain the settings descriptors, storage and update functions.
- const settingsSheet=node('section','cab-controls',stage,`<header><h2>Cab setup</h2></header><div id="cab-rows"></div><details><summary>Driver’s guide</summary><p>W / S · drive and reverse. A / D steer. Hold Space or Turbo for continuous thrust, Shift drifts and X brakes hard. Q and E trigger your left and right skills. Mouse buttons and controller bumpers work too. Open Skills to select a slot and a path. The second rank locks your path. Listen for a rival on the CB. Disable their rig or stay 120 m ahead for five seconds to win. C switches to close chase. M opens the atlas, U builds skills and F repairs or recovers. R restarts. Esc pauses.</p><p>Drive through a colored gate and deliver to blue. Wide protects the load. Hold Express between the posts without hitting anything. On touch, pause for Skills and Map. A missed receiver costs the premium. Clean passes earn XP.</p></details>`);
+ const settingsSheet=node('section','cab-controls',stage,`<header><h2>Cab setup</h2></header><div id="cab-rows"></div><details><summary>Driver’s guide</summary><p>W / S · drive and reverse. A / D steer. Hold Space or Turbo for continuous thrust, Shift drifts and X brakes hard. Q and E trigger your left and right skills. Mouse buttons and controller bumpers work too. Open Skills to select a slot and a path. The second rank locks your path. Listen for a rival on the CB. Disable their rig or stay 120 m ahead for five seconds to win. C switches to close chase. M opens the atlas and U builds skills. Tap F to repair when stopped or flip an overturned rig. Hold F for one second to return to the road. Use B on a controller or the on-screen recovery button. R restarts. Esc pauses.</p><p>Drive through a colored gate and deliver to blue. Wide protects the load. Hold Express between the posts without hitting anything. On touch, pause for Skills and Map. A missed receiver costs the premium. Clean passes earn XP.</p></details>`);
  settingsSheet.hidden=true;
  const back=button('cab-back',settingsSheet.firstElementChild,'Back',()=>$('#settings-back-btn').click());
  const controls=[
@@ -286,9 +286,9 @@
    }
    const now=r.rawTime;
    while(notice.length&&notice[0].until&&notice[0].until<now)notice.shift();
-   let warning=t.tipped?'Rolled · recover':t.rollMode==='critical'?'Tip risk · countersteer':r.stuckSeconds>2.8?'Stuck · recover':meters.get('fuel').value<=.01?'Empty · recover':'';
-   const key=body.classList.contains('handheld')?'FIX':'F';
-   if(warning&&!warning.startsWith('Tip risk'))warning+=' · '+key;
+   const key=body.classList.contains('handheld')?'RESET':'F';
+   let warning=t.tipped?'Tap '+key+' to flip · Hold to recover':t.rollMode==='critical'?'Tip risk · countersteer':r.stuckSeconds>2.8?'Stuck · recover':meters.get('fuel').value<=.01?'Empty · recover':'';
+   if(warning&&!t.tipped&&!warning.startsWith('Tip risk'))warning+=' · '+key;
    else if(!warning&&Math.abs(t.speed)<1.1&&meters.get('truck-condition').value<99&&surfaceAt(t.position).surface!=='off-road'){
      const reset=8-(r.rawTime-Math.max(r.lastRecoveryTime??-100,skillLastRepairTime));
      warning=reset>0?'Crew · '+Math.ceil(reset)+'s':key+' · Repair +18% / 5s';
@@ -298,11 +298,11 @@
    else if(!warning&&Math.abs(skillSteeringDamage)>.12)warning=Math.abs(t.speed)<1.1&&surfaceAt(t.position).surface==='road'?`${key} · Repair +5s`:`Pull ${skillSteeringDamage>0?'left':'right'} · stop to repair`;
    else if(!warning&&!/^OPEN ROAD|^RAIN/.test(arcadeEventLabel))warning=arcadeEventLabel;
    const action=act('interact');
-   const actionText=t.tipped||r.stuckSeconds>2.8||meters.get('fuel').value<=.01?'RESET':'FIX';
+   const actionText=t.tipped||r.stuckSeconds>2.8||meters.get('fuel').value<=.01?'RESET':'HOLD ↺';
    if(action.textContent!==actionText)action.textContent=actionText;
    const current=notice[0];
    if(!warning&&current&&!current.until)current.until=now+current.duration/1000;
-   const msg=warning||current?.message||freightStorageStatus||(!settings.reducedEffects&&arcadeWetness>.35?'Rain · reduced grip':'');
+   const msg=(t.tipped&&warning)||globalThis.RoadRescue?.message||warning||current?.message||freightStorageStatus||(!settings.reducedEffects&&arcadeWetness>.35?'Rain · reduced grip':'');
    text('dispatch-note',msg);$('#dispatch-note').hidden=!msg;
    const box=$('#road-receipt');box.hidden=!receipt||receiptUntil<now;
    if(!box.hidden)text('road-receipt',receipt.title+'  /  '+receipt.info);

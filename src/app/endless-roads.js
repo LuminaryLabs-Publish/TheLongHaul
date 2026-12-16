@@ -330,6 +330,7 @@
     if (isModular() && !simulationFrozen() && currentScene() === 'driving') {
       if (structureRun !== runKey) { structureRun = runKey; previousRoadPosition = null; lastStructureImpact = -Infinity; }
       const truck = readTruck(), progress = isV3() ? endlessHighwayProgress(course,truck.position) : -truck.position.z, p = isV3() ? {...endlessHighwayPoint(course,progress),chunkId:roadChunkAt(course.seed,progress).id} : roadChunkSample(course.seed,progress);
+      if(typeof arcadeRecoveryGrace!=="undefined"&&arcadeRecoveryGrace>0)previousRoadPosition=null;
       const terminalOpening = isV3() && !!course?.freightTerminal &&
         Number.isFinite(progress) && progress >= 0 && progress < 960;
       const contact = terminalOpening ? null :
@@ -338,7 +339,7 @@
         const { contacts, strength, ...resolved } = contact;
         engine.n.longHaulTruck.loadSnapshot({ ...engine.n.longHaulTruck.snapshot(), ...resolved });
         const now = readRun().rawTime;
-        if (strength > 2 && now - lastStructureImpact > .7) {
+        if (!(typeof arcadeRecoveryGrace!=="undefined"&&arcadeRecoveryGrace>0) && strength > 2 && now - lastStructureImpact > .7) {
           lastStructureImpact = now; spendTruckDamage(Math.min(12, 3 + strength * .25), 'road-structure');
           spendCargoDamage(2, 'road-structure'); resetArcadeCombo(contacts.includes('roof') ? 'ROOF CONTACT' : 'BARRIER CONTACT'); audio.hit();
           arcadeRecord('road-structure-contact', { contacts, strength, chunk: p.chunkId });

@@ -12,12 +12,12 @@
    color,transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending
  }));
  const ring=glow(new THREE.RingGeometry(.88,1,48),0xffbd63);
- const flame=glow(new THREE.SphereGeometry(1,20,14),0xff6a20);
+ const flame=makeComet(THREE);
  ring.rotation.x=-Math.PI/2;fx.add(ring,flame);fx.visible=parts.visible=false;
  scene.add(fx,parts);
  const panel=document.createElement('div');
  panel.style.cssText='position:absolute;inset:0;display:none;z-index:95;text-align:center;color:white;font:bold 16px system-ui;text-shadow:0 2px 5px black;touch-action:none';
- panel.innerHTML='<button style="position:absolute;right:3%;top:4%">Skip</button><div style="position:absolute;bottom:12%;width:100%"><strong></strong><br><progress max="1" style="accent-color:#ffae40;width:min(60%,380px)"></progress><div><button>Hold GO</button> <button>Boost</button></div></div>';
+ panel.innerHTML='<button style="position:absolute;right:3%;top:4%">Skip</button><div style="position:absolute;bottom:5%;width:100%"><strong></strong><br><progress max="1" style="accent-color:#ffae40;width:min(60%,380px)"></progress><div><button>Hold GO</button> <button>Boost</button></div></div>';
  $('#game-stage').append(panel);
  const [skip,go,turbo]=panel.querySelectorAll('button'),label=panel.querySelector('strong'),bar=panel.querySelector('progress');
  for(const b of [skip,go,turbo])b.style.cssText+=';padding:12px 18px;background:#141925;color:white;border:1px solid #ffae40;border-radius:8px;touch-action:none';
@@ -41,7 +41,7 @@
  }
  function rebirth(){
    const progress=freightState.progress,highWater=freightState.highWaterProgress;
-   const p=endlessHighwayPoint(course,progress);
+   const p=RoadRescue.destination(progress,false,true)??endlessHighwayPoint(course,progress);
    resetArcadeOverhaul();launchIntro.active=true;
    forwardBoost.reset();activeContacts.clear();arcadeBonuses=0;lossTransitioned=false;
    for(const v of arcadeVehicles){v.active=false;v.group.visible=false}
@@ -109,11 +109,16 @@
    const t=state.progress/.72;
    if(!crash&&t<1&&!reduced){
      eye.aspect=camera.aspect;eye.updateProjectionMatrix();
-     eye.position.set(0,0,-155*t*t);
-     rock.position.set(-10+14*t,5-8*t,-27-145*t*t);
-     rock.rotation.set(.28,1.18,.4);rock.children[0].rotation.y=t*9;
-     rock.userData.fire.material.opacity=.12+.65*t;
+     const span=Math.min(1,eye.aspect);
+     const zoom=Math.pow(t,4);
+     const distance=(248/span)*(1-zoom)+86*zoom;
+     eye.position.set(0,0,-270+distance);
+     const depth=distance*.36;
+     rock.position.set((- .35+.44*t)*depth*span,(.18-.34*t)*depth,eye.position.z-depth);
+     rock.scale.setScalar(depth*span*(.062+.095*t));
+     rock.material.uniforms.time.value=state.elapsed;
      earth.rotation.y=t*.26;
+     earth.userData.clouds.rotation.y=t*.08;
      renderer.render(space,eye);return true;
    }
    const root=truckRig.root,visible=root.visible,y=root.position.y,scale=root.scale.y;
@@ -129,7 +134,8 @@
      fx.position.copy(root.position);ring.visible=!falling;
      ring.position.y=.22;ring.scale.setScalar(1+wave*31);ring.material.opacity=.8*(1-wave);
      flame.position.y=height+2;flame.scale.setScalar(falling?4:1+Math.sqrt(wave)*(crash?13:6));
-     flame.material.opacity=falling?.38:Math.max(0,1-wave*2.3);
+     flame.material.uniforms.time.value=crash?age:state.elapsed+wave;
+     flame.material.uniforms.intensity.value=falling?.42:Math.max(0,1-wave*1.9);
      if(crash){
        for(const piece of parts.children){
          const d=piece.userData;

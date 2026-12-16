@@ -171,7 +171,7 @@
       }
       if(freightState.difficulty.level!==freightLastStage){freightLastStage=freightState.difficulty.level;freightNetworkRevision=-1;if(freightLastStage>0)toast(`HIGHWAY LEVEL ${freightLastStage+1} · READ THE ROAD`,"",1800)}
       freightSaveElapsed+=dt;if(freightSaveElapsed>=5)saveFreightCheckpoint();
-      if((meters.get("truck-condition")?.value??0)<=0||((meters.get("fuel")?.value??0)<=0&&run.recoveryUsed)){
+      if((meters.get("truck-condition")?.value??0)<=0||((meters.get("fuel")?.value??0)<=0&&(globalThis.RoadRescue?.fuelUsed??run.recoveryUsed))){
         const reason=meters.get("truck-condition").value<=0?"Truck out of service.":"Fuel exhausted after recovery.";
         bankArcadeScore("JOURNEY ENDED");engine.n.longHaulRun.fail(reason);saveFreightCheckpoint(true);
       }

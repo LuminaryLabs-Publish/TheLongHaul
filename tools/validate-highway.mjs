@@ -6,14 +6,15 @@ import {serveProject,loadBrowser} from './validate-gameplay.mjs';
 import {rivals} from '../src/game/rival-encounter-kit.mjs';
 const logic=process.argv.includes('--logic');
 const reentry=process.argv.includes('--reentry');
-const delivery=process.argv.includes('--delivery')||reentry;
+const rescue=process.argv.includes('--rescue');
+const delivery=process.argv.includes('--delivery')||reentry||rescue;
 
 // Continuous route test. Only the ordinary control edges move the truck.
 // Neither the truck transform nor any freight or payment state is set here.
 async function firstDelivery(page){
-  const result=await page.evaluate(()=>new Promise((resolve,reject)=>{
+  const result=await page.evaluate(recover=>new Promise((resolve,reject)=>{
     const held=new Set();
-    let frames=0,loaded=false;
+    let frames=0,loaded=false,holdStart=null,freightId=null,condition=null,penalty=null,recovered=false;
     const send=(code,value)=>{
       if(value===held.has(code))return;
       setDrivingControl(code,value);
@@ -23,11 +24,24 @@ async function firstDelivery(page){
       try{
         const truck=readTruck(),s=freightState;
         loaded ||= s.onboard && !!truck.trailer;
+        if(recover&&loaded&&s.progress>600&&!recovered){
+          if(holdStart===null){
+            holdStart=readRun().rawTime;freightId=s.contract.id;
+            condition=meters.get('cargo-condition').value;penalty=readRun().penaltyTotal;
+            send('KeyF',true);
+          }
+          if(readRun().recoveryCount){
+            send('KeyF',false);
+            if(!s.onboard||s.contract.id!==freightId||penalty!==readRun().penaltyTotal||
+              meters.get('cargo-condition').value!==condition||truck.speed<=0)throw Error('Loaded recovery failed');
+            recovered=true;
+          }else if(readRun().rawTime-holdStart>5)throw Error('Loaded recovery timed out');
+        }
         if(s.completed||s.missed||s.lost||s.elapsed>145||truck.tipped||
            currentScene()!=='driving'||++frames>9000){
           for(const key of held)send(key,false);
           resolve({seed:course.seed,scene:currentScene(),status:s.status,completed:s.completed,
-            loaded,metres:s.totalLoadedDistance,progress:s.progress,elapsed:s.elapsed,
+            recovered,loaded,metres:s.totalLoadedDistance,progress:s.progress,elapsed:s.elapsed,
             pay:s.earnedCash,receipt:s.lastOutcome});
           return;
         }
@@ -40,8 +54,9 @@ async function firstDelivery(page){
       }catch(error){reject(error)}
     }
     drive();
-  }));
+  }),rescue);
   console.log('Continuous drive',{logic,...result});
+  if(rescue)assert.equal(result.recovered,true);
   assert.equal(result.scene,'driving');
   assert.equal(result.status,'delivered');
   assert.equal(result.completed,1);

@@ -42,6 +42,7 @@
     "src/app/roadtrip.js",
     "src/app/highway-host.js",
     "src/app/road-materials.js",
+    "src/app/road-rescue.js",
     "src/app/comet-host.js",
     "src/app/prebuilt-tree-host.js",
     "src/app/forest-population-host.js",
@@ -344,6 +345,14 @@
     "m.onBeforeCompile": [
       "src/app/four-band-cel-host.js",
       "src/app/road-materials.js"
+    ],
+    "reset": [
+      "src/app/highway-host.js",
+      "src/app/road-rescue.js"
+    ],
+    "clear": [
+      "src/app/road-rescue.js",
+      "src/app/connected-town-host.js"
     ],
     "rebuild": [
       "src/app/prebuilt-tree-host.js",

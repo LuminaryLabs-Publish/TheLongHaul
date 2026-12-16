@@ -348,6 +348,7 @@
       const v3=course.generatorVersion===ROAD_V3_VERSION;
       const deck=v3?roadV3GroundContact(course,position,readDynamics().suspension.travel):null;
       const road=deck?.road??nearestRoad(course,position);
+      if(v3&&course.endless)return RoadResponse.roadContact(road,!!deck,deck?.height??terrainHeight(course,position.x,position.z),RoadRescue.terrain());
       const onRoad=v3?Boolean(deck):Boolean(road&&road.distance<=road.edge.width*.55+1.4);
       const shoulder=Boolean(road&&!onRoad&&road.distance<=road.edge.width*.85+5);
       const material=road?.edge?.surface??(road?.edge?.type==="rough-shortcut"?"dirt":"paved");
@@ -359,6 +360,10 @@
       const roadContact=roadV3GroundContact(course,position,readDynamics().suspension.travel);
       if(roadContact){
         const edge=roadContact.road.edge;
+        if(course.endless){
+          const hit=RoadResponse.roadContact(roadContact.road,true,roadContact.height);
+          return {...hit,deck:edge.id,normal:roadContact.normal,grip:hit.grip*(1-arcadeWetness*.12)};
+        }
         const dry=edge.surface==="gravel"?.8:edge.surface==="dirt"?.64:edge.roadClass==="paved-highway"?1.06:1;
         return{height:roadContact.height,normal:roadContact.normal,deck:edge.id,surface:"road",grip:dry*(1-arcadeWetness*.12)};
       }
@@ -367,7 +372,8 @@
       const nz=truckRenderedGroundHeight(x,z-e,position.y)-truckRenderedGroundHeight(x,z+e,position.y);
       const ny=e*2,length=Math.hypot(nx,ny,nz)||1;
       const ground=surfaceAt(position);
-      return{height:h,normal:{x:nx/length,y:ny/length,z:nz/length},surface:ground.surface,grip:ground.grip};
+      const material=course.endless&&ground.surface==='off-road'?RoadRescue.terrain(ny/length):ground.material;
+      return{road:ground.road,height:h,normal:{x:nx/length,y:ny/length,z:nz/length},material,surface:ground.surface,grip:ground.surface==='off-road'&&course.endless?RoadResponse.surfaces[material][0]:ground.grip};
     }
     const worldContactDiagnostics={frames:0,groundCorrections:0,propImpacts:0,lastImpact:null};
     window.LongHaulWorldContact={getState:()=>({...worldContactDiagnostics})};
@@ -411,30 +417,30 @@
       }
       const state=readTruck(),run=readRun();
       const condition={fuel:meters.get("fuel")?.value??0,truck:meters.get("truck-condition")?.value??0,cargo:meters.get("cargo-condition")?.value??0};
-      const surface=surfaceAt(state.position),center=groundSample(state.position);
+      const center=groundSample(state.position);
+      const surface=course.endless&&center.road?{...center}:surfaceAt(state.position);
       const support=course.endless?RoadPhysics.sampleRigSupport(state,center,groundSample,surface.grip):center;
       const ground=support;
+      if(course.endless)RoadRescue.sample(state,ground,dt);
       // Resolve panel actions before any fuel use, abilities or driving events.
       if(consumeAction("upgrades")){openSkillMenu();return surface}
       if(consumeAction("pause")){pauseGame();return surface}
       if(consumeAction("map")){mapOpen=true;releaseDrivingInput();updateMapPanel();audio.click();return surface}
       if(consumeAction("retry")){retrySame();return surface}
-      if(consumeAction("interact")){handleInteraction(state,run,condition,surface);if(simulationFrozen())return surface}
+      if(course.endless){
+        if(RoadRescue.control(state,run,condition,surface,dt))return surfaceAt(readTruck().position);
+      }else if(consumeAction("interact")){handleInteraction(state,run,condition,surface);if(simulationFrozen())return surface}
       const brake=heldAction(keys,"brake")?1:0,steer=(heldAction(keys,"steerLeft")?1:0)-(heldAction(keys,"steerRight")?1:0);
       const handbrake=heldAction(keys,"handbrake"),drift=heldAction(keys,"drift");
       const rush=forwardBoost.advance(dt,{cancel:Boolean(brake||handbrake||drift||condition.fuel<=0||state.tipped)});
       const power=globalThis.Highway?.effects()??{};
+      if(course.endless)RoadRescue.traction(power,ground,state,dt);
       const throttle=heldAction(keys,"throttle")||heldAction(keys,"boost")||rush?1:0,boost=Boolean((rush||heldAction(keys,"boost")&&throttle)&&!brake&&!handbrake&&!drift&&condition.fuel>0),steeringScale=settings.steering/100;
       engine.n.coreInput.setIntent({throttle,brake,steer:steer*steeringScale,handbrake,drift,boost});
-      engine.n.longHaulTruck.input({throttle:condition.fuel>0?throttle:0,brake,steer:steer*steeringScale,handbrake,drift,boost,rush,power,pitchControl:throttle-brake,steeringDamage:skillSteeringDamage,surface:surface.surface,wheelSupport:ground.wheels,surfaceGrip:(ground.grip??surface.grip)*(power.grip??1),roadClass:surface.road?.edge.roadClass,roadMaterial:surface.material,groundHeight:ground.height,groundNormal:ground.normal,barrierContacts:obstacleCandidates(state.position,60).filter(obstacle=>obstacle.kind==="roundabout-island"&&verticalContactOverlaps(state.position.y-.92,state.position.y+3.78,obstacle.y,Number.isFinite(obstacle.y)?obstacle.y+(obstacle.height??.75):undefined))});
+      engine.n.longHaulTruck.input({throttle:condition.fuel>0?throttle:0,brake,steer:steer*steeringScale,handbrake,drift,boost,rush,power,pitchControl:throttle-brake,steeringDamage:skillSteeringDamage,surface:ground.classification??surface.surface,wheelSupport:ground.wheels,surfaceGrip:(ground.grip??surface.grip)*(power.grip??1),roadClass:surface.road?.edge.roadClass,roadMaterial:surface.material,groundHeight:ground.height,groundNormal:ground.normal,barrierContacts:obstacleCandidates(state.position,60).filter(obstacle=>obstacle.kind==="roundabout-island"&&verticalContactOverlaps(state.position.y-.92,state.position.y+3.78,obstacle.y,Number.isFinite(obstacle.y)?obstacle.y+(obstacle.height??.75):undefined))});
       engine.n.longHaulCourse.sample(state.position);
-      engine.n.longHaulRun.sample({position:state.position,speed:state.speed,surface:surface.surface,trying:Boolean(throttle||brake)});
+      engine.n.longHaulRun.sample({position:state.position,speed:state.speed,surface:ground.classification??surface.surface,trying:Boolean(throttle||brake)});
       if(run.status==="running"&&condition.fuel>0)meters.spend("fuel",arcadeFuelCost(dt,state,throttle,boost)*(power.fuel??1),"truck-motion");
-      if(surface.surface==="off-road"&&state.grounded&&Math.abs(state.speed)>27&&!arcadeRecoveryGrace){
-        const op=`off-road:${Math.floor(state.position.x/38)}:${Math.floor(state.position.z/38)}`;
-        const result=applyLongHaulOperationOnce(engine,runKey,op,()=>({seconds:8}));
-        if(result.applied){engine.n.longHaulRun.penalty({id:op,kind:"off-road",label:"Hard off-road impact",seconds:8,collision:true});spendTruckDamage(5,"off-road");spendCargoDamage(3,"off-road");engine.n.longHaulTruck.impulse({speedDelta:-state.speed*.3,y:1.2});toast("Hard off-road impact · +8s","bad");audio.hit()}
-      }
       if(consumeAction("camera")){cameraMode=(cameraMode+1)%2;engine.n.coreCamera.configure({mode:cameraMode?"hood":"chase"});audio.click()}
       updateCameraTarget(state,surface);return surface;
     }
@@ -1576,6 +1582,7 @@
       updateRiskHud();
     }
     function resetArcadeOverhaul(){
+      globalThis.RoadRescue?.reset();
       launchIntro.active=false;cinematic.hidden=true;document.body.classList.remove("cinematic");arcadeScore.reset();arcadeNetwork=null;arcadeNetworkCourse=null;arcadeEncounters=[];
       arcadeEncounterHosts.clear();encounterRoot.clear();arcadeBrokenProps.clear();arcadeUsedRamps.clear();arcadeWarned.clear();arcadeEventHistory.length=0;arcadeActiveStunt=null;
       arcadeRecoveryGrace=0;arcadeImpactStrength=0;arcadeLastCollisionCount=0;arcadeLastLanding=0;arcadeWeatherTime=0;arcadeWeatherAmount=0;arcadeWetness=0;spray.visible=false;arcadeTrafficSerial=0;
@@ -1758,7 +1765,7 @@
       }
       if(freightState.difficulty.level!==freightLastStage){freightLastStage=freightState.difficulty.level;freightNetworkRevision=-1;if(freightLastStage>0)toast(`HIGHWAY LEVEL ${freightLastStage+1} · READ THE ROAD`,"",1800)}
       freightSaveElapsed+=dt;if(freightSaveElapsed>=5)saveFreightCheckpoint();
-      if((meters.get("truck-condition")?.value??0)<=0||((meters.get("fuel")?.value??0)<=0&&run.recoveryUsed)){
+      if((meters.get("truck-condition")?.value??0)<=0||((meters.get("fuel")?.value??0)<=0&&(globalThis.RoadRescue?.fuelUsed??run.recoveryUsed))){
         const reason=meters.get("truck-condition").value<=0?"Truck out of service.":"Fuel exhausted after recovery.";
         bankArcadeScore("JOURNEY ENDED");engine.n.longHaulRun.fail(reason);saveFreightCheckpoint(true);
       }
@@ -2017,7 +2024,7 @@ skillUpgradePanel.tabIndex = -1;
 $("#game-stage").append(skillUpgradePanel);
 function skillMenuOpen() { return !skillUpgradePanel.hidden; }
 function simulationFrozen() {
-  return currentScene() !== "driving" || launchIntro.active || mapOpen || !arcadeGaragePanel.hidden || skillMenuOpen();
+  return !!globalThis.RoadRescue?.flipping || currentScene() !== "driving" || launchIntro.active || mapOpen || !arcadeGaragePanel.hidden || skillMenuOpen();
 }
 function consumeAction(action) {
   let used = false;
@@ -2348,7 +2355,7 @@ spendCargoDamage = function(amount, reason) {
 const skillLegacyInteraction = handleInteraction;
 handleInteraction = function(state, run, condition, surface) {
   const primaryInteraction = arcadeNearestGarage(state.position) || (!isContinuousFreight() && skillLegacyPrompt());
-  if (!primaryInteraction && (Math.abs(skillSteeringDamage) > .12 || condition.truck<99) && Math.abs(state.speed) < 1.1 && !state.tipped && run.stuckSeconds < 2.8 && condition.fuel > 0 && surface.surface !== "off-road") {
+  if (!primaryInteraction && (Math.abs(skillSteeringDamage) > .12 || condition.truck<99) && Math.abs(state.speed) < 1.1 && !state.tipped && run.stuckSeconds < 2.8 && condition.fuel > 0 && (course.endless||surface.surface !== "off-road")) {
     if (run.rawTime - Math.max(run.lastRecoveryTime ?? -100, skillLastRepairTime) < 8) { toast("Recovery crew is resetting", "", 1200); return; }
     skillLastRepairTime = run.rawTime;
     engine.n.longHaulRun.penalty({ id: `steering-repair:${run.rawTime.toFixed(6)}`, kind: "repair", label: "Roadside repair", seconds: 5, collision: false });
@@ -3041,6 +3048,7 @@ function frame(now) {
   const frozenAtStart=simulationFrozen();
   try {
     if(beforeScene==="generating")performanceStats.measure("generation",stepGeneration);
+    if(beforeScene==="driving")globalThis.RoadRescue?.animate(elapsed);
     if(beforeScene==="driving"&&launchIntro.active)updateLaunchIntro(elapsed);
     if(beforeScene==="paused"&&consume("Escape"))resumeGame();
     let surface=null;
@@ -3076,7 +3084,7 @@ function frame(now) {
       performanceStats.measure("streaming", updateWorldStreaming);
       performanceStats.measure("horizon", updateHorizonWorld);
       performanceStats.measure("visuals", () => {
-        if (simulate || launchIntro.active) {
+        if ((simulate || launchIntro.active)&&!globalThis.RoadRescue?.flipping) {
           const visualDt = simulate ? dt : 0;
           updateTruckVisual(visualDt);
           updateCloudLayers(readTruck(), skillVisualTime * 1000);
