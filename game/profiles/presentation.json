@@ -122,8 +122,8 @@
     "high": {
       "mapSize": 1024,
       "halfSpan": 70,
-      "shadowHz": 24,
-      "selectionHz": 7,
+      "shadowHz": 13,
+      "selectionHz": 3,
       "texelSnap": 0.13671875,
       "casterRadius": 93,
       "staticCasters": 16,
@@ -137,8 +137,8 @@
     "low": {
       "mapSize": 512,
       "halfSpan": 52,
-      "shadowHz": 15,
-      "selectionHz": 4,
+      "shadowHz": 10,
+      "selectionHz": 2,
       "texelSnap": 0.203125,
       "casterRadius": 64,
       "staticCasters": 8,

@@ -42,6 +42,7 @@
     "src/app/roadtrip.js",
     "src/app/highway-host.js",
     "src/app/road-materials.js",
+    "src/app/comet-host.js",
     "src/app/prebuilt-tree-host.js",
     "src/app/forest-population-host.js",
     "src/app/connected-town-host.js",

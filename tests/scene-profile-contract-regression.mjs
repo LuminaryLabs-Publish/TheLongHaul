@@ -51,6 +51,14 @@ const manifests={TOON_STYLE,TREE_SPECIES,TREE_ENVIRONMENT_KINDS,
   ENV_TILE_BIOMES,ENV_TILE_COMPOSITIONS,ENV_TILE_VARIANTS,
   TOWN_ASSET_IDS,ROAD_USE_ZONES,TOWN_LAYOUT_VERSION,CARGO_PROFILES,
   ABILITY_DEFINITIONS,ABILITY_LIMITS,SKILL_UPGRADES,SKILL_LIMITS,TERRAIN_ROAD_V3};
+// Only the scenery update cadence changed. Verify the new frequencies and
+// reconstruct the frozen profile to catch drift in every other field.
+for(const [key,map,selection,oldMap,oldSelection] of [['high',13,3,24,7],['low',10,2,15,4]]){
+  const preset=LIGHTING_SHADOW_PRESETS[key];
+  assert.deepEqual([preset.shadowHz,preset.selectionHz],[map,selection]);
+  manifests.LIGHTING_SHADOW_PRESETS={...manifests.LIGHTING_SHADOW_PRESETS,
+    [key]:{...preset,shadowHz:oldMap,selectionHz:oldSelection}};
+}
 // Keep the immutable historical hashes. The pass1 HUD and skill cards
 // explicitly supersede the radial ability and shield display strings only.
 const pass1DisplayHashes={

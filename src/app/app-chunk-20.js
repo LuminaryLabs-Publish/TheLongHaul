@@ -180,6 +180,7 @@
     const freightPostTickBase=postTickGameplay;
     postTickGameplay=function(surface,dt){
       freightPostTickBase(surface,dt);if(!isContinuousFreight())return;
+      if(meters.get("truck-condition").value<=0&&globalThis.Comet){Comet.start(true);return}
       updateFreightJourney(dt);
       if(readRun().status==="failed"&&!lossTransitioned){lossTransitioned=true;saveFreightCheckpoint(true);releaseDrivingInput();mapOpen=false;updateMapPanel();transition("fail");const metersReached=Math.floor(freightState.highWaterProgress);
         $("#loss-reason").textContent=readRun().failureReason+" · "+metersReached.toLocaleString()+" m reached · Best "+Math.max(metersReached,Math.floor(bestRouteMeters)).toLocaleString()+" m";audio.wrong()}

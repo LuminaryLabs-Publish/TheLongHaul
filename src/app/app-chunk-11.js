@@ -149,6 +149,7 @@ function frame(now) {
       if(consumeAction("abilityE"))activateSkillAbility("e");
       updateSkillGameplay(dt);
       performanceStats.measure("gameplay",()=>postTickGameplay(surface??surfaceAt(readTruck().position),dt));
+      if(launchIntro.active)return false;
       performanceStats.measure("world-contact",()=>applyWorldContact(worldContactPrevious,dt));
       updateArcadeRules(dt);
       globalThis.Highway?.step(dt);
@@ -197,7 +198,7 @@ function frame(now) {
     window.LongHaulRoadtrip?.frame(sceneId,now);
     globalThis.Highway?.render(sceneId,simulate?dt:0);
     globalThis.RoadPaint?.frame(sceneId,now);
-    performanceStats.measure("renderCpu", () => {renderer.render(scene, camera);globalThis.RoadPaint?.mirror();settingsNativeUI?.render()});
+    performanceStats.measure("renderCpu", () => {if(!globalThis.Comet?.render()){renderer.render(scene, camera);globalThis.RoadPaint?.mirror();}settingsNativeUI?.render()});
     performanceStats.end();
     if(!active||simulate||simulationFrozen())pressed.clear();
   } catch (error) {

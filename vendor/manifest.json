@@ -28,6 +28,6 @@
   "sha256": {
     "nexusengine.mjs": "c32ac9c666ee1565fc7f68c34faba41a492f059bc26bb65e6038f1df69edeb8f",
     "three.module.js": "5916c8dfb5f4e3eede312de305345868d4a0a8105383b080c6985565d6e79b46",
-    "app-runtime.js": "7208571875f386cf1617b43b9a6e0a1f52a6679fe0e459b92e44ee4de7e7b104"
+    "app-runtime.js": "a7e10f1314a76fc1df83192fda2c7b47174f77b550d21d3f2d6c4826f0125b13"
   }
 }

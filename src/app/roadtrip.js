@@ -332,7 +332,7 @@
  function refreshDashboard(sceneId,now){
    const panel=sceneId!=='driving'?sceneId:launchIntro.active?'launch':skillMenuOpen()?'skills':!arcadeGaragePanel.hidden?'garage':mapOpen?'map':'driving';
    const custom=!!course?.endless;
-   if(lastRun!==runKey){lastRun=runKey;notice=[];receipt=null;lastEvent=''}
+   if(lastRun!==runKey){lastRun=runKey;clearNotices()}
    if(panel!==priorPanel){
      priorPanel=panel;body.dataset.roadPanel=panel;
      settingsSheet.hidden=panel!=='settings';
@@ -395,7 +395,8 @@
        else if(!arcadeGaragePanel.hidden)closeArcadeGarage();
        else if(launchIntro.active)finishLaunchIntro(true);
      }else if(edge(0)){
-       if(launchIntro.active)finishLaunchIntro(true);
+       if(globalThis.Comet?.active&&down(7))Comet.boost(true);
+       else if(launchIntro.active)finishLaunchIntro(true);
        else if(document.activeElement?.matches('button,input,summary'))document.activeElement.click();
        else if(currentScene()==='title')$('#start-btn').click();
      }else if([12,13,14,15].some(edge)){
@@ -420,6 +421,7 @@
      e.preventDefault();e.stopPropagation();arcadeShowGarage();
    }
  },true);
- window.LongHaulRoadtrip={frame:refreshDashboard,poll,event,notify,settle};
+ function clearNotices(){notice=[];receipt=null;lastEvent='';receiptUntil=0;lastUpdate=-Infinity}
+ window.LongHaulRoadtrip={clearNotices,frame:refreshDashboard,poll,event,notify,settle};
 })();
 

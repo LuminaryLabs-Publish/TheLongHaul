@@ -16,4 +16,5 @@ for(const quality of [true,false]) {
   assert.deepEqual(selectClosest([{position:{x:9,z:0},id:'9'},{position:{x:1,z:0},id:'1'},{position:{x:200,z:0},id:'far'}],{x:0,z:0},10,2).map(x=>x.id),['1','9']);
 }
 assert.notEqual(LIGHTING_SHADOW_PRESETS.high.mapSize,LIGHTING_SHADOW_PRESETS.low.mapSize);
-console.log('PASS lighting/shadow budgets: 1 moving sun map, bounded casters and contact decals, 24/15 Hz, deterministic snap and selection');
+console.log('PASS lighting/shadow budgets: 1 moving sun map, bounded casters and contact decals, 13/10 Hz, deterministic snap and selection');
+assert.ok(shadowAnchor({position:{x:0,y:-57,z:0}},lightingPreset(true)).y < -55);

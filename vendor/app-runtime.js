@@ -1355,6 +1355,9 @@
     cinematic.innerHTML='<div class="cinematic-top"><span>THE LONG HAUL</span><small>Nexus Engine · Luminary Labs</small></div><div class="cinematic-bottom"><div><small id="launch-route">FREIGHT RUN</small><strong>HAUL OUT.</strong><span>Drive hard. Bring it home.</span></div><button id="launch-skip" class="btn">DRIVE NOW ↗</button></div>';
     $("#game-stage").append(cinematic);$("#launch-skip").addEventListener("click",()=>finishLaunchIntro(true));
     function beginLaunchIntro(){
+      if(course?.endless&&!freightResumeCheckpoint&&globalThis.Comet){
+        ensureArcadeNetwork();Comet.start(false);return;
+      }
       releaseDrivingInput();try{launchIntro.seen=localStorage.getItem("longhaul-launch-seen-v1")==="1"}catch{}
       launchIntro.active=true;launchIntro.elapsed=0;launchIntro.duration=settings.motion?(launchIntro.seen?.7:2.4):.12;
       cinematic.hidden=!settings.motion;document.body.classList.add("cinematic");
@@ -1364,7 +1367,7 @@
     function finishLaunchIntro(skipped=false,preserveRun=false){
       if(!launchIntro.active)return;launchIntro.active=false;cinematic.hidden=true;document.body.classList.remove("cinematic");
       try{localStorage.setItem("longhaul-launch-seen-v1","1")}catch{}
-      const state=readTruck(),launchSpeed=course?.freightTerminal?0:readDynamics().maximumForwardSpeed*.5,ground=groundSample(state.position);
+      const state=readTruck(),launchSpeed=globalThis.Comet?.takeSpeed()??(course?.freightTerminal?0:readDynamics().maximumForwardSpeed*.5),ground=groundSample(state.position);
       if(!preserveRun){engine.n.longHaulTruck.teleport({x:state.position.x,y:ground.height+readDynamics().suspension.travel,z:state.position.z,heading:state.heading,speed:launchSpeed,groundHeight:ground.height,groundNormal:ground.normal});engine.n.longHaulRun.start(state.position)}
       meters.setLocked("remaining-time",false,"run-start");
       updateCameraTarget(state,surfaceAt(state.position));arcadeScore.tick(0,{active:true});
@@ -1372,6 +1375,7 @@
       arcadeRecord("cinematic-finish",{skipped});$("#game-canvas").focus({preventScroll:true});
     }
     function updateLaunchIntro(dt){
+      if(globalThis.Comet?.active){Comet.step(dt);return}
       if(!launchIntro.active)return;
       if(keys.KeyW||keys.ArrowUp||keys.KeyS||keys.ArrowDown||pressed.has("Space")||pressed.has("Enter")||pressed.has("Escape")){finishLaunchIntro(true);return}
       launchIntro.elapsed+=dt;const t=clamp(launchIntro.elapsed/launchIntro.duration,0,1),smooth=t*t*(3-2*t),state=readTruck(),f={x:Math.sin(state.heading),z:Math.cos(state.heading)},r={x:f.z,z:-f.x};
@@ -1763,6 +1767,7 @@
     const freightPostTickBase=postTickGameplay;
     postTickGameplay=function(surface,dt){
       freightPostTickBase(surface,dt);if(!isContinuousFreight())return;
+      if(meters.get("truck-condition").value<=0&&globalThis.Comet){Comet.start(true);return}
       updateFreightJourney(dt);
       if(readRun().status==="failed"&&!lossTransitioned){lossTransitioned=true;saveFreightCheckpoint(true);releaseDrivingInput();mapOpen=false;updateMapPanel();transition("fail");const metersReached=Math.floor(freightState.highWaterProgress);
         $("#loss-reason").textContent=readRun().failureReason+" · "+metersReached.toLocaleString()+" m reached · Best "+Math.max(metersReached,Math.floor(bestRouteMeters)).toLocaleString()+" m";audio.wrong()}
@@ -3054,6 +3059,7 @@ function frame(now) {
       if(consumeAction("abilityE"))activateSkillAbility("e");
       updateSkillGameplay(dt);
       performanceStats.measure("gameplay",()=>postTickGameplay(surface??surfaceAt(readTruck().position),dt));
+      if(launchIntro.active)return false;
       performanceStats.measure("world-contact",()=>applyWorldContact(worldContactPrevious,dt));
       updateArcadeRules(dt);
       globalThis.Highway?.step(dt);
@@ -3102,7 +3108,7 @@ function frame(now) {
     window.LongHaulRoadtrip?.frame(sceneId,now);
     globalThis.Highway?.render(sceneId,simulate?dt:0);
     globalThis.RoadPaint?.frame(sceneId,now);
-    performanceStats.measure("renderCpu", () => {renderer.render(scene, camera);globalThis.RoadPaint?.mirror();settingsNativeUI?.render()});
+    performanceStats.measure("renderCpu", () => {if(!globalThis.Comet?.render()){renderer.render(scene, camera);globalThis.RoadPaint?.mirror();}settingsNativeUI?.render()});
     performanceStats.end();
     if(!active||simulate||simulationFrozen())pressed.clear();
   } catch (error) {

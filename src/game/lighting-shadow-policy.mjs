@@ -10,7 +10,7 @@ export function shadowAnchor(truck, preset) {
   const position = truck?.position ?? {x:0,y:0,z:0};
   const q=preset.texelSnap;
   const snap=n=>Math.round(n/q)*q;
-  return {x:snap(position.x+Math.sin(heading)*12), y:snap(Math.max(0,position.y)+1), z:snap(position.z+Math.cos(heading)*12)};
+  return {x:snap(position.x+Math.sin(heading)*12), y:snap(position.y+1), z:snap(position.z+Math.cos(heading)*12)};
 }
 export function shouldRefresh(lastAt, now, lastAnchor, nextAnchor, preset) {
   if(!Number.isFinite(lastAt)||!lastAnchor)return true;

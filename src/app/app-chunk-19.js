@@ -15,6 +15,9 @@
     cinematic.innerHTML='<div class="cinematic-top"><span>THE LONG HAUL</span><small>Nexus Engine · Luminary Labs</small></div><div class="cinematic-bottom"><div><small id="launch-route">FREIGHT RUN</small><strong>HAUL OUT.</strong><span>Drive hard. Bring it home.</span></div><button id="launch-skip" class="btn">DRIVE NOW ↗</button></div>';
     $("#game-stage").append(cinematic);$("#launch-skip").addEventListener("click",()=>finishLaunchIntro(true));
     function beginLaunchIntro(){
+      if(course?.endless&&!freightResumeCheckpoint&&globalThis.Comet){
+        ensureArcadeNetwork();Comet.start(false);return;
+      }
       releaseDrivingInput();try{launchIntro.seen=localStorage.getItem("longhaul-launch-seen-v1")==="1"}catch{}
       launchIntro.active=true;launchIntro.elapsed=0;launchIntro.duration=settings.motion?(launchIntro.seen?.7:2.4):.12;
       cinematic.hidden=!settings.motion;document.body.classList.add("cinematic");
@@ -24,7 +27,7 @@
     function finishLaunchIntro(skipped=false,preserveRun=false){
       if(!launchIntro.active)return;launchIntro.active=false;cinematic.hidden=true;document.body.classList.remove("cinematic");
       try{localStorage.setItem("longhaul-launch-seen-v1","1")}catch{}
-      const state=readTruck(),launchSpeed=course?.freightTerminal?0:readDynamics().maximumForwardSpeed*.5,ground=groundSample(state.position);
+      const state=readTruck(),launchSpeed=globalThis.Comet?.takeSpeed()??(course?.freightTerminal?0:readDynamics().maximumForwardSpeed*.5),ground=groundSample(state.position);
       if(!preserveRun){engine.n.longHaulTruck.teleport({x:state.position.x,y:ground.height+readDynamics().suspension.travel,z:state.position.z,heading:state.heading,speed:launchSpeed,groundHeight:ground.height,groundNormal:ground.normal});engine.n.longHaulRun.start(state.position)}
       meters.setLocked("remaining-time",false,"run-start");
       updateCameraTarget(state,surfaceAt(state.position));arcadeScore.tick(0,{active:true});
@@ -32,6 +35,7 @@
       arcadeRecord("cinematic-finish",{skipped});$("#game-canvas").focus({preventScroll:true});
     }
     function updateLaunchIntro(dt){
+      if(globalThis.Comet?.active){Comet.step(dt);return}
       if(!launchIntro.active)return;
       if(keys.KeyW||keys.ArrowUp||keys.KeyS||keys.ArrowDown||pressed.has("Space")||pressed.has("Enter")||pressed.has("Escape")){finishLaunchIntro(true);return}
       launchIntro.elapsed+=dt;const t=clamp(launchIntro.elapsed/launchIntro.duration,0,1),smooth=t*t*(3-2*t),state=readTruck(),f={x:Math.sin(state.heading),z:Math.cos(state.heading)},r={x:f.z,z:-f.x};

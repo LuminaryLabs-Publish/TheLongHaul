@@ -18,7 +18,9 @@
  const powersOf=(options={})=>{
    const t=readTruck(),normal=t.groundNormal;
    const grade=normal?-(normal.x*Math.sin(t.heading)+normal.z*Math.cos(t.heading))/Math.max(.25,normal.y):0;
-   return powers.effects({road:road(),wake:inWake,speed:t.speed,grade,nose,...options});
+   const e=powers.effects({road:road(),wake:inWake,speed:t.speed,grade,nose,...options});
+   if(globalThis.Comet?.powered){e.ram+=3;e.lift+=1.5;e.force*=1.25}
+   return e;
  };
  function save(action){
    const candidate=createSkillProgression(skillProgression.serialize());
@@ -166,7 +168,7 @@
  const tire=new THREE.MeshStandardMaterial({color:0x191e26,roughness:.9});
  const rim=new THREE.CylinderGeometry(.6,.6,.38,16),unit=new THREE.BoxGeometry();
  function add(g,m,x,y,z,w,h,d){
-   const mesh=new THREE.Mesh(unit,m);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);mesh.castShadow=true;g.add(mesh);return mesh;
+   const mesh=new THREE.Mesh(unit,m);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);mesh.castShadow=false;g.add(mesh);return mesh;
  }
  function trailer(n,body,trim){
    const g=new THREE.Group();g.name='Road trailer '+n;
@@ -206,7 +208,7 @@
    const trim=new THREE.MeshStandardMaterial({color:def.trim,emissive:def.trim,emissiveIntensity:.38,metalness:.44,roughness:.24});
    const body=new THREE.MeshPhysicalMaterial({color:def.paint,metalness:.41,roughness:.33,clearcoat:.83});
    g.root.name='Rival '+def.name;
-   g.root.traverse(o=>{if(o.material?.color?.r>o.material?.color?.g*1.55&&o.material.color.g<.26)o.material=body});
+   g.root.traverse(o=>{o.castShadow=false;if(o.material?.color?.r>o.material?.color?.g*1.55&&o.material.color.g<.26)o.material=body});
    for(const crate of g.crates)crate.visible=false;
    for(const x of [-1,1]){
      const h=[1.6,1.1,2.1,.72,2.36][i];
@@ -255,7 +257,7 @@
    const surface=current&&surfaceAt(current.position),w=surface?.road?.edge?.width||12;
    const sight=current&&RoadTour.passingWindow(base,ahead,endlessHighwayPoint(course,at+preview*2),w,arcadeWetness,current.speed);
    const blocked=freightProtectedProgress(progress)||freightProtectedProgress(at)||sight?.safe===false;
-   const events=tour.advance(dt,{progress,gap,active:true,failed:readRun().status!=='running',blocked,canSpawn:free,
+   const events=tour.advance(dt,{progress,gap,active:true,failed:readRun().status==='failed',blocked,canSpawn:free,
      side:Math.sign(lane)||1,lane,lateral:player.lateralSpeed});
    for(const e of events){
      const def=rivals[e.id],zone=territories[e.id];
@@ -306,7 +308,7 @@
      }
    };
    const hit=sweptVehicleImpact(ai.prev||box,box,ai.last||playerBox,playerBox);
-   if(hit&&!ai.contact)collide(hit,player.velocity,target);
+   if(hit&&!ai.contact&&arcadeRecoveryGrace<=0)collide(hit,player.velocity,target);
    ai.contact=!!hit;ai.prev=box;ai.last=playerBox;
    for(const car of arcadeVehicles){
      if(!car.active||!car.group.visible)continue;
@@ -363,6 +365,7 @@
    glow.add(badge);badges.push(badge);
  }
  function step(dt){
+   globalThis.Comet?.tick(dt);
    if(run!==arcadeAttemptId)reset();
    if(!course||simulationFrozen())return;
    const t=readTruck(),p=t.position,cs=Math.cos(t.heading),sn=Math.sin(t.heading);
@@ -428,6 +431,7 @@
    if(!course?.endless)return;
    if(run!==arcadeAttemptId)reset();
    const b=road(),t=readTruck();
+   glow.visible=true;
    if(glow.parent!==truckRig.root)truckRig.root.add(glow);
    poseTrailer(flatbed,t);
    if(t.trailer&&freightCargoRoot&&freightCargoRoot.children.length){
@@ -472,7 +476,13 @@
  }
  globalThis.Highway={menu,close,activate,step,render,fromPause(){priorPause=true},
    open(){const b=refreshed();selected=byId[b.slots.q]?b.slots.q:'nitro';slot='q';path=0;legacy=false},
-   region:()=>tour.state.region,density:()=>course?.endless?Math.min(4,Math.floor(tour.state.region/2)+tour.state.tier):0,
+   rebirth(){
+     flatbed.removeFromParent();flatbed.visible=false;glow.visible=false;reel=lastTick=0;
+     powers=createRoadPowers();dismiss();cb.clear();inWake=false;nose=true;
+     const s=tour.state;
+     if(['race','failed'].includes(s.phase))Object.assign(s,{phase:'open',age:0,cooldown:0,lead:0,health:100+Math.min(80,s.tier*12)});
+   },
+   rivalPose:()=>ai?.api.getState(),region:()=>tour.state.region,density:()=>course?.endless?Math.min(4,Math.floor(tour.state.region/2)+tour.state.tier):0,
    trafficKind:(variant,i)=>course?.endless?territories[tour.state.region].fleet[(i+variant)%6]:undefined,
    weather:()=>course?.endless?Math.min(.9,territories[tour.state.region].wet*(.5-.5*Math.cos(tour.state.progress/260))+tour.state.tier*.035):0,
    effects:powersOf,impact(e){powers.impact(nose);nose=true},

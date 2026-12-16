@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import {serveProject,loadBrowser} from './validate-gameplay.mjs';
 import {rivals} from '../src/game/rival-encounter-kit.mjs';
 const logic=process.argv.includes('--logic');
-const delivery=process.argv.includes('--delivery');
+const reentry=process.argv.includes('--reentry');
+const delivery=process.argv.includes('--delivery')||reentry;
 
 // Continuous route test. Only the ordinary control edges move the truck.
 // Neither the truck transform nor any freight or payment state is set here.
@@ -80,6 +81,35 @@ try {
   if(logic)await page.evaluate(()=>{renderer.render=()=>{};RoadPaint.frame=()=>{};RoadPaint.mirror=()=>{}});
   await page.locator('#start-btn').click();
   await page.waitForFunction(()=>generation?.ready||generation?.error||currentScene()==='driving');
+  if(reentry){
+    await page.waitForFunction(()=>window.Comet?.active);
+    await page.keyboard.down('w');
+    // Send a boost edge on the rendered cue, independent of automation latency.
+    await page.waitForFunction(()=>{
+      if(!Array.from(document.querySelectorAll('strong')).some(n=>n.textContent==='BOOST NOW'))return false;
+      setDrivingControl('Space',true);setDrivingControl('Space',false);return true;
+    });
+    await page.waitForFunction(()=>!Comet.active);
+    assert.ok(await page.evaluate(()=>Comet.powered&&readTruck().speed>40));
+    await page.waitForFunction(()=>freightState.progress>15);
+    await page.keyboard.up('w');
+    const previous=await page.evaluate(()=>{
+      meters.set('truck-condition',0,'test-wreck',{allowLockedOverride:true});
+      return {progress:freightState.progress,id:freightState.sessionId,seed:course.seed};
+    });
+    await page.waitForFunction(()=>Comet.active&&meters.get('truck-condition').value===100);
+    const restored=await page.evaluate(()=>({
+      progress:freightState.progress,id:freightState.sessionId,seed:course.seed,
+      stats:[readRun().rawTime,readTruck().speed,freightState.earnedCash,freightState.onboard,meters.get('fuel').value],
+      gate:freightState.contract.pickupProgress
+    }));
+    assert.notEqual(restored.id,previous.id);
+    assert.equal(restored.seed,previous.seed);
+    assert.equal(restored.progress,previous.progress);
+    assert.ok(restored.gate>restored.progress);
+    assert.deepEqual(restored.stats,[0,0,0,false,100]);
+    console.log('Perfect landing and controlled wreck',restored);
+  }
   await page.keyboard.press('Space');
   await page.waitForFunction(()=>currentScene()==='driving'&&!launchIntro.active&&readRun().rawTime>.05);
   if(delivery)await firstDelivery(page);
@@ -127,7 +157,7 @@ try {
         go(start+7100);go(start+8040);
         for(let j=0;j<120;j++)Highway.step(1/120);
         const {driver,gap,tour}=Highway.state();
-        if(!driver||tour.phase!=='race'||!Number.isFinite(gap))throw Error('Pursuit missing at '+start);
+        if(!driver||tour.phase!=='race'||!Number.isFinite(gap))throw Error('Pursuit missing at '+start+' '+JSON.stringify({tour,status:readRun().status,seed:course.seed}));
         // Move the freight rig into a qualifying lead. The actual rival continues
         // to pursue on the shared road and the director times the win.
         go(start+8650);

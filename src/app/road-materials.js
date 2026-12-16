@@ -4,17 +4,21 @@
  'use strict';
  const T=THREE,cache=new Map(),converted=new WeakMap(),seen=new WeakSet();
  const state={captures:0,probes:0,mirrors:0,planars:0,materials:0,age:0,mode:'',failure:null};
- const worldUp=new T.Vector3(0,1,0),eye=new T.Vector3(),ray=new T.Vector3(),aim=new T.Vector3();
- let cube,probe,reflection,rear,sky,lastMirror=-Infinity,lastPlanar=-Infinity,lastProbe=-Infinity,face=0;
- let priorRun=null,lastFinish=-1,lastPosition=null,lastTime=0,smudge=0;
+ const worldUp=new T.Vector3(0,1,0),eye=new T.Vector3();
+ let rear,sky,lastMirror=-Infinity;
+ let lastWorld=-Infinity,priorRun=null,lastFinish=-1,lastPosition=null,lastTime=0,smudge=0;
  const matte=new T.MeshBasicMaterial({color:0x151515,transparent:true,opacity:.4,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
  const tracks=new T.InstancedMesh(new T.BoxGeometry(.28,.014,1),matte,144);
  tracks.frustumCulled=false;tracks.count=0;
  const stamp=new T.Object3D();let cursor=0;
- const rearCam=new T.PerspectiveCamera(41,3.6,.38,182),wetCam=new T.PerspectiveCamera(54,2,.3,165);
+ const rearCam=new T.PerspectiveCamera(41,3.6,.38,182);
  const screen=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,0,1);
  const mirror=new T.Mesh(new T.PlaneGeometry(2,2),new T.MeshBasicMaterial({depthTest:false,depthWrite:false,toneMapped:false,side:T.DoubleSide}));
  mirror.scale.x=-1;screen.add(mirror);
+ // Precompute the reflected horizon for each territory. Blend the radiance
+ // tint rather than regenerating a filtered environment during the drive.
+ const skyBands=[0xfff0d5,0xffc184,0xc2dcff,0xc0f1ff,0xe3ccbb].map(c=>new T.Color(c));
+ const horizon={value:skyBands[0].clone()};
  const grime={value:0},rain={value:0},als={value:.8};
  function atlas(kind){
    if(cache.has(kind))return cache.get(kind);
@@ -80,9 +84,11 @@
      const before=m.onBeforeCompile;
      m.onBeforeCompile=function(shader,context){
        before?.call(this,shader,context);
-       Object.assign(shader.uniforms,{haulDust:grime,haulRain:rain,haulLight:als});
+       Object.assign(shader.uniforms,{haulDust:grime,haulRain:rain,haulLight:als,haulHorizon:horizon});
        shader.vertexShader='varying vec3 haulLocal;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nhaulLocal=position;');
-       shader.fragmentShader='varying vec3 haulLocal; uniform float haulDust,haulRain,haulLight;\n'+shader.fragmentShader;
+       shader.fragmentShader='varying vec3 haulLocal; uniform vec3 haulHorizon; uniform float haulDust,haulRain,haulLight;\n'+shader.fragmentShader;
+       shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',
+         '#include <lights_fragment_end>\nreflectedLight.indirectSpecular *= haulHorizon;');
        shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+(road?
          'float puddle=smoothstep(0.35,0.89,sin(haulLocal.x*.8+sin(haulLocal.z*.32))*.28+cos(haulLocal.z*1.9)*.09+.59); roughnessFactor=mix(roughnessFactor,.11,haulRain*puddle);diffuseColor.rgb*=1.-.22*haulRain;':
          'float mud=haulDust*(.78-.32*clamp(haulLocal.y,0.,2.))*(.6+.36*sin(haulLocal.z*4.+haulLocal.y*7.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.125,.067),mud);roughnessFactor+=mud*.25;'+
@@ -93,8 +99,10 @@
    m.needsUpdate=true;converted.set(src,m);state.materials++;return m;
  }
  function surfaces(now){
-   if(now-lastFinish<180)return;lastFinish=now;
-   scene.traverseVisible(node=>{
+   if(now-lastFinish<250)return;
+   const full=lastFinish<0||now-lastWorld>=2500;
+   lastFinish=now;if(full)lastWorld=now;
+   (full?scene:dynamicRoot).traverseVisible(node=>{
      if(!node.isMesh||!node.material||seen.has(node))return;
      let hero=false;
      for(let parent=node.parent;parent;parent=parent.parent){
@@ -115,61 +123,30 @@
    return sky;
  }
  function release(){
-   if(scene.environment===cube?.texture||scene.environment===sky)scene.environment=null;
-   cube?.dispose();rear?.dispose();reflection?.dispose();
-   cube=probe=rear=reflection=null;mirror.material.map=null;face=0;
-   lastProbe=lastPlanar=lastMirror=-Infinity;
+   if(scene.environment===sky)scene.environment=null;
+   rear?.dispose();rear=null;mirror.material.map=null;lastMirror=-Infinity;
  }
  function setMode(mode){
    if(mode===state.mode)return;
    release();state.mode=mode;
-   if(mode==='Idle')return;
-   if(mode!=='Off')scene.environment=skyMap();
-   if(mode==='High'){
-     cube=new T.WebGLCubeRenderTarget(64,{type:renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType});
-     probe=new T.CubeCamera(.6,145,cube);
-     probe.coordinateSystem=renderer.coordinateSystem;probe.updateCoordinateSystem();
-     reflection=new T.WebGLRenderTarget(288,144);
-   }
- }
- function capture(target,view,index=0,hideRig=true){
-   const saved=renderer.getRenderTarget(),env=scene.environment,visible=truckRig.root.visible,shadow=renderer.shadowMap.needsUpdate;
-   try{
-     if(hideRig)truckRig.root.visible=false;
-     scene.environment=state.mode==='Off'?null:skyMap();renderer.shadowMap.needsUpdate=false;
-     renderer.setRenderTarget(target,index);renderer.render(scene,view);state.captures++;
-   }finally{
-     renderer.setRenderTarget(saved);scene.environment=env;renderer.shadowMap.needsUpdate=shadow;truckRig.root.visible=visible;
-   }
+   if(mode!=='Idle'&&mode!=='Off')scene.environment=skyMap();
  }
  function extras(t,now){
    const high=state.mode==='High',p=t.position;
-   if(Highway.duel()&&now-lastMirror>=(high?100:280)&&(!high||!rear||state.captures%3===0)){
-     if(!rear){rear=new T.WebGLRenderTarget(high?360:180,high?100:50);mirror.material.map=rear.texture;mirror.material.needsUpdate=true}
-     const h=t.trailer?.yaw??t.heading,back=t.trailer?12:4.3;
-     rearCam.position.set(p.x-Math.sin(h)*back,p.y+2.55,p.z-Math.cos(h)*back);
-     rearCam.lookAt(p.x-Math.sin(h)*60,p.y+1.32,p.z-Math.cos(h)*60);
-     capture(rear,rearCam);lastMirror=now;state.mirrors++;return;
+   if(!Highway.duel()||now-lastMirror<(high?167:333))return;
+   if(!rear){
+     rear=new T.WebGLRenderTarget(high?256:144,high?72:40);
+     mirror.material.map=rear.texture;mirror.material.needsUpdate=true;
    }
-   if(!high)return;
-   if(rain.value>.28&&now-lastPlanar>310&&(state.captures%3===1||!Number.isFinite(lastPlanar))){
-     const level=t.groundHeight;
-     wetCam.position.copy(camera.position);wetCam.position.y=level*2-camera.position.y;
-     camera.getWorldDirection(ray);ray.y*=-1;wetCam.lookAt(aim.copy(wetCam.position).add(ray));
-     wetCam.aspect=camera.aspect;wetCam.fov=camera.fov;wetCam.updateProjectionMatrix();
-     const clips=renderer.clippingPlanes;
-     try{
-       renderer.clippingPlanes=[new T.Plane(worldUp,-level-.03)];
-       capture(reflection,wetCam,0,false);
-       state.planars++;lastPlanar=now;
-     }finally{renderer.clippingPlanes=clips}
-     return;
-   }
-   if(now-lastProbe>115){
-     probe.position.set(p.x,p.y+2.9,p.z);probe.updateMatrixWorld(true);
-     capture(cube,probe.children[face],face);face=(face+1)%6;lastProbe=now;
-     if(face===0){cube.texture.needsPMREMUpdate=true;scene.environment=cube.texture;state.probes++;state.lastFull=now}
-   }
+   const h=t.trailer?.yaw??t.heading,back=t.trailer?12:4.3;
+   rearCam.position.set(p.x-Math.sin(h)*back,p.y+2.55,p.z-Math.cos(h)*back);
+   rearCam.lookAt(p.x-Math.sin(h)*60,p.y+1.32,p.z-Math.cos(h)*60);
+   const saved=renderer.getRenderTarget(),shadow=renderer.shadowMap.needsUpdate;
+   try{
+     renderer.shadowMap.needsUpdate=false;
+     renderer.setRenderTarget(rear);renderer.render(scene,rearCam);
+     state.captures++;state.mirrors++;lastMirror=now;
+   }finally{renderer.setRenderTarget(saved);renderer.shadowMap.needsUpdate=shadow}
  }
  function mark(t){
    if(tracks.parent!==dynamicRoot)dynamicRoot.add(tracks);
@@ -202,8 +179,9 @@
      grime.value=smudge;rain.value+=(arcadeWetness-rain.value)*(1-Math.exp(-dt*3.7));
      const tunnel=endlessHighwayPoint(course,endlessHighwayProgress(course,t.position)).structure==='tunnel';
      const target=tunnel?.21:.66+.24*(globalThis.LongHaulEnvironment?.daylight??1);
-     als.value+=(target-als.value)*(1-Math.exp(-dt*4));scene.environmentIntensity=als.value;
-     mark(t);extras(t,now);state.age=now-(state.lastFull||now);
+     als.value+=(target-als.value)*(1-Math.exp(-dt*4));horizon.value.lerp(skyBands[Highway.region()]||skyBands[0],1-Math.exp(-dt*.9));
+     scene.environmentIntensity=als.value*(mode==='Low'?.65:1);
+     mark(t);extras(t,now);state.age=rear?now-lastMirror:0;
    }catch(error){state.failure=String(error);setMode('Off');console.warn('Local finish fallback',error)}
  }
  function drawMirror(){
@@ -215,6 +193,5 @@
      renderer.setViewport((old.z-w)/2,old.w-w/3.6-9,w,w/3.6);renderer.render(screen,lens);
    }finally{renderer.autoClear=clear;renderer.setViewport(old)}
  }
- window.RoadPaint={frame,mirror:drawMirror,wet:()=>state.mode==='High'?rain.value:0,
-   plane:()=>Number.isFinite(lastPlanar)?reflection?.texture:null,stats:()=>({...state,maps:cache.size,dirt:smudge})};
+ window.RoadPaint={frame,mirror:drawMirror,stats:()=>({...state,maps:cache.size,dirt:smudge})};
 })();

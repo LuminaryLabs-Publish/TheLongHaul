@@ -857,7 +857,7 @@
     }
     groundNormal.set(ground.normal.x,ground.normal.y,ground.normal.z).normalize();
     shadow.position.set(state.position.x,ground.height+profile.shadowLift,state.position.z);
-    shadow.quaternion.setFromUnitVectors(planeNormal,groundNormal);shadow.rotateZ(-state.heading);
+    shadow.quaternion.setFromUnitVectors(planeNormal,groundNormal);shadow.rotateZ(state.heading);
     shadow.scale.set(5.8+altitude*.18,10.5+altitude*.22,1);shadowMaterial.opacity=clamp(1-altitude/30,.18,1);
   };
   window.LongHaulPresentation={getState:()=>({version:1,cloudBanks:profile.cloudBanks,cloudLobes:0,cloudSdfInstances:count,cloudTypes:cloudTypeNames,cloudDrawCalls:1,cloudPositioning:'world-bearing-sky',cloudTurnInfluence:0,cloudLayers:cloudLayerCounts.slice(),cloudForwardProgress,cloudDepthPolicy:'sky-first-landscape-overdraw',cloudGeometry:'beer-lambert-variable-density',cloudLobeInstances:0,cloudVisibilityScale:[1,1,1],cloudSeed,cloudRunNumber,cloudLayoutUpdates,

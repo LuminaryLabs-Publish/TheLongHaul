@@ -90,7 +90,6 @@
   buildTruck=function shadowAwareTruck(...args){const rig=previousBuild(...args);
     prepareGroup(rig?.root);return rig;};
 
-  const heroCaster=/cab_shell|hood_sculpt|fender|freight_bed_base|tail_gate|wheel.*tire|chassis|bumper|roof|door|fuel_.*tank|grille_recess/i;
   function addCandidate(node,position){
     if(!isSolid(node))return;
     candidates.push({node,position});
@@ -98,23 +97,6 @@
   function refreshCasters(truck) {
     candidates.length=0;trees.length=0;
     const center=truck.position, nearSq=preset.casterRadius*preset.casterRadius;
-    if(truckRig?.root){
-      const important=[];
-      truckRig.root.traverse(node=>{
-        if(isSolid(node)&&heroCaster.test(node.name))important.push(node);
-      });
-      for(const node of important.slice(0,preset.heroCasters))addCandidate(node,center);
-    }
-    const close=selectClosest(arcadeVehicles.filter(v=>v.active&&v.group.visible)
-      .map(v=>({position:v.group.position,v})),center,preset.casterRadius,preset.trafficVehicles);
-    for(const item of close){
-      let count=0;
-      item.v.group.traverseVisible(node=>{
-        if(count>=preset.trafficCastersEach||!isSolid(node))return;
-        if(node.name.includes('_far_'))return;
-        addCandidate(node,item.position);count++;
-      });
-    }
     const staticOptions=[];
     for(const entry of cellHosts.values()){
       if(entry.visualOnly||!entry.patch?.bounds)continue;
@@ -159,22 +141,48 @@
         occlusion.push({position:{x:p.x,z:p.z},size:3,kind:'structure'});
       }
     }
-    for(const v of arcadeVehicles){
-      if(!v.active||!v.group.visible)continue;
-      occlusion.push({position:{x:v.group.position.x,y:v.group.position.y+.09,z:v.group.position.z},size:Math.min(4,v.collider.width*1.3),kind:'traffic'});
-    }
     const selected=selectClosest(occlusion,center,preset.aoRadius,preset.aoInstances);
     let i=0;
     for(const item of selected){
       const x=item.position.x,z=item.position.z;
       dummy.position.set(x,item.position.y??terrainHeight(course,x,z)+.055,z);
       dummy.rotation.set(0,0,0);
-      dummy.scale.set(item.size,1,item.size*(item.kind==='traffic'?1.8:1));
+      dummy.scale.set(item.size,1,item.size);
       dummy.updateMatrix();aoMesh.setMatrixAt(i++,dummy.matrix);
     }
     aoMesh.count=i;aoCount=i;
     if(i)aoMesh.instanceMatrix.needsUpdate=true;
   }
+  // Separate batch for moving contacts, updated from the displayed pose.
+  const motionMat=new THREE.MeshBasicMaterial({map:aoTexture,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2});
+  motionMat.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.a *= vColor.r;')};
+  const moving=new THREE.InstancedMesh(aoGeometry,motionMat,arcadeVehicles.length+3);
+  moving.frustumCulled=false;moving.count=0;moving.name='LH_MovingContacts';worldRoot.add(moving);
+  const up=new THREE.Vector3(0,1,0);
+  function movingContacts(truck){
+    let i=0;
+    function shadow(p,yaw,width,length){
+      if(!p||planarDistanceSquared(p,truck.position)>10000)return;
+      const ground=groundSample(p),height=Math.max(0,p.y-ground.height);
+      if(!Number.isFinite(height)||height>22)return;
+      dummy.position.set(p.x,ground.height+.07,p.z);
+      dummy.quaternion.setFromUnitVectors(up,local.copy(ground.normal).normalize());
+      dummy.rotateY(yaw);
+      const growth=1+height*.043;
+      dummy.scale.set(width*1.44*growth,1,length*1.18*growth);
+      dummy.updateMatrix();moving.setMatrixAt(i,dummy.matrix);
+      moving.setColorAt(i++,shade.setScalar(1-height/25));
+    }
+    const trailer=truck.trailer;
+    if(trailer)shadow(trailer,trailer.yaw,3,7);
+    for(const v of arcadeVehicles)if(v.active&&v.group.visible)
+      shadow(v.group.position,v.group.rotation.y,v.collider.width,v.collider.length);
+    const rival=window.Highway?.rivalPose?.();
+    if(rival){shadow(rival.position,rival.heading,3.5,8.8);if(rival.trailer)shadow(rival.trailer,rival.trailer.yaw,3,7)}
+    moving.visible=i>0;moving.count=i;
+    if(i){moving.instanceMatrix.needsUpdate=true;moving.instanceColor.needsUpdate=true}
+  }
+  const shade=new THREE.Color();
   function configureQuality(quality) {
     const next=lightingPreset(quality);
     if(next===preset)return;
@@ -196,9 +204,10 @@
       renderer.shadowMap.needsUpdate=fullShadows;
     }
     const active=typeof worldPresentationActive==='function'?worldPresentationActive():currentScene()==='driving'&&Boolean(course);
-    aoMesh.visible=active;
+    aoMesh.visible=active;moving.visible=active&&moving.count>0;
     if(!active)return;
     const state=typeof worldObserver==='function'?worldObserver():readTruck();
+    if(typeof groundSample==="function")movingContacts(state);
     const wanted=shadowAnchor(state,preset);
     if(fullShadows&&shouldRefresh(lastMapAt,now,anchor,wanted,preset)){
       anchor=wanted;lastMapAt=now;mapUpdates++;
@@ -210,10 +219,8 @@
     window.__longHaulShadowFocus=focus;
     if(!Number.isFinite(lastSelectAt)||now-lastSelectAt>=1000/preset.selectionHz){
       lastSelectAt=now;if(fullShadows)refreshCasters(state);rebuildOcclusion(state);
-      renderer.shadowMap.needsUpdate=fullShadows;
+      if(fullShadows)renderer.shadowMap.needsUpdate=true;
     }
-    const truckBlob=worldRoot.getObjectByName('truck-contact-shadow');
-    if(fullShadows&&truckBlob?.visible)truckBlob.material.opacity*=.34;
   }
   const originalFrame=arcadeVisualFrame;
   arcadeVisualFrame=function illustratedLightingFrame(now){originalFrame(now);updateLighting(now);};

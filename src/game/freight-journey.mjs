@@ -150,7 +150,7 @@ export function freightGateCrossing(previous, current, gate, { speed = 0, headin
   return Math.abs(side) <= gate.halfWidth;
 }
 
-export function createFreightJourney({ seed = 'long-haul', sessionId, initialType = 'standard', snapshot = null, generatorVersion = snapshot ? snapshot.generatorVersion ?? LEGACY_ROAD_VERSION : ROAD_GENERATOR_VERSION, roadGraph = null } = {}) {
+export function createFreightJourney({ seed = 'long-haul', sessionId, startProgress = 0, highWater = 0, initialType = 'standard', snapshot = null, generatorVersion = snapshot ? snapshot.generatorVersion ?? LEGACY_ROAD_VERSION : ROAD_GENERATOR_VERSION, roadGraph = null } = {}) {
   if (!validId(sessionId)) throw new Error('A valid freight session identity is required');
   if (![ROAD_GENERATOR_VERSION, LEGACY_ROAD_VERSION, ROAD_V3_VERSION].includes(generatorVersion)) throw new Error('Unsupported freight road generator');
   const isV3 = generatorVersion === ROAD_V3_VERSION;
@@ -382,7 +382,12 @@ export function createFreightJourney({ seed = 'long-haul', sessionId, initialTyp
   }
 
   if (snapshot !== null) { if (!restore(snapshot)) throw new Error('Invalid freight checkpoint'); }
-  else assign(0);
+  else {
+    if(!Number.isFinite(startProgress)||!Number.isFinite(highWater)) throw new Error('Invalid restart position');
+    state.progress=startProgress;
+    state.highWaterProgress=Math.max(0,startProgress,highWater);
+    assign(startProgress);
+  }
   events.length = 0;
   return { tick, getState, snapshot: () => clone(state), restore, lose, cargoOnboard, deliveryGate, resetPosition };
 }
